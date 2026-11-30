@@ -9,3 +9,4 @@ android/.gradle
 *.jks
 *.keystore
 *.p8
+.impeccable

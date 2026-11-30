@@ -287,7 +287,7 @@ export function UpcomingView() {
       const el = document.getElementById('col-' + selected);
       if (el?.parentElement)
         el.parentElement.scrollTo({ left: selected === today ? 0 : el.offsetLeft - el.parentElement.offsetLeft - 8, behavior: 'smooth' });
-    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }, [selected, layout]);
 
   const month = cap(weekStart.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
@@ -295,7 +295,7 @@ export function UpcomingView() {
   const nav = (
     <div className="week-nav">
       <span className="m">{month}</span>
-      <button className="icon-btn sm" disabled={ymd(weekStart) <= ymd(startOfWeek(new Date()))} onClick={() => setWeekStart(addDays(weekStart, -7))}>
+      <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= ymd(startOfWeek(new Date()))} onClick={() => setWeekStart(addDays(weekStart, -7))}>
         <Icon name="chevronLeft" size={18} />
       </button>
       <button
@@ -307,7 +307,7 @@ export function UpcomingView() {
       >
         {t('today')}
       </button>
-      <button className="icon-btn sm" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+      <button className="icon-btn sm" aria-label={t('nextWeek2')} onClick={() => setWeekStart(addDays(weekStart, 7))}>
         <Icon name="chevronRight" size={18} />
       </button>
     </div>
@@ -458,7 +458,7 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
             </span>
           )}
           <span className="acts">
-            <button className="icon-btn sm" onClick={(e) => setMenu(anchorOf(e))}>
+            <button className="icon-btn sm" aria-label={t('sectionActions')} aria-haspopup="menu" onClick={(e) => setMenu(anchorOf(e))}>
               <Icon name="dots" size={16} />
             </button>
           </span>
@@ -559,7 +559,7 @@ export function ProjectView({ id }: { id: string }) {
       }
     >
       <ViewMenu sortKey={'project:' + id} layoutKey={id} completedKey={id} />
-      <button className="icon-btn" onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
+      <button className="icon-btn" aria-label={t('editProject')} onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
         <Icon name="edit" size={18} />
       </button>
     </Header>
@@ -673,7 +673,7 @@ export function LabelView({ id }: { id: string }) {
       <Header title={label ? label.name : t('labels')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
         <ViewMenu sortKey={'label:' + id} />
         {label && (
-          <button className="icon-btn" onClick={() => store.set({ labelDialog: { mode: 'edit', id } })}>
+          <button className="icon-btn" aria-label={t('editLabel')} onClick={() => store.set({ labelDialog: { mode: 'edit', id } })}>
             <Icon name="edit" size={18} />
           </button>
         )}
@@ -698,7 +698,7 @@ export function FiltersView() {
       <div className="section">
         <div className="section-h" style={{ marginLeft: 0 }}>
           <span className="title">{t('labels')}</span>
-          <button className="icon-btn sm" onClick={() => store.set({ labelDialog: { mode: 'new' } })}>
+          <button className="icon-btn sm" aria-label={t('addLabel')} onClick={() => store.set({ labelDialog: { mode: 'new' } })}>
             <Icon name="plus" size={16} />
           </button>
         </div>
@@ -707,11 +707,13 @@ export function FiltersView() {
             <span style={{ color: l.color, display: 'inline-grid' }}>
               <Icon name="tag" size={18} />
             </span>
-            <span className="n">{l.name}</span>
+            <button className="n">{l.name}</button>
             <span style={{ color: 'var(--text-3)', fontSize: 12 }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
             <span className="acts">
               <button
                 className="icon-btn sm"
+                aria-label={t('labelActions')}
+                aria-haspopup="menu"
                 onClick={(e) => {
                   e.stopPropagation();
                   setMenu({ a: anchorOf(e), id: l.id });
@@ -805,14 +807,17 @@ export function SearchView({ q }: { q: string }) {
         />
       </label>
       {projects.map((p) => (
-        <div key={p.id} className="lrow" onClick={() => store.go({ kind: 'project', id: p.id })}>
+        <button key={p.id} className="lrow" style={{ width: '100%' }} onClick={() => store.go({ kind: 'project', id: p.id })}>
           <ProjectGlyph project={p} />
-          <span className="n">{p.name}</span>
-        </div>
+          <span className="n" style={{ textAlign: 'left' }}>
+            {p.name}
+          </span>
+        </button>
       ))}
       {results.map((x) => (
         <TaskItem key={x.id} task={x} showProject nested={false} />
       ))}
+      {!needle && <p className="search-hint">{t('searchHint')}</p>}
       {needle && !results.length && !projects.length && <Empty title={t('noResults')} />}
     </div>
   );

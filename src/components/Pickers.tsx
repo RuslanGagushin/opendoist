@@ -89,10 +89,10 @@ export function DatePicker({
       <div className="cal">
         <div className="cal-h">
           <span>{cap(month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</span>
-          <button className="icon-btn sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+          <button className="icon-btn sm" aria-label={t('previousMonth')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
             <Icon name="chevronLeft" size={16} />
           </button>
-          <button className="icon-btn sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+          <button className="icon-btn sm" aria-label={t('nextMonth')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
             <Icon name="chevronRight" size={16} />
           </button>
         </div>

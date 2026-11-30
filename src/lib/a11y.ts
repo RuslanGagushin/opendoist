@@ -1,0 +1,55 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function focusables(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+}
+
+/**
+ * Focus handling for a dialog or popover while it is open: focus moves into it
+ * (unless a field inside already took it with autoFocus), Tab cycles inside it,
+ * and on close focus goes back to whatever had it before (usually the trigger).
+ *
+ * Pass the returned handler to the container's onKeyDown. It stops Tab from
+ * bubbling, so a popover opened from inside a dialog keeps its own trap.
+ */
+export function useFocusTrap(ref: RefObject<HTMLElement>, active = true, initial?: () => HTMLElement | null | undefined) {
+  // Read during render, before any autoFocus inside the layer moves focus.
+  const opener = useRef<HTMLElement | null>(null);
+  if (!active) opener.current = null;
+  else if (!opener.current) opener.current = document.activeElement as HTMLElement | null;
+  useLayoutEffect(() => {
+    if (!active) return;
+    const before = opener.current;
+    const root = ref.current;
+    if (root && !root.contains(document.activeElement)) {
+      const target = initial?.() ?? focusables(root)[0] ?? root;
+      target.focus({ preventScroll: true });
+    }
+    return () => {
+      // Only give focus back when it is still inside the closing layer (or lost).
+      const now = document.activeElement;
+      if (before && before.isConnected && (!now || now === document.body || root?.contains(now))) before.focus({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  return (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !ref.current) return;
+    e.stopPropagation();
+    const list = focusables(ref.current);
+    if (!list.length) return e.preventDefault();
+    const first = list[0];
+    const last = list[list.length - 1];
+    const cur = document.activeElement;
+    if (e.shiftKey && (cur === first || !ref.current.contains(cur))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (cur === last || !ref.current.contains(cur))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+}

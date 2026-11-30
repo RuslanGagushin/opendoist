@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
+import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
 import { byPos, childrenOf, projectPath, useStore } from '../store/store';
 import { confirmAsk } from './Dialogs';
@@ -29,6 +30,8 @@ export function TaskDetail() {
   const [draft, setDraft] = useState('');
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
+  const dlgRef = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(dlgRef, !!task, () => dlgRef.current);
 
   // Size the title and description to their text after layout, and again whenever the width changes
   // (on a phone the modal's width is only known once it is on screen).
@@ -110,7 +113,16 @@ export function TaskDetail() {
 
   return (
     <div className="scrim full" onMouseDown={close}>
-      <div className="modal detail" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        ref={dlgRef}
+        className="modal detail"
+        role="dialog"
+        aria-modal="true"
+        aria-label={task.title}
+        tabIndex={-1}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={trap}
+      >
         <div className="modal-h" style={{ fontWeight: 400, fontSize: 13 }}>
           <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             <ProjectGlyph project={project} size={16} />
@@ -119,20 +131,21 @@ export function TaskDetail() {
               {section ? ' / ' + section.name : ''}
             </span>
           </span>
-          <button className="icon-btn sm" disabled={idx <= 0} onClick={() => idx > 0 && store.set({ detailTaskId: siblings[idx - 1].id })}>
+          <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && store.set({ detailTaskId: siblings[idx - 1].id })}>
             <Icon name="chevronUp" size={18} />
           </button>
           <button
             className="icon-btn sm"
+            aria-label={t('nextTask')}
             disabled={idx < 0 || idx >= siblings.length - 1}
             onClick={() => idx >= 0 && idx < siblings.length - 1 && store.set({ detailTaskId: siblings[idx + 1].id })}
           >
             <Icon name="chevronDown" size={18} />
           </button>
-          <button className="icon-btn sm" onClick={(e) => setPop({ kind: 'more', a: anchorOf(e) })}>
+          <button className="icon-btn sm" aria-label={t('more')} aria-haspopup="menu" onClick={(e) => setPop({ kind: 'more', a: anchorOf(e) })}>
             <Icon name="dots" size={18} />
           </button>
-          <button className="icon-btn sm" onClick={close}>
+          <button className="icon-btn sm" aria-label={t('close')} onClick={close}>
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -215,6 +228,7 @@ export function TaskDetail() {
                       {mine && (
                         <button
                           className="icon-btn sm del"
+                          aria-label={t('deleteComment')}
                           onClick={async () => {
                             setComments((cs) => cs?.filter((x) => x.id !== c.id) ?? null);
                             await store.client().deleteComment(c.id).catch(() => {});
@@ -362,11 +376,20 @@ export function TaskDetail() {
 
 export function QuickAdd() {
   const store = useStore();
+  const ref = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(ref, store.quickAdd.open);
   if (!store.quickAdd.open) return null;
   const close = () => store.set({ quickAdd: { open: false } });
   return (
     <div className="scrim sheet" onMouseDown={close}>
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={t('addTask')}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          trap(e);
+          // Escape anywhere in the sheet closes it (the title field also handles it itself).
+          if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pop')) close();
+        }}
+      >
         <div className="sheet-grab" />
         <QuickAddEditor onClose={close} />
       </div>

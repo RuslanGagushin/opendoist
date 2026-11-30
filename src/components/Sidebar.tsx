@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
 import { t } from '../lib/i18n';
@@ -51,6 +51,8 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
         {kids.length > 0 && (
           <button
             className="collapser"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? t('expand') : t('collapse')}
             onClick={(e) => {
               e.stopPropagation();
               toggle();
@@ -62,6 +64,8 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
         {count > 0 && <span className="cnt hide-on-hover">{count}</span>}
         <button
           className="icon-btn sm more"
+          aria-label={t('projectActions')}
+          aria-haspopup="menu"
           onClick={(e) => {
             e.stopPropagation();
             setMenu(anchorOf(e));
@@ -107,7 +111,7 @@ function ProjectsGroup() {
             <Icon name="plus" size={16} />
           </button>
         </span>
-        <button className="icon-btn sm" onClick={toggleProj}>
+        <button className="icon-btn sm" aria-expanded={!projCollapsed} aria-label={projCollapsed ? t('expand') : t('collapse')} onClick={toggleProj}>
           <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={16} />
         </button>
       </div>
@@ -168,6 +172,12 @@ export function BrowseView() {
 
 export function Sidebar() {
   const store = useStore();
+  const asideRef = useRef<HTMLElement>(null);
+  // A closed sidebar is off screen: take it out of the tab order and the accessibility tree.
+  // (React 18 has no typed `inert` prop, so it is set on the element directly.)
+  useEffect(() => {
+    asideRef.current?.toggleAttribute('inert', !store.sidebarOpen);
+  }, [store.sidebarOpen]);
   const [userMenu, setUserMenu] = useState<Anchor>(null);
   const open = openTasks(store.tasks);
   const today = todayYmd();
@@ -187,9 +197,9 @@ export function Sidebar() {
   return (
     <>
       <div className={'sb-scrim' + (store.sidebarOpen ? ' on' : '')} onClick={() => store.set({ sidebarOpen: false })} />
-      <aside className={'sidebar' + (store.sidebarOpen ? '' : ' closed')}>
+      <aside ref={asideRef} className={'sidebar' + (store.sidebarOpen ? '' : ' closed')} aria-label={t('myProjects')}>
         <div className="sb-top">
-          <button className="sb-user" onClick={(e) => setUserMenu(anchorOf(e))}>
+          <button className="sb-user" aria-label={name ? undefined : t('settings')} aria-haspopup="menu" onClick={(e) => setUserMenu(anchorOf(e))}>
             <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
             <span className="n">{name}</span>
             <Icon name="chevronDown" size={14} />

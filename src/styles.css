@@ -21,6 +21,7 @@
   --text-3: #737373; /* 4.7:1 on white, 4.5:1 on the sidebar */
   --line: #efefef;
   --line-2: #e3e3e3;
+  --line-input: #8f8f8f; /* field outlines: 3.3:1 on white (WCAG 1.4.11) */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.12), 0 32px 80px rgba(0, 0, 0, 0.16);
@@ -39,7 +40,7 @@
   --d-today: #058527;
   --d-tomorrow: #ad6200;
   --d-week: #692ec2;
-  --d-later: #808080;
+  --d-later: #6e6e6e; /* 5.1:1 on white, 4.7:1 on a hovered row */
   --scrim: rgba(0, 0, 0, 0.5);
   color-scheme: light;
 }
@@ -66,6 +67,7 @@
   --text-3: #8e8e94;
   --line: #2a2a2e;
   --line-2: #35353a;
+  --line-input: #75757b; /* 3.7:1 on the input fill, 3.4:1 on modals */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.45), 0 32px 80px rgba(0, 0, 0, 0.5);
@@ -100,6 +102,14 @@ body {
   font-feature-settings: 'cv11', 'calt';
   text-rendering: optimizeLegibility;
 }
+::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
 ::selection {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
@@ -124,14 +134,6 @@ a {
   outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 1px;
   border-radius: var(--r-sm);
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* ---------- shell ---------- */
@@ -489,7 +491,7 @@ a {
   color: var(--accent-text);
   opacity: 0;
   height: 28px;
-  margin: 0 0 8px;
+  margin: -16px 0 4px; /* sits in the section gap above, not below it */
   width: 100%;
   font-weight: 600;
   font-size: 13px;
@@ -534,7 +536,8 @@ a {
   display: none;
 }
 .task.leaving {
-  animation: task-leave 0.32s var(--ease) 0.28s forwards;
+  /* the tick lands first (check-pop), then the row leaves; TaskItem then closes the gap */
+  animation: task-leave 0.26s cubic-bezier(0.4, 0, 1, 1) 0.22s forwards;
 }
 .task.leaving .title {
   color: var(--text-3);
@@ -557,9 +560,18 @@ a {
   min-width: 0;
 }
 .task .title {
+  display: block;
+  width: 100%;
+  text-align: left;
   overflow-wrap: anywhere;
   line-height: 21px;
   position: relative;
+}
+.task .title:focus-visible {
+  outline-offset: 2px;
+}
+.task:has(:focus-visible)::before {
+  opacity: 1;
 }
 .task.done .title {
   text-decoration: line-through;
@@ -610,7 +622,8 @@ a {
   pointer-events: none;
   transition: opacity 0.12s;
 }
-.task:hover .hover-acts {
+.task:hover .hover-acts,
+.task:has(:focus-visible) .hover-acts {
   opacity: 1;
   pointer-events: auto;
 }
@@ -658,7 +671,7 @@ a {
 .check:active {
   transform: scale(0.88);
 }
-.check.pop {
+.check.ticked {
   animation: check-pop 0.32s var(--ease);
 }
 @keyframes check-pop {
@@ -695,19 +708,25 @@ a {
 .check.p3:hover {
   color: var(--p3);
 }
-.check.on {
+/* done: a white tick on a fill in the priority colour, ring included; also while hovered,
+   where the open-state hover colour would otherwise paint the tick in the fill's colour */
+.check.on,
+.check.on:hover {
   background: var(--p4);
   color: #fff;
   border-color: var(--p4);
 }
 .check.on.p1 {
   background: var(--p1);
+  border-color: var(--p1);
 }
 .check.on.p2 {
   background: var(--p2);
+  border-color: var(--p2);
 }
 .check.on.p3 {
   background: var(--p3);
+  border-color: var(--p3);
 }
 .check.big {
   width: 22px;
@@ -939,10 +958,15 @@ a {
   text-align: left;
   font-size: 13px;
 }
+.menu-item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
+}
 .menu-item > svg {
   color: var(--text-2);
 }
 .menu-item:hover,
+.menu-item:focus-visible,
 .menu-item.hot {
   background: var(--bg-hover-main);
 }
@@ -965,7 +989,7 @@ a {
   margin: 2px 2px 6px;
   padding: 6px 8px;
   width: calc(100% - 4px);
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-sm);
   background: var(--bg-input);
   outline: none;
@@ -1046,14 +1070,14 @@ a {
   align-items: center;
 }
 .dp .foot input[type='time'] {
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-input);
   border-radius: 6px;
   padding: 3px 6px;
   background: var(--bg-input);
   flex: 1;
 }
 .dp .foot select {
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-input);
   border-radius: 6px;
   padding: 4px;
   background: var(--bg-input);
@@ -1146,15 +1170,17 @@ a {
 .field select,
 .field textarea {
   width: 100%;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-md);
   padding: 7px 9px;
   background: var(--bg-input);
   outline: none;
 }
 .field input:focus,
-.field select:focus {
-  border-color: var(--text-3);
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .swatches {
   display: grid;
@@ -1330,7 +1356,7 @@ a {
 }
 .comment-box .inp {
   flex: 1;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--line-input);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -1479,6 +1505,10 @@ a {
 }
 .lrow .n {
   flex: 1;
+  text-align: left;
+}
+[tabindex='-1']:focus {
+  outline: none;
 }
 .lrow .acts {
   opacity: 0;
@@ -1935,8 +1965,14 @@ a {
     height: 44px;
   }
   .icon-btn.sm {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+  }
+  /* long press lifts a row to reorder it: no text selection or callout in the way */
+  .dnd-row {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .nav-item,
   .menu-item,
@@ -2016,6 +2052,26 @@ a {
   position: relative;
   height: 10px;
 }
+.dnd-row.lifted {
+  z-index: 5;
+  margin: 0 -12px;
+  padding: 0 12px;
+  background: var(--bg-elev);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s var(--ease);
+  will-change: transform;
+}
+.dnd-row.lifted .task {
+  border-bottom-color: transparent;
+}
+.dnd-row.lifted .task::before {
+  display: none;
+}
+body.reordering {
+  -webkit-user-select: none;
+  user-select: none;
+}
 
 .sort-note {
   display: inline-flex;
@@ -2066,6 +2122,11 @@ a {
   color: var(--text-3);
   border: 1px solid transparent;
   transition: border-color 0.15s, background 0.15s;
+}
+.search-hint {
+  margin: -8px 2px 0;
+  color: var(--text-3);
+  font-size: 13px;
 }
 .search-field:focus-within {
   background: var(--bg-input);
@@ -2130,4 +2191,48 @@ a {
 .browse-group .sb-group-h {
   font-size: 13px;
   padding: 4px 4px 4px 10px;
+}
+
+/* ---------- reduced motion ----------
+   Less movement, same feedback: overlays, rows and views fade instead of sliding or
+   scaling, presses stop shrinking, and the completed row fades out in place. Colour
+   and state changes (the filled tick, the strikethrough, focus rings) stay. */
+@media (prefers-reduced-motion: reduce) {
+  .view {
+    animation: fade-in 0.15s ease;
+  }
+  .modal,
+  .scrim.sheet .modal,
+  .scrim.full .detail,
+  .toast {
+    animation: fade-in 0.16s ease !important;
+  }
+  .pop {
+    animation: fade-in 0.12s ease !important;
+  }
+  .task.leaving {
+    animation: fade-out 0.24s ease 0.2s forwards;
+  }
+  .check.ticked {
+    animation: none;
+  }
+  .check:active,
+  .fab:active,
+  .send-btn:active,
+  .tabbar button:active svg {
+    transform: none !important;
+  }
+  .topbar .ttl,
+  .topbar.condensed .ttl {
+    transform: translate(-50%, -50%);
+    transition: opacity 0.15s;
+  }
+  .sidebar {
+    transition: none;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }

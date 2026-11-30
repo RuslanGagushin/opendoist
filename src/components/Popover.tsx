@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useFocusTrap } from '../lib/a11y';
 import { Icon } from './Icon';
 
 export type Anchor = DOMRect | null;
@@ -15,14 +16,19 @@ export function Popover({
   children,
   className,
   align = 'left',
+  role = 'dialog',
+  label,
 }: {
   anchor: Anchor;
   onClose: () => void;
   children: ReactNode;
   className?: string;
   align?: 'left' | 'right';
+  role?: 'dialog' | 'menu';
+  label?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(ref, !!anchor, () => ref.current?.querySelector<HTMLElement>('[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]'));
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -50,6 +56,9 @@ export function Popover({
       <div
         ref={ref}
         className={'pop ' + (className ?? '')}
+        role={role}
+        aria-label={label}
+        aria-modal={role === 'dialog' ? true : undefined}
         style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
@@ -57,7 +66,19 @@ export function Popover({
           if (e.key === 'Escape') {
             e.stopPropagation();
             onClose();
+            return;
           }
+          trap(e);
+          // Arrow keys, Home and End move between menu items.
+          const items = [...(ref.current?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? [])];
+          if (!items.length || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+          if ((e.target as HTMLElement).matches('input, textarea')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const i = items.indexOf(document.activeElement as HTMLElement);
+          const n = items.length;
+          const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n;
+          items[next].focus();
         }}
       >
         {children}
@@ -80,18 +101,21 @@ export interface MenuEntry {
 
 export function Menu({ anchor, onClose, items, align }: { anchor: Anchor; onClose: () => void; items: MenuEntry[]; align?: 'left' | 'right' }) {
   return (
-    <Popover anchor={anchor} onClose={onClose} align={align}>
+    <Popover anchor={anchor} onClose={onClose} align={align} role="menu">
       {items.map((it, i) =>
         it.sep ? (
-          <div key={i} className="menu-sep" />
+          <div key={i} className="menu-sep" role="separator" />
         ) : it.header ? (
-          <div key={i} className="menu-group">
+          <div key={i} className="menu-group" role="presentation">
             {it.label}
           </div>
         ) : (
           <button
             key={i}
             className="menu-item"
+            role={it.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={it.checked === undefined ? undefined : it.checked}
+            tabIndex={-1}
             style={it.danger ? { color: 'var(--p1)' } : undefined}
             onClick={() => {
               onClose();

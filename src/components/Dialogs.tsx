@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t } from '../lib/i18n';
@@ -18,14 +19,32 @@ export function confirmAsk(text: string, ok: string): Promise<boolean> {
 export function ConfirmHost() {
   const q = useConfirm((s) => s.q);
   if (!q) return null;
+  return <ConfirmDialog q={q} />;
+}
+
+function ConfirmDialog({ q }: { q: { text: string; ok: string; resolve: (v: boolean) => void } }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(ref);
   const done = (v: boolean) => {
     useConfirm.setState({ q: null });
     q.resolve(v);
   };
   return (
     <div className="scrim center" onMouseDown={() => done(false)}>
-      <div className="modal" style={{ maxWidth: 420 }} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-b" style={{ fontSize: 15 }}>
+      <div
+        ref={ref}
+        className="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-describedby="confirm-text"
+        style={{ maxWidth: 420 }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          trap(e);
+          if (e.key === 'Escape') done(false);
+        }}
+      >
+        <div className="modal-b" id="confirm-text" style={{ fontSize: 15 }}>
           {q.text}
         </div>
         <div className="modal-f">
@@ -63,6 +82,8 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
 }
 
 function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(ref);
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
@@ -70,10 +91,21 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
   }, [onClose]);
   return (
     <div className="scrim center" onMouseDown={onClose}>
-      <div className="modal" style={{ maxWidth: 460 }} onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        ref={ref}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        style={{ maxWidth: 460 }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={trap}
+      >
         <div className="modal-h">
-          <span className="t">{title}</span>
-          <button className="icon-btn sm" onClick={onClose}>
+          <span className="t" id="modal-title">
+            {title}
+          </span>
+          <button className="icon-btn sm" aria-label={t('close')} onClick={onClose}>
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -326,7 +358,7 @@ export function Toasts() {
   const toasts = useStore((s) => s.toasts);
   const dismiss = useStore((s) => s.dismissToast);
   return (
-    <div className="toasts">
+    <div className="toasts" role="status" aria-live="polite">
       {toasts.map((x) => (
         <div className="toast" key={x.id}>
           <span>{x.text}</span>
@@ -341,7 +373,7 @@ export function Toasts() {
               {x.action.label}
             </button>
           )}
-          <button className="icon-btn" onClick={() => dismiss(x.id)}>
+          <button className="icon-btn" aria-label={t('dismiss')} onClick={() => dismiss(x.id)}>
             <Icon name="close" size={14} />
           </button>
         </div>

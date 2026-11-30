@@ -8,14 +8,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.view.View;
 import android.widget.RemoteViews;
+
+import java.text.NumberFormat;
 
 import app.opendoist.client.MainActivity;
 import app.opendoist.client.R;
 
 /**
- * The task list widget: a header (list name, count, refresh, add) over a
- * scrolling list of tasks with a round checkbox each, like Todoist's.
+ * The task list widget: a list header with settings and quick add over a scrolling task list.
  */
 public class TaskWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "app.opendoist.client.widget.REFRESH";
@@ -48,6 +50,10 @@ public class TaskWidgetProvider extends AppWidgetProvider {
         for (int id : ids) WidgetStore.forget(context, id);
     }
 
+    static void requestRefresh(Context context) {
+        context.sendBroadcast(new Intent(context, TaskWidgetProvider.class).setAction(ACTION_REFRESH));
+    }
+
     /** Reloads from the server off the main thread, then redraws every widget. */
     private void refreshInBackground(Context context) {
         final Context app = context.getApplicationContext();
@@ -76,9 +82,20 @@ public class TaskWidgetProvider extends AppWidgetProvider {
         boolean signedIn = WidgetStore.token(context) != null;
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
+        views.setImageViewResource(R.id.widget_surface, R.drawable.widget_bg);
+        views.setInt(R.id.widget_surface, "setImageAlpha", WidgetStore.backgroundAlpha(WidgetStore.opacity(context, widgetId)));
         views.setTextViewText(R.id.widget_title, WidgetStore.title(context, list));
-        views.setTextViewText(R.id.widget_count, count > 0 ? String.valueOf(count) : "");
+        views.setTextViewText(R.id.widget_count, NumberFormat.getIntegerInstance().format(count));
+        views.setViewVisibility(R.id.widget_count, count > 0 ? View.VISIBLE : View.GONE);
         views.setTextViewText(R.id.widget_empty, context.getString(signedIn ? R.string.widget_empty : R.string.widget_signed_out));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColor(R.id.widget_title, "setTextColor", R.color.widget_text);
+            views.setColor(R.id.widget_count, "setTextColor", R.color.widget_text_2);
+            views.setColor(R.id.widget_empty, "setTextColor", R.color.widget_text_2);
+        }
+        views.setImageViewResource(R.id.widget_settings_icon, R.drawable.widget_ic_settings);
+        views.setImageViewResource(R.id.widget_add_icon, R.drawable.widget_ic_add);
+        views.setInt(R.id.widget_add_icon, "setBackgroundResource", R.drawable.widget_add_bg);
 
         // The list itself is filled by TaskWidgetService; a distinct data URI per widget
         // keeps Android from sharing one adapter between two widgets.
@@ -94,12 +111,13 @@ public class TaskWidgetProvider extends AppWidgetProvider {
         views.setPendingIntentTemplate(R.id.widget_list,
                 PendingIntent.getActivity(context, widgetId, tpl, PendingIntent.FLAG_UPDATE_CURRENT | mutableFlag()));
 
-        // Title: open this list in the app. Plus: quick add into it. Arrows: reload now.
+        // The settings button also works on launchers without a reconfigure shortcut.
         views.setOnClickPendingIntent(R.id.widget_header, openApp(context, widgetId * 4 + 1, OPEN_LIST, list));
         views.setOnClickPendingIntent(R.id.widget_add, openApp(context, widgetId * 4 + 2, QUICK_ADD, list));
-        Intent refresh = new Intent(context, TaskWidgetProvider.class).setAction(ACTION_REFRESH);
-        views.setOnClickPendingIntent(R.id.widget_refresh,
-                PendingIntent.getBroadcast(context, widgetId * 4 + 3, refresh, PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag()));
+        Intent settings = new Intent(context, WidgetConfigActivity.class)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        views.setOnClickPendingIntent(R.id.widget_settings,
+                PendingIntent.getActivity(context, widgetId, settings, PendingIntent.FLAG_UPDATE_CURRENT | immutableFlag()));
 
         manager.updateAppWidget(widgetId, views);
     }

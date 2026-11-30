@@ -6,7 +6,13 @@ name: Build apps
 on:
   push:
     branches: [main]
-  workflow_dispatch: # also allow a manual run from the Actions tab
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to build
+        type: choice
+        options: [all, android]
+        default: all
 
 permissions:
   contents: read
@@ -17,7 +23,7 @@ env:
 jobs:
   windows:
     name: Windows installer
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.platform != 'android'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -67,7 +73,7 @@ jobs:
 
   macos:
     name: macOS disk image (Apple silicon)
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.platform != 'android'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:

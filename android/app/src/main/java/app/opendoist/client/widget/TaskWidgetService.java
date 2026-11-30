@@ -3,13 +3,16 @@ package app.opendoist.client.widget;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.os.ConfigurationCompat;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -59,16 +62,22 @@ public class TaskWidgetService extends RemoteViewsService {
 
         @Override
         public RemoteViews getViewAt(int position) {
+            if (position < 0 || position >= tasks.size()) return null;
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_task_row);
-            if (position >= tasks.size()) return row;
             WidgetStore.Task t = tasks.get(position);
 
             row.setTextViewText(R.id.row_title, t.title);
             row.setImageViewResource(R.id.row_check, checkFor(t.priority));
+            row.setContentDescription(R.id.row_check, context.getString(R.string.widget_complete_named, t.title));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                row.setColor(R.id.row_title, "setTextColor", R.color.widget_text);
+                row.setColor(R.id.row_meta, "setTextColor", R.color.widget_text_2);
+                row.setColor(R.id.row_line, "setBackgroundColor", R.color.widget_text);
+            }
 
             CharSequence meta = meta(t);
             row.setTextViewText(R.id.row_meta, meta);
-            row.setViewVisibility(R.id.row_meta, meta.length() > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+            row.setViewVisibility(R.id.row_meta, meta.length() > 0 ? View.VISIBLE : View.GONE);
 
             Intent open = new Intent();
             open.putExtra(WidgetActionActivity.EXTRA_ROW_ACTION, WidgetActionActivity.ROW_OPEN);
@@ -99,7 +108,7 @@ public class TaskWidgetService extends RemoteViewsService {
         private CharSequence meta(WidgetStore.Task t) {
             SpannableStringBuilder b = new SpannableStringBuilder();
             if (t.dueDate != null) {
-                Due due = due(t.dueDate, t.dueTime);
+                Due due = due(context, t.dueDate, t.dueTime);
                 b.append(due.label);
                 if (t.recurring) b.append(" ↻");
                 b.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, due.color)), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -108,7 +117,7 @@ public class TaskWidgetService extends RemoteViewsService {
             if (!projectList) {
                 WidgetStore.Project p = WidgetStore.project(context, t.projectId);
                 if (b.length() > 0) b.append("  ·  ");
-                b.append(p != null ? p.name : "Inbox");
+                b.append(p != null ? p.name : context.getString(R.string.widget_list_inbox));
             }
             return b;
         }
@@ -146,7 +155,7 @@ public class TaskWidgetService extends RemoteViewsService {
         }
     }
 
-    static Due due(String date, String time) {
+    static Due due(Context context, String date, String time) {
         SimpleDateFormat ymd = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         Date d;
         try {
@@ -158,30 +167,32 @@ public class TaskWidgetService extends RemoteViewsService {
         Calendar day = Calendar.getInstance();
         day.setTime(d);
         int diff = daysBetween(today, day);
+        Locale locale = ConfigurationCompat.getLocales(context.getResources().getConfiguration()).get(0);
+        if (locale == null) locale = Locale.getDefault();
 
         String label;
         int color;
         if (diff == 0) {
-            label = "Today";
+            label = context.getString(R.string.widget_list_today);
             color = R.color.widget_due_today;
             if (time != null) {
                 String now = new SimpleDateFormat("HH:mm", Locale.US).format(today.getTime());
                 if (time.compareTo(now) < 0) color = R.color.widget_due_overdue;
             }
         } else if (diff == 1) {
-            label = "Tomorrow";
+            label = context.getString(R.string.widget_tomorrow);
             color = R.color.widget_due_tomorrow;
         } else if (diff == -1) {
-            label = "Yesterday";
+            label = context.getString(R.string.widget_yesterday);
             color = R.color.widget_due_overdue;
         } else if (diff < 0) {
-            label = new SimpleDateFormat("d MMM", Locale.ENGLISH).format(d);
+            label = new SimpleDateFormat("d MMM", locale).format(d);
             color = R.color.widget_due_overdue;
         } else if (diff < 7) {
-            label = new SimpleDateFormat("EEEE", Locale.ENGLISH).format(d);
+            label = new SimpleDateFormat("EEEE", locale).format(d);
             color = R.color.widget_due_week;
         } else {
-            label = new SimpleDateFormat(day.get(Calendar.YEAR) == today.get(Calendar.YEAR) ? "d MMM" : "d MMM yyyy", Locale.ENGLISH).format(d);
+            label = new SimpleDateFormat(day.get(Calendar.YEAR) == today.get(Calendar.YEAR) ? "d MMM" : "d MMM yyyy", locale).format(d);
             color = R.color.widget_due_later;
         }
         if (time != null) label = label + " " + time;

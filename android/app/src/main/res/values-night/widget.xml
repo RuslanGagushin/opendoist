@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Widget colours, dark theme. -->
-    <color name="widget_bg">#282828</color>
-    <color name="widget_text">#DEFFFFFF</color>
-    <color name="widget_text_2">#99FFFFFF</color>
-    <color name="widget_line">#333333</color>
-    <color name="widget_accent">#3B78E7</color>
+    <color name="widget_bg">#19191B</color>
+    <color name="widget_text">#EDEDEF</color>
+    <color name="widget_text_2">#C4C4CA</color>
+    <color name="widget_accent">#3368D6</color>
+    <color name="widget_preview_canvas">#323F60</color>
     <color name="widget_p1">#FF7066</color>
     <color name="widget_p2">#FF9A14</color>
     <color name="widget_p3">#5297FF</color>
@@ -13,9 +13,8 @@
     <color name="widget_p1_fill">#1AFF7066</color>
     <color name="widget_p2_fill">#1AFF9A14</color>
     <color name="widget_p3_fill">#1A5297FF</color>
-    <color name="widget_due_overdue">#FF7066</color>
-    <color name="widget_due_today">#25B84C</color>
-    <color name="widget_due_tomorrow">#FF9A14</color>
-    <color name="widget_due_week">#A970FF</color>
-    <color name="widget_due_later">#99FFFFFF</color>
+    <color name="widget_due_overdue">#FFA59F</color>
+    <color name="widget_due_today">#70DA8D</color>
+    <color name="widget_due_tomorrow">#FFB85C</color>
+    <color name="widget_due_week">#CFB0FF</color>
 </resources>

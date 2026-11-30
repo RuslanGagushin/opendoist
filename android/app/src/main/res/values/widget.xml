@@ -2,10 +2,11 @@
 <resources>
     <!-- Widget colours, light theme; values-night/widget.xml holds the dark ones. -->
     <color name="widget_bg">#FFFFFF</color>
-    <color name="widget_text">#202020</color>
-    <color name="widget_text_2">#666666</color>
-    <color name="widget_line">#F0F0F0</color>
-    <color name="widget_accent">#2B6DE8</color>
+    <color name="widget_text">#1F1F1F</color>
+    <color name="widget_text_2">#535353</color>
+    <color name="widget_accent">#2563D9</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_preview_canvas">#CEDEFB</color>
     <color name="widget_p1">#D1453B</color>
     <color name="widget_p2">#EB8909</color>
     <color name="widget_p3">#246FE0</color>
@@ -14,23 +15,36 @@
     <color name="widget_p2_fill">#1AEB8909</color>
     <color name="widget_p3_fill">#1A246FE0</color>
     <color name="widget_p4_fill">#00000000</color>
-    <color name="widget_due_overdue">#D1453B</color>
-    <color name="widget_due_today">#058527</color>
-    <color name="widget_due_tomorrow">#AD6200</color>
-    <color name="widget_due_week">#692EC2</color>
-    <color name="widget_due_later">#666666</color>
+    <color name="widget_due_overdue">#A22C24</color>
+    <color name="widget_due_today">#006623</color>
+    <color name="widget_due_tomorrow">#824900</color>
+    <color name="widget_due_week">#6329B6</color>
+    <color name="widget_due_later">@color/widget_text_2</color>
+
+    <dimen name="widget_radius">16dp</dimen>
 
     <string name="widget_name">OpenDoist tasks</string>
     <string name="widget_description">Today, Inbox, Upcoming or a project, with checkboxes and quick add</string>
-    <string name="widget_pick_list">Show in the widget</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="widget_pick_list">Task list</string>
     <string name="widget_list_today">Today</string>
     <string name="widget_list_inbox">Inbox</string>
     <string name="widget_list_upcoming">Upcoming</string>
+    <string name="widget_project">Project</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_yesterday">Yesterday</string>
     <string name="widget_empty">Nothing here. Enjoy your day!</string>
     <string name="widget_signed_out">Open OpenDoist and sign in to see your tasks</string>
-    <string name="widget_refresh">Refresh</string>
+    <string name="widget_refresh">Refresh tasks</string>
+    <string name="widget_refresh_requested">Refresh requested</string>
     <string name="widget_add">Add task</string>
     <string name="widget_complete">Complete task</string>
+    <string name="widget_complete_named">Complete “%1$s”</string>
+    <string name="widget_opacity">Background opacity</string>
+    <string name="widget_opacity_hint">Lower opacity shows more of your wallpaper.</string>
+    <string name="widget_preview">Preview</string>
+    <string name="widget_preview_task">Plan the week</string>
+    <string name="widget_save">Save</string>
 
     <string name="reminder_channel">Reminders</string>
     <string name="reminder_channel_description">Task reminders, with Done and Snooze</string>

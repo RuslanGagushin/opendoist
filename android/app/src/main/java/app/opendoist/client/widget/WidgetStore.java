@@ -19,6 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import app.opendoist.client.R;
+
 /**
  * What the widget knows, kept in SharedPreferences: the server and token, the last
  * copy of tasks and projects (written by the app, or fetched by the widget itself),
@@ -33,6 +35,7 @@ public final class WidgetStore {
     private static final String K_PROJECTS = "projects";
     private static final String K_PENDING = "pending_completions";
     private static final String K_LIST = "list_";
+    private static final String K_OPACITY = "opacity_";
     private static final String K_REMINDERS = "reminders";
     private static final String K_SCHEDULED = "scheduled_reminders";
 
@@ -40,6 +43,8 @@ public final class WidgetStore {
     public static final String LIST_INBOX = "inbox";
     public static final String LIST_UPCOMING = "upcoming";
     public static final String LIST_PROJECT = "project:";
+    static final int MIN_OPACITY = 75;
+    static final int MAX_OPACITY = 100;
 
     private WidgetStore() {}
 
@@ -128,18 +133,29 @@ public final class WidgetStore {
         return s;
     }
 
-    // ---- per-widget list ----------------------------------------------------
+    // ---- per-widget settings ------------------------------------------------
 
-    public static void setList(Context c, int widgetId, String list) {
-        prefs(c).edit().putString(K_LIST + widgetId, list).apply();
+    static void setOptions(Context c, int widgetId, String list, int opacity) {
+        prefs(c).edit()
+                .putString(K_LIST + widgetId, list)
+                .putInt(K_OPACITY + widgetId, opacity)
+                .apply();
     }
 
     public static String list(Context c, int widgetId) {
         return prefs(c).getString(K_LIST + widgetId, LIST_TODAY);
     }
 
+    static int opacity(Context c, int widgetId) {
+        return prefs(c).getInt(K_OPACITY + widgetId, MAX_OPACITY);
+    }
+
+    static int backgroundAlpha(int opacity) {
+        return Math.round(255 * opacity / 100f);
+    }
+
     public static void forget(Context c, int widgetId) {
-        prefs(c).edit().remove(K_LIST + widgetId).apply();
+        prefs(c).edit().remove(K_LIST + widgetId).remove(K_OPACITY + widgetId).apply();
     }
 
     // ---- reading ------------------------------------------------------------
@@ -192,13 +208,13 @@ public final class WidgetStore {
     }
 
     public static String title(Context c, String list) {
-        if (LIST_INBOX.equals(list)) return "Inbox";
-        if (LIST_UPCOMING.equals(list)) return "Upcoming";
+        if (LIST_INBOX.equals(list)) return c.getString(R.string.widget_list_inbox);
+        if (LIST_UPCOMING.equals(list)) return c.getString(R.string.widget_list_upcoming);
         if (list != null && list.startsWith(LIST_PROJECT)) {
             Project p = project(c, list.substring(LIST_PROJECT.length()));
-            return p != null ? p.name : "Project";
+            return p != null ? p.name : c.getString(R.string.widget_project);
         }
-        return "Today";
+        return c.getString(R.string.widget_list_today);
     }
 
     /** Open top-level tasks of a list, in the order the app shows them. */

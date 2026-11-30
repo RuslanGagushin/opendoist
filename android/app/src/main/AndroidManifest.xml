@@ -43,12 +43,12 @@
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
-        <!-- Asked when the widget is placed: which list to show -->
+        <!-- Widget setup and appearance -->
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:exported="true"
-            android:label="@string/widget_pick_list"
-            android:theme="@style/Theme.AppCompat.DayNight.Dialog">
+            android:label="@string/widget_settings"
+            android:theme="@style/WidgetConfigTheme">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

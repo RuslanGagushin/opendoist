@@ -1,0 +1,114 @@
+# Publishes a GitHub release for a version tag, using the installers that the
+# "Build apps" workflow already built for that commit on main. Nothing is
+# rebuilt, so the release holds exactly the files that were tested from main.
+#
+# Usage: bump "version" in package.json, push to main, then tag that commit:
+#   git tag -a v0.2.0 -m "OpenTodo 0.2.0 …" && git push origin v0.2.0
+# For a tag that already exists, run this workflow by hand (Run workflow) with its name.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, e.g. v0.1.0
+        required: true
+
+permissions:
+  contents: write # create the release and upload its files
+  actions: read # find the main build and download its artifacts
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all branches and tags, to check where the tag points
+
+      - name: Check the tag
+        id: tag
+        run: |
+          set -euo pipefail
+          if ! sha=$(git rev-list -n 1 "refs/tags/$TAG" 2>/dev/null); then
+            echo "::error::Tag $TAG does not exist."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$TAG points to ${sha::7}, which is not on main. Releases are made from main's builds only."
+            exit 1
+          fi
+          version=$(git show "$sha:package.json" | jq -r .version)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::$TAG does not match the version in package.json at that commit ($version). Bump the version, push to main, then tag that commit."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG from ${sha::7} (version $version)"
+
+      - name: Find the main build of this commit
+        id: build
+        env:
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # The tag is often pushed right after main, so the build may still be running: wait for it.
+          for attempt in 1 2 3 4 5; do
+            runs=$(gh run list --workflow build.yml --branch main --commit "$SHA" --limit 20 \
+              --json databaseId,status,conclusion,createdAt)
+            ok=$(jq -r '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId // empty' <<<"$runs")
+            if [ -n "$ok" ]; then
+              echo "Using build run $ok"
+              echo "run=$ok" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            running=$(jq -r '[.[] | select(.status != "completed")] | first | .databaseId // empty' <<<"$runs")
+            if [ -z "$running" ]; then
+              break
+            fi
+            echo "Build run $running is still going; waiting for it…"
+            gh run watch "$running" --interval 30 > /dev/null || true
+          done
+          echo "::error::No successful \"Build apps\" run on main for ${SHA::7}. Run \"Build apps\" on main (Actions → Build apps → Run workflow), then run this workflow again for $TAG."
+          exit 1
+
+      - name: Download the build's files
+        env:
+          RUN: ${{ steps.build.outputs.run }}
+          SHA: ${{ steps.tag.outputs.sha }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          if ! gh run download "$RUN" --dir artifacts; then
+            echo "::error::Could not download the files of run $RUN; build artifacts are kept for 30 days. Run \"Build apps\" on main again, then this workflow."
+            exit 1
+          fi
+          mkdir out
+          cp artifacts/OpenTodo-windows-"$SHA"/*.exe out/
+          cp artifacts/OpenTodo-macos-"$SHA"/*.dmg out/
+          cp artifacts/OpenTodo-android-"$SHA"/*.apk "out/OpenTodo-$VERSION.apk"
+          ls -l out
+
+      - name: Publish the release
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Run again for the same tag: replace the files, keep the text.
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --title "OpenTodo $VERSION" --notes-from-tag
+          fi
+          echo "Published: $(gh release view "$TAG" --json url -q .url)"

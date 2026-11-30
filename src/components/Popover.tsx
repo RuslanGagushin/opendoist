@@ -5,6 +5,9 @@ import { Icon } from './Icon';
 
 export type Anchor = DOMRect | null;
 
+// Popovers opened from inside a popover (a time sheet from the date sheet) stack above it.
+let openLayers = 0;
+
 export function anchorOf(e: { currentTarget: Element }): DOMRect {
   return e.currentTarget.getBoundingClientRect();
 }
@@ -30,6 +33,14 @@ export function Popover({
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref, !!anchor, () => ref.current?.querySelector<HTMLElement>('[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]'));
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [z, setZ] = useState(60);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    setZ(60 + 2 * openLayers++);
+    return () => {
+      openLayers--;
+    };
+  }, [!!anchor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     if (!anchor || !ref.current) return;
@@ -48,6 +59,7 @@ export function Popover({
     <>
       <div
         className="pop-layer"
+        style={{ zIndex: z }}
         onMouseDown={(e) => {
           e.stopPropagation();
           onClose();
@@ -59,7 +71,8 @@ export function Popover({
         role={role}
         aria-label={label}
         aria-modal={role === 'dialog' ? true : undefined}
-        style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}
+        tabIndex={-1}
+        style={pos ? { left: pos.left, top: pos.top, zIndex: z + 1 } : { left: -9999, top: 0, zIndex: z + 1 }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {

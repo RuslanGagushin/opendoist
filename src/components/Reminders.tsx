@@ -1,21 +1,14 @@
 import { useState } from 'react';
 import type { Reminder, Task } from '../api/types';
+import { addDays, cap, monthDay, parseYmd, weekdayName, ymd } from '../lib/dates';
 import { t } from '../lib/i18n';
 import { fireAt, fmtWhen, offsetLabel, RELATIVE_CHOICES, reminderLabel } from '../lib/reminders';
 import { useStore } from '../store/store';
 import { Icon } from './Icon';
 import { anchorOf, Popover, type Anchor } from './Popover';
+import { DayPicker, TimePicker } from './TimePicker';
 
 export type NewReminder = Pick<Reminder, 'kind' | 'offset_minutes' | 'fire_at'>;
-
-function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
-
-function localInput(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 /** Choices for a new reminder: relative to the task's time, or an exact moment. */
 export function ReminderPicker({
@@ -29,17 +22,20 @@ export function ReminderPicker({
   hasDue: boolean;
   onPick: (r: NewReminder) => void;
 }) {
-  const [when, setWhen] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(9, 0, 0, 0);
-    return localInput(d.getTime());
-  });
+  // An exact reminder starts at tomorrow 09:00; the day and the time each open their own sheet.
+  const [date, setDate] = useState(() => ymd(addDays(new Date(), 1)));
+  const [time, setTime] = useState('09:00');
+  const [sub, setSub] = useState<{ kind: 'date' | 'time'; a: Anchor } | null>(null);
   const pick = (r: NewReminder) => {
     onPick(r);
     onClose();
   };
-  const exact = new Date(when).getTime();
+  const exact = (() => {
+    const d = parseYmd(date);
+    const [h, m] = time.split(':').map(Number);
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  })();
   return (
     <Popover anchor={anchor} onClose={onClose}>
       <div className="menu-group">{t('addReminder')}</div>
@@ -57,22 +53,25 @@ export function ReminderPicker({
       )}
       <div className="menu-sep" />
       <div className="menu-group">{t('reminderExact')}</div>
-      <div style={{ display: 'flex', gap: 6, padding: '4px 12px 8px' }}>
-        <input
-          type="datetime-local"
-          className="menu-search"
-          style={{ margin: 0, flex: 1 }}
-          value={when}
-          onChange={(e) => setWhen(e.target.value)}
-        />
-        <button
-          className="btn primary"
-          disabled={!Number.isFinite(exact) || exact <= Date.now()}
-          onClick={() => pick({ kind: 'absolute', offset_minutes: null, fire_at: exact })}
-        >
+      <button className="menu-item" aria-haspopup="dialog" onClick={(e) => setSub({ kind: 'date', a: anchorOf(e) })}>
+        <Icon name="calendar" size={18} />
+        <span className="sp">{t('date')}</span>
+        <span className="field-val">{cap(weekdayName(parseYmd(date), 'short')) + ', ' + monthDay(parseYmd(date))}</span>
+      </button>
+      <button className="menu-item" aria-haspopup="dialog" onClick={(e) => setSub({ kind: 'time', a: anchorOf(e) })}>
+        <Icon name="alarm" size={18} />
+        <span className="sp">{t('time')}</span>
+        <span className="field-val">{time}</span>
+      </button>
+      <div className="pop-actions">
+        {exact <= Date.now() && <span className="hint">{t('reminderInPast')}</span>}
+        <span className="sp" />
+        <button className="btn primary" disabled={exact <= Date.now()} onClick={() => pick({ kind: 'absolute', offset_minutes: null, fire_at: exact })}>
           {t('add')}
         </button>
       </div>
+      {sub?.kind === 'date' && <DayPicker anchor={sub.a} onClose={() => setSub(null)} value={date} onChange={setDate} />}
+      {sub?.kind === 'time' && <TimePicker anchor={sub.a} onClose={() => setSub(null)} value={time} onChange={setTime} clearable={false} />}
     </Popover>
   );
 }

@@ -3,6 +3,11 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** A touch screen as the main input: an on-screen keyboard pops up for every focused field. */
+export function isTouch(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
+
 export function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
 }
@@ -25,7 +30,14 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, active = true, initial
     const before = opener.current;
     const root = ref.current;
     if (root && !root.contains(document.activeElement)) {
-      const target = initial?.() ?? focusables(root)[0] ?? root;
+      let target = initial?.() ?? focusables(root)[0] ?? root;
+      // On a touch screen, focusing a field would raise the keyboard over the layer just
+      // opened, and a focused item shows a focus ring nobody asked for: hold focus on the
+      // layer itself and let the keyboard go down.
+      if (isTouch()) {
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        target = root;
+      }
       target.focus({ preventScroll: true });
     }
     return () => {

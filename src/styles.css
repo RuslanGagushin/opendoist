@@ -1112,71 +1112,151 @@ a {
   background: transparent;
   font-weight: 600;
 }
-.dp .cal {
+.cal {
   padding: 4px 12px 8px;
 }
-.dp .cal-h {
+.cal-h {
   display: flex;
   align-items: center;
   font-weight: 700;
   font-size: 13px;
   margin-bottom: 4px;
 }
-.dp .cal-h span {
+.cal-h span {
   flex: 1;
 }
-.dp .grid {
+.cal .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   font-size: 12px;
 }
-.dp .grid .wd {
+.cal .grid .wd {
   color: var(--text-3);
   height: 24px;
   line-height: 24px;
 }
-.dp .grid button {
+.cal .grid button {
   height: 30px;
   width: 30px;
   margin: 0 auto;
   border-radius: 50%;
 }
-.dp .grid button:hover {
+.cal .grid button:hover {
   background: var(--bg-hover-main);
 }
-.dp .grid button.today {
+.cal .grid button.today {
   color: var(--accent);
   font-weight: 700;
 }
-.dp .grid button.sel {
+.cal .grid button.sel {
   background: var(--accent);
   color: #fff;
 }
-.dp .grid button.past {
+.cal .grid button.past {
   color: var(--text-3);
 }
-.dp .foot {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px 4px;
+.pop:focus {
+  outline: none;
+}
+.dp-foot {
+  position: sticky;
+  bottom: -5px;
+  margin: 0 -5px -5px;
+  padding: 4px 5px 5px;
+  background: var(--bg-elev);
   border-top: 1px solid var(--line);
+}
+.menu-item .field-val {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.pop-actions {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 6px 8px 4px;
 }
-.dp .foot input[type='time'] {
-  border: 1px solid var(--line-input);
-  border-radius: 6px;
-  padding: 3px 6px;
-  background: var(--bg-input);
+.pop-actions .sp {
   flex: 1;
 }
-.dp .foot select {
-  border: 1px solid var(--line-input);
-  border-radius: 6px;
-  padding: 4px;
-  background: var(--bg-input);
+
+/* time wheels: two snapping columns over a highlighted middle row */
+.tp {
+  width: 260px;
+}
+.time-wheel {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 200px;
+  margin: 4px 0;
+}
+.time-wheel-band {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 80px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--bg-hover-main);
+  pointer-events: none;
+}
+.time-wheel-sep {
+  position: relative;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.wheel {
+  position: relative;
+  width: 72px;
+  height: 200px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  padding: 80px 0;
+  scrollbar-width: none;
+  border-radius: var(--r-md);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+.wheel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.wheel-i {
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  scroll-snap-align: center;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s;
+}
+.wheel-i.on {
+  color: var(--text);
+  font-weight: 650;
+  font-size: 20px;
+}
+.tp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 4px;
+  border-top: 1px solid var(--line);
+}
+.tp-foot .sp {
   flex: 1;
-  min-width: 0;
 }
 
 /* ---------- modals ---------- */
@@ -1879,10 +1959,31 @@ a {
   .pop .menu-sep {
     margin: 6px -8px;
   }
-  .dp {
+  .dp,
+  .tp {
     width: auto;
   }
-  .dp .grid button {
+  .dp-foot {
+    bottom: calc(-10px - env(safe-area-inset-bottom));
+    margin: 0 -8px calc(-10px - env(safe-area-inset-bottom));
+    padding: 4px 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .pop .menu-item .field-val {
+    font-size: 15px;
+  }
+  .pop .btn {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 15px;
+    border-radius: 999px;
+  }
+  .wheel-i {
+    font-size: 20px;
+  }
+  .wheel-i.on {
+    font-size: 22px;
+  }
+  .pop .cal .grid button {
     width: 40px;
     height: 40px;
     font-size: 14px;

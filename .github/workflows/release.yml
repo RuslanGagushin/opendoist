@@ -1,15 +1,3 @@
-# Attaches the installers to a GitHub release for a version tag, using the files
-# that the "Build apps" workflow already built for that commit on main.
-# Nothing is rebuilt, so a release holds exactly the files built from main.
-#
-# It runs when:
-#   - a v* tag is pushed (it waits for that commit's build if it is still going),
-#   - a release is published by hand on the Releases page,
-#   - a "Build apps" run on main finishes for a commit that carries a v* tag,
-#   - by hand: Actions → Release → Run workflow → tag name.
-#
-# Usage: bump "version" in package.json, push to main, then tag that commit:
-#   git tag -a v0.2.0 -m "OpenTodo 0.2.0 …" && git push origin v0.2.0
 name: Release
 
 on:
@@ -24,139 +12,155 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to publish, e.g. v0.1.0
+        description: Existing version tag, e.g. v0.3.0
         required: true
 
 permissions:
-  contents: write # create the release and upload its files
-  actions: read # find the main build and download its artifacts
-
-concurrency:
-  group: release-${{ inputs.tag || github.event.release.tag_name || github.event.workflow_run.head_sha || github.ref_name }}
+  contents: read
 
 jobs:
-  release:
-    name: Publish release
+  resolve:
+    name: Resolve version tag
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # After a build, only a successful one can be released.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    env:
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.tag.outputs.sha }}
+      version: ${{ steps.tag.outputs.version }}
+      notes: ${{ steps.tag.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # all branches and tags, to check where the tag points
-
-      - name: Find the tag
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve tag and verify commit
         id: tag
         env:
           EVENT: ${{ github.event_name }}
-          INPUT_TAG: ${{ inputs.tag }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          REF_NAME: ${{ github.ref_name }}
+          REQUESTED_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
           BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          git fetch --tags --force --quiet
-          case "$EVENT" in
-            workflow_dispatch) tag="$INPUT_TAG" ;;
-            release) tag="$RELEASE_TAG" ;;
-            push) tag="$REF_NAME" ;;
-            workflow_run)
-              # A build of main finished: release it only if its commit carries a version tag.
-              tag=$(git tag --points-at "$BUILD_SHA" --list 'v*' | sort -V | tail -n 1)
-              if [ -z "$tag" ]; then
-                echo "Commit ${BUILD_SHA::7} has no v* tag: nothing to release."
-                echo "skip=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-              ;;
-          esac
-          if ! sha=$(git rev-list -n 1 "refs/tags/$tag" 2>/dev/null); then
+          tag="$REQUESTED_TAG"
+          if [[ "$EVENT" == workflow_run ]]; then
+            version=$(git show "$BUILD_SHA:package.json" | jq -er '.version')
+            tag="v$version"
+          fi
+          if [[ "$tag" != v* ]] || ! git check-ref-format "refs/tags/$tag"; then
+            echo "::error::Expected a valid version tag starting with v."
+            exit 1
+          fi
+          if ! sha=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
+            if [[ "$EVENT" == workflow_run ]]; then exit 0; fi
             echo "::error::Tag $tag does not exist."
             exit 1
           fi
+          if [[ "$EVENT" == workflow_run && "$sha" != "$BUILD_SHA" ]]; then exit 0; fi
           if ! git merge-base --is-ancestor "$sha" origin/main; then
-            echo "::error::$tag points to ${sha::7}, which is not on main. Releases are made from main's builds only."
+            echo "::error::$tag points outside main."
             exit 1
           fi
-          version=$(git show "$sha:package.json" | jq -r .version)
-          if [ "v$version" != "$tag" ]; then
-            echo "::error::$tag does not match the version in package.json at that commit ($version). Bump the version, push to main, then tag that commit."
+          version=$(git show "$sha:package.json" | jq -er '.version')
+          if [[ "v$version" != "$tag" ]]; then
+            echo "::error::$tag does not match package.json version $version at ${sha::7}."
             exit 1
           fi
+          notes=$(git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/$tag" \
+            | base64 | tr -d '\n')
           {
-            echo "skip=false"
             echo "tag=$tag"
             echo "sha=$sha"
             echo "version=$version"
+            echo "notes=$notes"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing $tag from ${sha::7} (version $version)"
 
-      - name: Find the main build of this commit
+  publish:
+    name: Publish release from main artifacts
+    needs: resolve
+    if: needs.resolve.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-tag-${{ needs.resolve.outputs.tag }}
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: Find a successful main build with all signed artifacts
         id: build
-        if: steps.tag.outputs.skip != 'true'
-        env:
-          SHA: ${{ steps.tag.outputs.sha }}
-          TAG: ${{ steps.tag.outputs.tag }}
-          EVENT: ${{ github.event_name }}
-          BUILD_RUN: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" = workflow_run ]; then
-            echo "run=$BUILD_RUN" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # The tag is often pushed right after main, so the build may still be running: wait for it.
-          for attempt in 1 2 3 4 5; do
-            runs=$(gh run list --workflow build.yml --branch main --commit "$SHA" --limit 20 \
-              --json databaseId,status,conclusion,createdAt)
-            ok=$(jq -r '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId // empty' <<<"$runs")
-            if [ -n "$ok" ]; then
-              echo "Using build run $ok"
-              echo "run=$ok" >> "$GITHUB_OUTPUT"
+          runs=$(gh run list --workflow build.yml --branch main --commit "$SHA" --limit 50 \
+            --json databaseId,status,conclusion)
+          for run in $(jq -r '.[] | select(.conclusion == "success") | .databaseId' <<<"$runs"); do
+            artifacts=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts")
+            if jq -e --arg sha "$SHA" '
+              [.artifacts[] | select(.expired == false) | .name] as $names
+              | ["windows", "macos", "android"] | all(. as $platform |
+                  $names | index("OpenDoist-\($platform)-signed-\($sha)") != null)
+            ' <<<"$artifacts" > /dev/null; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            running=$(jq -r '[.[] | select(.status != "completed")] | first | .databaseId // empty' <<<"$runs")
-            if [ -z "$running" ]; then
-              break
-            fi
-            echo "Build run $running is still going; waiting for it…"
-            gh run watch "$running" --interval 30 > /dev/null || true
           done
-          echo "::error::No successful \"Build apps\" run on main for ${SHA::7}. Run \"Build apps\" on main (Actions → Build apps → Run workflow); the release then gets its files when that build finishes."
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" > /dev/null; then
+            echo "::notice::Build ${SHA::7} is still running. The release will be retried when it succeeds."
+            exit 0
+          fi
+          echo "::error::No successful main build of ${SHA::7} with all three signed artifacts. Check signing secrets and rerun Build apps for this commit if needed."
           exit 1
 
-      - name: Download the build's files
-        if: steps.tag.outputs.skip != 'true'
+      - name: Download and publish verified build outputs
+        if: steps.build.outputs.run != ''
         env:
           RUN: ${{ steps.build.outputs.run }}
-          SHA: ${{ steps.tag.outputs.sha }}
-          VERSION: ${{ steps.tag.outputs.version }}
+          RELEASE_NOTES: ${{ needs.resolve.outputs.notes }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
         run: |
           set -euo pipefail
-          if ! gh run download "$RUN" --dir artifacts; then
-            echo "::error::Could not download the files of run $RUN; build artifacts are kept for 30 days. Run \"Build apps\" on main again."
+          gh run download "$RUN" --dir artifacts \
+            --name "OpenDoist-windows-signed-$SHA" \
+            --name "OpenDoist-macos-signed-$SHA" \
+            --name "OpenDoist-android-signed-$SHA"
+          mkdir out
+          cp "artifacts/OpenDoist-windows-signed-$SHA/OpenDoist-Setup-$VERSION.exe" out/
+          cp "artifacts/OpenDoist-macos-signed-$SHA/OpenDoist-$VERSION-arm64.dmg" out/
+          cp "artifacts/OpenDoist-android-signed-$SHA/OpenDoist-${SHA::7}.apk" "out/OpenDoist-$VERSION.apk"
+
+          ref="refs/tags/$TAG"
+          remote_refs=$(git ls-remote "$REPO_URL" "$ref" "$ref^{}")
+          remote_sha=$(awk -v ref="$ref" '
+            $2 == ref { tag = $1 }
+            $2 == ref "^{}" { peeled = $1 }
+            END { print (peeled == "" ? tag : peeled) }
+          ' <<<"$remote_refs")
+          if [[ "$remote_sha" != "$SHA" ]]; then
+            echo "::error::Tag $TAG changed after the release was requested."
             exit 1
           fi
-          mkdir out
-          cp artifacts/OpenTodo-windows-"$SHA"/*.exe out/
-          cp artifacts/OpenTodo-macos-"$SHA"/*.dmg out/
-          cp artifacts/OpenTodo-android-"$SHA"/*.apk "out/OpenTodo-$VERSION.apk"
-          ls -l out
 
-      - name: Publish the release
-        if: steps.tag.outputs.skip != 'true'
-        env:
-          TAG: ${{ steps.tag.outputs.tag }}
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          set -euo pipefail
-          # A release made by hand (or by an earlier run) keeps its text; its files are replaced.
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag --title "OpenTodo $VERSION" --notes-from-tag \
-              || echo "Release $TAG appeared meanwhile; adding the files to it."
+          if release=$(gh release view "$TAG" --json assets,isDraft); then
+            expected=$(printf '%s\n' out/* | sed 's|^out/||' | jq -R . | jq -s .)
+            if ! jq -e --argjson expected "$expected" '
+              ([.assets[] | select(.state == "uploaded") | .name] as $names
+              | $expected - $names) == []
+            ' <<<"$release" > /dev/null; then
+              gh release upload "$TAG" out/* --clobber
+            fi
+            if jq -e '.isDraft' <<<"$release" > /dev/null; then
+              gh release edit "$TAG" --draft=false
+            fi
+          else
+            printf '%s' "$RELEASE_NOTES" | base64 --decode > release-notes.md
+            gh release create "$TAG" out/* --verify-tag --title "OpenDoist $VERSION" --notes-file release-notes.md
           fi
-          gh release upload "$TAG" out/* --clobber
-          echo "Published: $(gh release view "$TAG" --json url -q .url)"

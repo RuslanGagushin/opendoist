@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ApiError, OpenTodoClient, newKey } from '../api/client';
+import { ApiError, OpenDoistClient, newKey } from '../api/client';
 import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
 import { t } from '../lib/i18n';
 import { DEFAULT_SORT, type SortPref } from '../lib/sort';
@@ -91,7 +91,7 @@ interface State {
   showCompleted: Record<string, boolean>;
   sortPrefs: Record<string, SortPref>; // per view, kept on this device
 
-  client(): OpenTodoClient;
+  client(): OpenDoistClient;
   sortOf(key: string): SortPref;
   setSort(key: string, pref: SortPref): void;
   signIn(server: string, token: string): Promise<void>;
@@ -185,12 +185,12 @@ let zoneReported = false;
 function deviceId(): string {
   let id = load<string | null>('ot.device', null);
   if (!id) {
-    id = 'opentodo-client:' + newKey();
+    id = 'opendoist-client:' + newKey();
     save('ot.device', id);
   }
   return id;
 }
-let clientCache: OpenTodoClient | null = null;
+let clientCache: OpenDoistClient | null = null;
 
 const byPos = <T extends { position: number; id: string }>(a: T, b: T) =>
   a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -344,13 +344,13 @@ export const useStore = create<State>((set, get) => {
     client() {
       const { server, token } = get();
       if (!clientCache || clientCache.server !== server || clientCache.token !== token) {
-        clientCache = new OpenTodoClient(server ?? '', token);
+        clientCache = new OpenDoistClient(server ?? '', token);
       }
       return clientCache;
     },
 
     async signIn(server, token) {
-      const c = new OpenTodoClient(server, token);
+      const c = new OpenDoistClient(server, token);
       const me = await c.me();
       save('ot.session', { server, token });
       // Changes made before a sign-out are kept only for the same account on the same server.

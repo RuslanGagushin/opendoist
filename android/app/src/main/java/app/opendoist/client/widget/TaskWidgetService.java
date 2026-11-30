@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
@@ -19,7 +19,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import app.opentodo.client.R;
+import app.opendoist.client.R;
 
 /** Fills the widget's list: one row per task. */
 public class TaskWidgetService extends RemoteViewsService {

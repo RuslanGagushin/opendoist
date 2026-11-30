@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -16,19 +16,19 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-import app.opentodo.client.MainActivity;
-import app.opentodo.client.R;
+import app.opendoist.client.MainActivity;
+import app.opendoist.client.R;
 
 /**
  * Shows a reminder as a notification (Done, Snooze 10 min, Dismiss), handles those
  * buttons, runs the hourly refresh, and sets the alarms again after a restart.
  */
 public class ReminderReceiver extends BroadcastReceiver {
-    static final String ACTION_FIRE = "app.opentodo.client.reminder.FIRE";
-    static final String ACTION_DONE = "app.opentodo.client.reminder.DONE";
-    static final String ACTION_SNOOZE = "app.opentodo.client.reminder.SNOOZE";
-    static final String ACTION_DISMISS = "app.opentodo.client.reminder.DISMISS";
-    static final String ACTION_SYNC = "app.opentodo.client.reminder.SYNC";
+    static final String ACTION_FIRE = "app.opendoist.client.reminder.FIRE";
+    static final String ACTION_DONE = "app.opendoist.client.reminder.DONE";
+    static final String ACTION_SNOOZE = "app.opendoist.client.reminder.SNOOZE";
+    static final String ACTION_DISMISS = "app.opendoist.client.reminder.DISMISS";
+    static final String ACTION_SYNC = "app.opendoist.client.reminder.SYNC";
 
     static final String EXTRA_REMINDER = "ot_reminder_id";
     static final String EXTRA_TITLE = "ot_title";
@@ -100,7 +100,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             } finally {
                 result.finish();
             }
-        }, "opentodo-reminder").start();
+        }, "opendoist-reminder").start();
     }
 
     static int notificationId(String reminderId) {
@@ -123,7 +123,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     private static PendingIntent action(Context c, String action, String reminderId, String taskId, String title, int code) {
         Intent i = new Intent(c, ReminderReceiver.class)
                 .setAction(action)
-                .setData(Uri.parse("opentodo-reminder://" + action + "/" + reminderId));
+                .setData(Uri.parse("opendoist-reminder://" + action + "/" + reminderId));
         i.putExtra(EXTRA_REMINDER, reminderId);
         i.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
         i.putExtra(EXTRA_TITLE, title);
@@ -138,12 +138,12 @@ public class ReminderReceiver extends BroadcastReceiver {
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         open.putExtra(TaskWidgetProvider.EXTRA_ACTION, TaskWidgetProvider.OPEN_TASK);
         open.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
-        open.setData(Uri.parse("opentodo-reminder://open/" + reminderId));
+        open.setData(Uri.parse("opendoist-reminder://open/" + reminderId));
         PendingIntent content = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
 
         String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(when));
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_opentodo)
+                .setSmallIcon(R.drawable.ic_stat_opendoist)
                 .setColor(c.getResources().getColor(R.color.widget_accent))
                 .setContentTitle(title != null ? title : c.getString(R.string.reminder_title))
                 .setContentText(c.getString(R.string.reminder_text, time))

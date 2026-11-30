@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -26,7 +26,7 @@ import java.util.Set;
  * list each widget shows.
  */
 public final class WidgetStore {
-    private static final String PREFS = "opentodo_widget";
+    private static final String PREFS = "opendoist_widget";
     private static final String K_SERVER = "server";
     private static final String K_TOKEN = "token";
     private static final String K_TASKS = "tasks";

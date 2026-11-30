@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.content.Context;
 

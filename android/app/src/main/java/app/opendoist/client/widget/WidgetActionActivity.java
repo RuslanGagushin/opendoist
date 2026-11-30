@@ -1,10 +1,10 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 
-import app.opentodo.client.MainActivity;
+import app.opendoist.client.MainActivity;
 
 /**
  * An invisible step between a widget row and what it does. A row tap opens the
@@ -59,6 +59,6 @@ public class WidgetActionActivity extends Activity {
             } catch (Exception ignored) {
                 // stays pending
             }
-        }, "opentodo-widget-complete").start();
+        }, "opendoist-widget-complete").start();
     }
 }

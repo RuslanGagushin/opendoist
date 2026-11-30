@@ -2,7 +2,8 @@ const { app, BrowserWindow, ipcMain, shell, Notification, Tray, Menu, nativeImag
 const fs = require('node:fs');
 const path = require('node:path');
 
-const APP_ID = 'app.opentodo.client';
+const APP_ID = 'app.opendoist.client';
+const APP_NAME = app.getName();
 const ICON = path.join(__dirname, 'icon.png');
 
 let win = null;
@@ -34,7 +35,7 @@ function createWindow(show = true) {
     height: 800,
     minWidth: 360,
     minHeight: 500,
-    title: 'OpenTodo',
+    title: APP_NAME,
     icon: ICON,
     show,
     backgroundColor: '#ffffff',
@@ -74,10 +75,10 @@ function createTray() {
   if (process.platform === 'darwin') return; // the Dock icon does this job on macOS
   const image = nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 });
   tray = new Tray(image);
-  tray.setToolTip('OpenTodo');
+  tray.setToolTip(APP_NAME);
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open OpenTodo', click: showWindow },
+      { label: `Open ${APP_NAME}`, click: showWindow },
       { type: 'separator' },
       {
         label: 'Quit',
@@ -154,7 +155,7 @@ function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
-const debug = (...a) => process.env.OT_DEBUG && console.log('[opentodo]', ...a);
+const debug = (...a) => process.env.OT_DEBUG && console.log('[opendoist]', ...a);
 
 function notify(r) {
   debug('notify', r.id, r.title, Notification.isSupported());
@@ -162,7 +163,7 @@ function notify(r) {
   const mac = process.platform === 'darwin';
   const n = new Notification({
     title: r.title,
-    body: new Date(r.fireAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · OpenTodo',
+    body: `${new Date(r.fireAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${APP_NAME}`,
     silent: false,
     // Buttons are shown by macOS; Windows toasts from a desktop app take a click only.
     actions: mac

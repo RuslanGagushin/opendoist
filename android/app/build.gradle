@@ -5,10 +5,10 @@ def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def (vMajor, vMinor, vPatch) = appVersion.tokenize('.').collect { (it.replaceAll(/[^0-9].*/, '') ?: '0').toInteger() }
 
 android {
-    namespace "app.opentodo.client"
+    namespace "app.opendoist.client"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.opentodo.client"
+        applicationId "app.opendoist.client"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode vMajor * 10000 + vMinor * 100 + vPatch
@@ -29,7 +29,7 @@ android {
                 storeFile file(keystore)
                 storeType 'pkcs12'
                 storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'opentodo'
+                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'opendoist'
                 keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD') // PKCS#12: one password
             }
         }

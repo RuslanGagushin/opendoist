@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.content.Intent;
 
@@ -28,9 +28,9 @@ import androidx.core.app.NotificationManagerCompat;
  *  - getLaunchAction / "widgetAction" event: what the widget asked the app to open.
  */
 @CapacitorPlugin(
-        name = "OpenTodoWidget",
+        name = "OpenDoistWidget",
         permissions = {@Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
-public class OpenTodoWidgetPlugin extends Plugin {
+public class OpenDoistWidgetPlugin extends Plugin {
 
     @PluginMethod
     public void setData(PluginCall call) {

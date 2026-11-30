@@ -1,5 +1,5 @@
 // Link between the app and the Android home-screen widget (native code in
-// android/app/src/main/java/app/opentodo/client/widget). Does nothing elsewhere.
+// android/app/src/main/java/app/opendoist/client/widget). Does nothing elsewhere.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { Task } from '../api/types';
 import { todayYmd } from './dates';
@@ -23,7 +23,7 @@ interface WidgetPlugin {
   addListener(event: 'widgetAction', cb: (a: LaunchAction) => void): Promise<PluginListenerHandle>;
 }
 
-const Widget = registerPlugin<WidgetPlugin>('OpenTodoWidget');
+const Widget = registerPlugin<WidgetPlugin>('OpenDoistWidget');
 
 /** Only what the widget shows, so the copy stays small. */
 function slim(t: Task) {

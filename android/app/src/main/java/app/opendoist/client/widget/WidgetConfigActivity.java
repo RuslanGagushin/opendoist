@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
@@ -10,7 +10,7 @@ import android.widget.ListView;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.opentodo.client.R;
+import app.opendoist.client.R;
 
 /** Asked when a widget is placed (and from "reconfigure" on Android 12+): which list to show. */
 public class WidgetConfigActivity extends Activity {

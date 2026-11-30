@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError, OpenTodoClient, normalizeServer } from '../api/client';
+import { ApiError, OpenDoistClient, normalizeServer } from '../api/client';
 import { t } from '../lib/i18n';
 import { useStore } from '../store/store';
 
@@ -15,11 +15,11 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const run = async (fn: (c: OpenTodoClient, url: string) => Promise<void>) => {
+  const run = async (fn: (c: OpenDoistClient, url: string) => Promise<void>) => {
     setErr('');
     setBusy(true);
     const url = normalizeServer(server);
-    const c = new OpenTodoClient(url);
+    const c = new OpenDoistClient(url);
     try {
       try {
         await c.health();
@@ -60,7 +60,7 @@ export function Login() {
       <form className="login-card" onSubmit={submit}>
         <div className="logo">
           <img src="./icon.svg" width={32} height={32} alt="" />
-          OpenTodo
+          {t('appName')}
         </div>
         <h2>{t('connectTitle')}</h2>
         <label className="field">

@@ -1,6 +1,6 @@
 {
-  "appId": "app.opentodo.client",
-  "appName": "OpenTodo",
+  "appId": "app.opendoist.client",
+  "appName": "OpenDoist",
   "webDir": "dist",
   "plugins": {
     "CapacitorHttp": { "enabled": false }

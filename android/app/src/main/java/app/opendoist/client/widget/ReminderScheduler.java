@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -90,7 +90,7 @@ public final class ReminderScheduler {
     static PendingIntent fireIntent(Context c, String reminderId, String taskId, String title, long when, boolean snoozed) {
         Intent i = new Intent(c, ReminderReceiver.class)
                 .setAction(ReminderReceiver.ACTION_FIRE)
-                .setData(Uri.parse("opentodo-reminder://" + (snoozed ? "snooze/" : "fire/") + reminderId));
+                .setData(Uri.parse("opendoist-reminder://" + (snoozed ? "snooze/" : "fire/") + reminderId));
         i.putExtra(ReminderReceiver.EXTRA_REMINDER, reminderId);
         if (taskId != null) i.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
         if (title != null) i.putExtra(ReminderReceiver.EXTRA_TITLE, title);

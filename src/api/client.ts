@@ -26,7 +26,7 @@ interface CallOpts {
   query?: Record<string, string | undefined>;
 }
 
-export class OpenTodoClient {
+export class OpenDoistClient {
   constructor(
     public server: string,
     public token: string | null = null,
@@ -109,7 +109,7 @@ export class OpenTodoClient {
       .filter((c) => c.startsWith('opentodo_session='))
       .join('; ');
     if (!cookie) throw new ApiError(0, 'no_session', 'no_session');
-    const name = `OpenTodo ${platformName()} ${new Date().toISOString().slice(0, 10)}`;
+    const name = `OpenDoist ${platformName()} ${new Date().toISOString().slice(0, 10)}`;
     try {
       const t = await this.call<{ secret: string }>('/tokens', {
         method: 'POST',

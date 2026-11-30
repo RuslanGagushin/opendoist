@@ -1,7 +1,7 @@
 {
-  "name": "opentodo-client",
-  "productName": "OpenTodo",
-  "version": "0.2.0",
+  "name": "opendoist",
+  "productName": "OpenDoist",
+  "version": "0.3.0",
   "private": true,
   "description": "Cross-platform desktop and Android client for an OpenTodo server",
   "main": "electron/main.cjs",
@@ -19,8 +19,8 @@
     "icons": "electron scripts/render-icons.cjs"
   },
   "build": {
-    "appId": "app.opentodo.client",
-    "productName": "OpenTodo",
+    "appId": "app.opendoist.client",
+    "productName": "OpenDoist",
     "files": [
       "dist/**",
       "electron/**"
@@ -36,7 +36,12 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
       ],
       "category": "public.app-category.productivity",
       "artifactName": "${productName}-${version}-${arch}.${ext}"

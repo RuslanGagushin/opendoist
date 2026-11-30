@@ -1,4 +1,4 @@
-# OpenTodo client
+# OpenDoist
 
 Клиент для сервера [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) с интерфейсом в стиле Todoist.
 Один код на React — три платформы:
@@ -67,7 +67,7 @@ curl.exe -X POST http://127.0.0.1:8787/api/v1/auth/register -H "content-type: ap
 ```powershell
 npm run electron:dev   # собрать и открыть десктопное окно
 npm run dist:win       # установщик Windows (release/)
-npm run dist:mac       # dmg — запускать на macOS
+npm run dist:mac       # DMG для Apple silicon — запускать на macOS
 npm run android:sync   # собрать и скопировать в android/
 npm run android:open   # открыть в Android Studio, оттуда Run / Build APK
 ```
@@ -80,51 +80,58 @@ npm run android:open   # открыть в Android Studio, оттуда Run / Bu
 
 | Задача | Раннер | Результат |
 | --- | --- | --- |
-| Windows installer | `windows-latest` | `OpenTodo-Setup-<версия>.exe` (x64) |
-| macOS disk images | `macos-latest` | `OpenTodo-<версия>-arm64.dmg` и `-x64.dmg` |
-| Android APK | `ubuntu-latest` | `OpenTodo-<коммит>.apk` (debug-подпись) |
+| Windows installer | `windows-latest` | `OpenDoist-Setup-<версия>.exe` (x64) |
+| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<версия>-arm64.dmg` |
+| Android APK | `ubuntu-latest` | `OpenDoist-<коммит>.apk` |
 
-Файлы лежат в запуске: Actions → запуск → Artifacts, хранятся 30 дней. Можно запустить и вручную (Run workflow). Новый push в `main` отменяет ещё идущую сборку предыдущего; изменения только в `.md` сборку не запускают.
+Файлы лежат в Actions → Build apps → запуск → Artifacts и хранятся 30 дней. Новый push не отменяет сборку предыдущего коммита. Можно также запустить Build apps вручную для ветки `main`.
 
-- macOS: без сертификата Apple сборка подписана ad-hoc и не нотаризована. После скачивания macOS скажет, что приложение «повреждено» или от неизвестного разработчика — снимите карантин: `xattr -cr /Applications/OpenTodo.app`.
-- Android: с секретами ключа (ниже) собирается release-APK, подписанный постоянным ключом, — новые версии ставятся поверх старой, данные и виджеты сохраняются. Без секретов — APK с отладочным ключом, который каждый раз новый: перед установкой старое приложение нужно удалить.
-- Windows: установщик не подписан, SmartScreen покажет предупреждение.
+### Подпись приложений
 
-### Ключ подписи Android
-
-Постоянный ключ хранится вне репозитория, в секретах GitHub (Settings → Secrets and variables → Actions):
+Добавьте секреты в GitHub → Settings → Secrets and variables → Actions. Для каждой платформы нужен полный комплект:
 
 | Секрет | Значение |
 | --- | --- |
+| `WINDOWS_CERTIFICATE_BASE64` | экспортируемый сертификат подписи кода Windows с закрытым ключом: PFX в base64 |
+| `WINDOWS_CERTIFICATE_PASSWORD` | пароль PFX |
+| `MACOS_CERTIFICATE_BASE64` | сертификат Apple **Developer ID Application** с закрытым ключом: P12 в base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | пароль P12 |
+| `APPLE_ID` | Apple Account для нотарификации |
+| `APPLE_APP_SPECIFIC_PASSWORD` | пароль приложения для этого аккаунта |
+| `APPLE_TEAM_ID` | идентификатор команды Apple Developer |
 | `ANDROID_KEYSTORE_BASE64` | keystore PKCS#12 в base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | пароль keystore (он же пароль ключа) |
-| `ANDROID_KEY_ALIAS` | `opentodo` |
+| `ANDROID_KEY_ALIAS` | имя ключа внутри keystore, например `opendoist` |
 
-Сборка расшифровывает keystore во временный файл, проверяет его `keytool`, подписывает `assembleRelease` и удаляет файл. Локально то же самое: задайте `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD` и `ANDROID_KEY_ALIAS` и запустите `./gradlew assembleRelease` в `android/`. Потеря keystore или пароля означает, что ни один следующий APK не встанет поверх установленного — храните их копию.
+Файлы сертификатов и ключей хранятся вне репозитория. Сборка проверяет Authenticode с меткой времени для Windows, подпись DMG и нотарификацию приложения для macOS, подпись APK для Android. Для обновления уже установленного Android-приложения используйте тот же постоянный ключ; храните резервную копию keystore и пароля. Для локальной release-сборки Android задайте `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD` и `ANDROID_KEY_ALIAS` и запустите `./gradlew assembleRelease` в `android/`.
+
+Пока для платформы нет ни одного секрета, её файлы помечаются `preview`: Windows без подписи, macOS без Developer ID и нотарификации, Android с отладочным ключом. Неполный комплект секретов останавливает соответствующую сборку.
 
 ### Релизы
 
 Релиз делается из уже готовой сборки `main` — ничего не пересобирается ([.github/workflows/release.yml](.github/workflows/release.yml)):
 
-1. Поднять `version` в `package.json`, закоммитить и отправить в `main` — запустится обычная сборка.
+1. Обновить `version` в `package.json` и `package-lock.json` (`npm version 0.3.0 --no-git-tag-version`), закоммитить и отправить в `main`.
 2. Поставить на этот коммит тег с той же версией и отправить его:
 
    ```powershell
-   git tag -a v0.2.0 -m "OpenTodo 0.2.0"
-   git push origin v0.2.0
+   git tag -a v0.3.0 -m "OpenDoist 0.3.0"
+   git push origin v0.3.0
    ```
 
-Workflow «Release» проверит, что тег стоит на коммите из `main` и совпадает с версией в `package.json`, дождётся сборки этого коммита, если она ещё идёт, и создаст релиз на странице Releases с установщиком Windows, двумя dmg и APK. Текст релиза берётся из описания тега. Файлы прикрепляются и к релизу, созданному вручную на странице Releases, и сами появляются, когда сборка `main` для коммита с тегом заканчивается позже тега. Для тега, чья сборка уже прошла (например, `v0.1.0`), workflow запускается вручную: Actions → Release → Run workflow → имя тега. Сборки в Actions хранятся 30 дней — для более старого коммита сначала перезапустите «Build apps» на `main`.
+Workflow **Release** берёт установщик Windows, DMG для Apple silicon и APK из одного успешного запуска **Build apps** для SHA тега. Для публикации нужны все три артефакта с пометкой `signed`. Если тег отправлен во время сборки, завершение сборки запустит проверку повторно. Текст нового релиза берётся из описания тега.
+
+Для существующего тега можно вручную запустить Actions → Release → Run workflow. Если подписанных артефактов нет или истекли 30 дней хранения, сначала перезапустите **Build apps** для коммита под тегом из истории Actions. Если тогда ещё не было поддержки подписи, выпустите новую версию с новым тегом.
 
 ## Виджет Android
 
-Виджет на главном экране, как у Todoist (`android/app/src/main/java/app/opentodo/client/widget`):
+Виджет на главном экране, как у Todoist (`android/app/src/main/java/app/opendoist/client/widget`):
 
 - При добавлении спрашивает, что показывать: Today (с просроченными), Inbox, Upcoming или проект. На Android 12+ это можно поменять позже (долгое нажатие → настроить).
 - Шапка: название списка и число задач (нажатие открывает список в приложении), обновление, «+» — быстрое добавление в этот список.
 - Строки: круглый чекбокс цвета приоритета — выполняет задачу прямо с виджета; дата цветом срока и проект; нажатие на строку открывает задачу.
 - Светлая и тёмная тема по системной.
-- Данные: приложение передаёт виджету аккаунт и задачи через плагин `OpenTodoWidget`; сам виджет раз в 30 минут и по кнопке обновления загружает задачи с сервера. Выполнение без сети остаётся в очереди виджета и отправляется при следующем обновлении или забирается приложением в его очередь изменений.
+- Данные: приложение передаёт виджету аккаунт и задачи через плагин `OpenDoistWidget`; сам виджет раз в 30 минут и по кнопке обновления загружает задачи с сервера. Выполнение без сети остаётся в очереди виджета и отправляется при следующем обновлении или забирается приложением в его очередь изменений.
 
 ## Напоминания и уведомления
 

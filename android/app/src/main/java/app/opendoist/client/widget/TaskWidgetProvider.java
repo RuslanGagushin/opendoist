@@ -1,4 +1,4 @@
-package app.opentodo.client.widget;
+package app.opendoist.client.widget;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -10,17 +10,17 @@ import android.net.Uri;
 import android.os.Build;
 import android.widget.RemoteViews;
 
-import app.opentodo.client.MainActivity;
-import app.opentodo.client.R;
+import app.opendoist.client.MainActivity;
+import app.opendoist.client.R;
 
 /**
  * The task list widget: a header (list name, count, refresh, add) over a
  * scrolling list of tasks with a round checkbox each, like Todoist's.
  */
 public class TaskWidgetProvider extends AppWidgetProvider {
-    public static final String ACTION_REFRESH = "app.opentodo.client.widget.REFRESH";
+    public static final String ACTION_REFRESH = "app.opendoist.client.widget.REFRESH";
 
-    // Extras MainActivity reads (through the OpenTodoWidget plugin) when the widget opens it.
+    // Extras MainActivity reads (through the OpenDoistWidget plugin) when the widget opens it.
     public static final String EXTRA_ACTION = "ot_widget_action";
     public static final String EXTRA_TASK = "ot_task_id";
     public static final String EXTRA_LIST = "ot_list";
@@ -59,10 +59,10 @@ public class TaskWidgetProvider extends AppWidgetProvider {
             } finally {
                 result.finish();
             }
-        }, "opentodo-widget-refresh").start();
+        }, "opendoist-widget-refresh").start();
     }
 
-    /** Redraws every OpenTodo widget from the stored data. */
+    /** Redraws every OpenDoist widget from the stored data. */
     public static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TaskWidgetProvider.class));
@@ -84,13 +84,13 @@ public class TaskWidgetProvider extends AppWidgetProvider {
         // keeps Android from sharing one adapter between two widgets.
         Intent svc = new Intent(context, TaskWidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        svc.setData(Uri.parse("opentodo-widget://list/" + widgetId));
+        svc.setData(Uri.parse("opendoist-widget://list/" + widgetId));
         views.setRemoteAdapter(R.id.widget_list, svc);
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);
 
         // Rows fill in this template: open the task, or complete it from its checkbox.
         Intent tpl = new Intent(context, WidgetActionActivity.class);
-        tpl.setData(Uri.parse("opentodo-widget://row/" + widgetId));
+        tpl.setData(Uri.parse("opendoist-widget://row/" + widgetId));
         views.setPendingIntentTemplate(R.id.widget_list,
                 PendingIntent.getActivity(context, widgetId, tpl, PendingIntent.FLAG_UPDATE_CURRENT | mutableFlag()));
 

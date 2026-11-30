@@ -8,7 +8,7 @@ import react from '@vitejs/plugin-react';
  */
 function otProxy(): Plugin {
   return {
-    name: 'opentodo-dev-proxy',
+    name: 'opendoist-dev-proxy',
     configureServer(server) {
       server.middlewares.use('/__ot', async (req, res) => {
         const chunks: Buffer[] = [];
@@ -40,7 +40,7 @@ function otProxy(): Plugin {
 // Content-Security-Policy for packaged builds (dev needs Vite's inline preamble, so it is added at build time only).
 function csp(): Plugin {
   return {
-    name: 'opentodo-csp',
+    name: 'opendoist-csp',
     apply: 'build',
     transformIndexHtml(html) {
       const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self' https: http:";

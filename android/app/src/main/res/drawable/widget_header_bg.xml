@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Header band: the widget's top corners in a slightly darker tone than the list. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_header_bg" />
+    <corners
+        android:topLeftRadius="@dimen/widget_radius"
+        android:topRightRadius="@dimen/widget_radius" />
+</shape>

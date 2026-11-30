@@ -104,20 +104,28 @@ public class TaskWidgetService extends RemoteViewsService {
             }
         }
 
-        /** "Tomorrow 15:00 ↻ · Work", the date in Todoist's colours. */
+        /**
+         * "Tomorrow 15:00 ↻ · Work", the date in its due colour. Kept short: the Today list
+         * leaves out "Today" (only a time remains), and Inbox tasks show no project name.
+         * Empty when nothing is left, so the row is a single line.
+         */
         private CharSequence meta(WidgetStore.Task t) {
             SpannableStringBuilder b = new SpannableStringBuilder();
             if (t.dueDate != null) {
                 Due due = due(context, t.dueDate, t.dueTime);
-                b.append(due.label);
-                if (t.recurring) b.append(" ↻");
-                b.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, due.color)), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                String label = due.label;
+                if (WidgetStore.LIST_TODAY.equals(list) && due.today) label = t.dueTime != null ? t.dueTime : "";
+                if (t.recurring) label = label.isEmpty() ? "↻" : label + " ↻";
+                b.append(label);
+                if (b.length() > 0) {
+                    b.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, due.color)), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
             }
             boolean projectList = list != null && list.startsWith(WidgetStore.LIST_PROJECT);
-            if (!projectList) {
-                WidgetStore.Project p = WidgetStore.project(context, t.projectId);
+            WidgetStore.Project p = projectList || t.projectId == null ? null : WidgetStore.project(context, t.projectId);
+            if (p != null) {
                 if (b.length() > 0) b.append("  ·  ");
-                b.append(p != null ? p.name : context.getString(R.string.widget_list_inbox));
+                b.append(p.name);
             }
             return b;
         }
@@ -148,10 +156,12 @@ public class TaskWidgetService extends RemoteViewsService {
     static final class Due {
         final String label;
         final int color;
+        final boolean today;
 
-        Due(String label, int color) {
+        Due(String label, int color, boolean today) {
             this.label = label;
             this.color = color;
+            this.today = today;
         }
     }
 
@@ -161,7 +171,7 @@ public class TaskWidgetService extends RemoteViewsService {
         try {
             d = ymd.parse(date);
         } catch (ParseException e) {
-            return new Due(date, R.color.widget_due_later);
+            return new Due(date, R.color.widget_due_later, false);
         }
         Calendar today = Calendar.getInstance();
         Calendar day = Calendar.getInstance();
@@ -196,7 +206,7 @@ public class TaskWidgetService extends RemoteViewsService {
             color = R.color.widget_due_later;
         }
         if (time != null) label = label + " " + time;
-        return new Due(label, color);
+        return new Due(label, color, diff == 0);
     }
 
     private static int daysBetween(Calendar from, Calendar to) {

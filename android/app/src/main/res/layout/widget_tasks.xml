@@ -4,14 +4,30 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Keep the wallpaper opacity separate from text and touch targets. -->
-    <ImageView
-        android:id="@+id/widget_surface"
+    <!-- Surfaces: a tinted header band over the list surface. They are images so the
+         wallpaper opacity applies to them alone, never to text or touch targets. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_bg" />
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_header_surface"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_header_height"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_header_bg" />
+
+        <ImageView
+            android:id="@+id/widget_surface"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_body_bg" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -30,7 +46,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:divider="@null"
-                android:paddingBottom="6dp"
+                android:paddingBottom="4dp"
                 android:scrollbars="none" />
 
             <TextView

@@ -138,6 +138,8 @@ public class WidgetConfigActivity extends AppCompatActivity {
         String percent = NumberFormat.getPercentInstance().format(opacity / 100.0);
         value.setText(percent);
         ViewCompat.setStateDescription(slider, percent);
-        preview.getBackground().mutate().setAlpha(WidgetStore.backgroundAlpha(opacity));
+        int alpha = WidgetStore.backgroundAlpha(opacity);
+        preview.findViewById(R.id.widget_header_band).getBackground().mutate().setAlpha(alpha);
+        preview.findViewById(R.id.widget_body_band).getBackground().mutate().setAlpha(alpha);
     }
 }

@@ -3,11 +3,25 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/widget_bg"
     android:minHeight="122dp"
-    android:orientation="vertical"
-    android:paddingBottom="12dp">
+    android:orientation="vertical">
 
-    <include layout="@layout/widget_header" />
-    <include layout="@layout/widget_task_row" />
+    <FrameLayout
+        android:id="@+id/widget_header_band"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_header_bg">
+
+        <include layout="@layout/widget_header" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_body_band"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_body_bg"
+        android:paddingBottom="4dp">
+
+        <include layout="@layout/widget_task_row" />
+    </FrameLayout>
 </LinearLayout>

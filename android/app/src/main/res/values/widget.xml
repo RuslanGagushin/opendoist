@@ -2,6 +2,7 @@
 <resources>
     <!-- Widget colours, light theme; values-night/widget.xml holds the dark ones. -->
     <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_header_bg">#F4F4F5</color>
     <color name="widget_text">#1F1F1F</color>
     <color name="widget_text_2">#535353</color>
     <color name="widget_accent">#2563D9</color>
@@ -22,6 +23,7 @@
     <color name="widget_due_later">@color/widget_text_2</color>
 
     <dimen name="widget_radius">16dp</dimen>
+    <dimen name="widget_header_height">56dp</dimen>
 
     <string name="widget_name">OpenDoist tasks</string>
     <string name="widget_description">Today, Inbox, Upcoming or a project, with checkboxes and quick add</string>
@@ -38,6 +40,7 @@
     <string name="widget_refresh">Refresh tasks</string>
     <string name="widget_refresh_requested">Refresh requested</string>
     <string name="widget_add">Add task</string>
+    <string name="widget_open_list">Open in OpenDoist</string>
     <string name="widget_complete">Complete task</string>
     <string name="widget_complete_named">Complete “%1$s”</string>
     <string name="widget_opacity">Background opacity</string>

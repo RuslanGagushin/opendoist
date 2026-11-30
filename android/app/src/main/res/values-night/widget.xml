@@ -2,6 +2,7 @@
 <resources>
     <!-- Widget colours, dark theme. -->
     <color name="widget_bg">#19191B</color>
+    <color name="widget_header_bg">#242427</color>
     <color name="widget_text">#EDEDEF</color>
     <color name="widget_text_2">#C4C4CA</color>
     <color name="widget_accent">#3368D6</color>

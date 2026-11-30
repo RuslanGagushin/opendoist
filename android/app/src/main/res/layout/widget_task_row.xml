@@ -10,9 +10,9 @@
         android:layout_height="wrap_content"
         android:baselineAligned="false"
         android:gravity="center_vertical"
-        android:minHeight="52dp"
+        android:minHeight="56dp"
         android:orientation="horizontal"
-        android:paddingStart="2dp"
+        android:paddingStart="4dp"
         android:paddingEnd="16dp">
 
         <ImageView
@@ -28,41 +28,42 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="4dp"
             android:orientation="vertical"
-            android:paddingTop="6dp"
-            android:paddingBottom="7dp">
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
 
             <TextView
                 android:id="@+id/row_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:text="@string/widget_preview_task"
                 android:textColor="@color/widget_text"
-                android:textSize="15sp" />
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/row_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/widget_list_inbox"
                 android:textColor="@color/widget_text_2"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Divider starts under the title, as in the app's own lists. -->
     <FrameLayout
         android:id="@+id/row_line"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_gravity="bottom"
-        android:layout_marginStart="50dp"
-        android:layout_marginEnd="16dp"
-        android:alpha="0.16"
+        android:layout_marginStart="56dp"
+        android:alpha="0.12"
         android:background="@color/widget_text"
         android:importantForAccessibility="no" />
 </FrameLayout>

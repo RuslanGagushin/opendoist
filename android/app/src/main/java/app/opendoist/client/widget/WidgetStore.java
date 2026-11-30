@@ -281,6 +281,31 @@ public final class WidgetStore {
         return out;
     }
 
+    /**
+     * The task and its open sub-tasks at any depth, as the app completes them together.
+     * A repeating task only moves to its next date, so its sub-tasks stay.
+     */
+    public static List<String> withOpenSubtasks(Context c, String id) {
+        List<String> out = new ArrayList<>();
+        out.add(id);
+        Map<String, JSONObject> all = taskObjects(c);
+        JSONObject task = all.get(id);
+        if (task != null) {
+            Object rec = task.opt("recurrence");
+            if (rec instanceof String && !((String) rec).isEmpty()) return out;
+        }
+        for (int i = 0; i < out.size(); i++) {
+            String parent = out.get(i);
+            for (JSONObject o : all.values()) {
+                if (o.isNull("parent_id") || !parent.equals(o.optString("parent_id"))) continue;
+                if (o.optLong("completed_at", 0) > 0 || o.optLong("deleted_at", 0) > 0) continue;
+                String child = o.optString("id");
+                if (!out.contains(child)) out.add(child);
+            }
+        }
+        return out;
+    }
+
     /** Marks a task completed in the stored copy, so the list stays right until the next refresh. */
     public static synchronized void markCompleted(Context c, String id) {
         try {

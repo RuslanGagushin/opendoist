@@ -69,16 +69,42 @@ export function TaskDetail() {
     };
   }, [id]);
 
+  // Unsaved title and description, kept where closing can read them: closing removes the
+  // fields without a blur event, so typed text would otherwise be lost.
+  const edits = useRef({ title: '', desc: '' });
+  edits.current = { title, desc };
+  const flush = () => {
+    const s = useStore.getState();
+    const cur = s.tasks.find((x) => x.id === s.detailTaskId);
+    if (!cur) return;
+    const { title: tt, desc: dd } = edits.current;
+    const patch: { title?: string; description?: string } = {};
+    if (tt.trim() && tt.trim() !== cur.title) patch.title = tt.trim();
+    if (dd !== (cur.description ?? '')) patch.description = dd;
+    if (patch.title !== undefined || patch.description !== undefined) void s.updateTask(cur.id, patch);
+  };
+  const close = () => {
+    flush();
+    useStore.getState().set({ detailTaskId: null });
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
   useEffect(() => {
+    if (!id) return;
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.pop')) store.set({ detailTaskId: null });
+      if (e.key === 'Escape' && !document.querySelector('.pop') && !document.querySelector('.scrim.center')) closeRef.current();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, []);
+  }, [id]);
 
   if (!task) return null;
-  const close = () => store.set({ detailTaskId: null });
+  // Moving to another task (arrows, parent, sub-task) keeps what was typed here.
+  const show = (next: string) => {
+    flush();
+    store.set({ detailTaskId: next });
+  };
   const path = projectPath(store.projects, task.project_id);
   const project = path[path.length - 1];
   const section = store.sections.find((s) => s.id === task.section_id);
@@ -131,14 +157,14 @@ export function TaskDetail() {
               {section ? ' / ' + section.name : ''}
             </span>
           </span>
-          <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && store.set({ detailTaskId: siblings[idx - 1].id })}>
+          <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
             <Icon name="chevronUp" size={18} />
           </button>
           <button
             className="icon-btn sm"
             aria-label={t('nextTask')}
             disabled={idx < 0 || idx >= siblings.length - 1}
-            onClick={() => idx >= 0 && idx < siblings.length - 1 && store.set({ detailTaskId: siblings[idx + 1].id })}
+            onClick={() => idx >= 0 && idx < siblings.length - 1 && show(siblings[idx + 1].id)}
           >
             <Icon name="chevronDown" size={18} />
           </button>
@@ -152,7 +178,7 @@ export function TaskDetail() {
         <div className="cols">
           <div className="left">
             {parent && (
-              <button className="btn ghost" style={{ marginBottom: 8 }} onClick={() => store.set({ detailTaskId: parent.id })}>
+              <button className="btn ghost" style={{ marginBottom: 8 }} onClick={() => show(parent.id)}>
                 <Icon name="sub" size={14} /> {parent.title}
               </button>
             )}
@@ -212,7 +238,7 @@ export function TaskDetail() {
                 ?.filter((c) => !c.deleted_at)
                 .map((c) => {
                   const mine = c.author_id === me?.id;
-                  const author = mine ? me?.name || me?.email || '' : String(c.author_name ?? c.author_id).slice(0, 24);
+                  const author = mine ? me?.name || me?.email || '' : typeof c.author_name === 'string' && c.author_name ? c.author_name : t('someone');
                   return (
                     <div className="comment" key={c.id}>
                       <span className="avatar">{author.slice(0, 1).toUpperCase()}</span>
@@ -231,7 +257,13 @@ export function TaskDetail() {
                           aria-label={t('deleteComment')}
                           onClick={async () => {
                             setComments((cs) => cs?.filter((x) => x.id !== c.id) ?? null);
-                            await store.client().deleteComment(c.id).catch(() => {});
+                            try {
+                              await store.client().deleteComment(c.id);
+                            } catch (e) {
+                              // Not deleted on the server: put it back where it was.
+                              setComments((cs) => (cs ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
+                              store.toast(t('commentDeleteFailed', { msg: String((e as Error).message) }));
+                            }
                           }}
                         >
                           <Icon name="trash" size={16} />
@@ -358,6 +390,8 @@ export function TaskDetail() {
             align="right"
             onClose={() => setPop(null)}
             items={[
+              { label: t('duplicate'), icon: <Icon name="list" size={18} />, run: () => void store.duplicateTask(task.id) },
+              { sep: true },
               {
                 label: t('delete'),
                 danger: true,

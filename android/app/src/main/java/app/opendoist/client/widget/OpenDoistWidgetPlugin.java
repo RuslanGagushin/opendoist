@@ -18,7 +18,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
+import android.graphics.Color;
+import android.view.Window;
+
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
  * Bridge between the web app and the home-screen widget:
@@ -31,6 +37,65 @@ import androidx.core.app.NotificationManagerCompat;
         name = "OpenDoistWidget",
         permissions = {@Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
 public class OpenDoistWidgetPlugin extends Plugin {
+
+    /**
+     * System Back goes to the web app first, which closes its open menu, dialog or sheet,
+     * or returns to the previous screen; it calls exitApp when nothing is left. Until the
+     * app listens (still loading), Back behaves as usual.
+     */
+    private final OnBackPressedCallback back = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            if (hasListeners("backButton")) {
+                notifyListeners("backButton", new JSObject());
+            } else {
+                setEnabled(false);
+                getActivity().getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        }
+    };
+
+    @Override
+    public void load() {
+        getActivity().runOnUiThread(() -> getActivity().getOnBackPressedDispatcher().addCallback(getActivity(), back));
+    }
+
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        // Like Back on a launcher screen: the app goes to the background and keeps its state.
+        getActivity().runOnUiThread(() -> getActivity().moveTaskToBack(true));
+        call.resolve();
+    }
+
+    /**
+     * Status and navigation bars in the app's theme (light or dark, chosen in the app, not
+     * only the system's). On Android 15+ the WebView sits between the bars, so the window
+     * behind them takes the colour; on older versions the bars themselves do.
+     */
+    @PluginMethod
+    public void setSystemBars(PluginCall call) {
+        final boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
+        int parsed;
+        try {
+            parsed = Color.parseColor(call.getString("color", dark ? "#19191b" : "#ffffff"));
+        } catch (IllegalArgumentException e) {
+            parsed = dark ? 0xFF19191B : 0xFFFFFFFF;
+        }
+        final int color = parsed;
+        getActivity().runOnUiThread(() -> {
+            Window w = getActivity().getWindow();
+            w.getDecorView().setBackgroundColor(color);
+            if (Build.VERSION.SDK_INT < 35) {
+                w.setStatusBarColor(color);
+                w.setNavigationBarColor(color);
+            }
+            WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(w, w.getDecorView());
+            bars.setAppearanceLightStatusBars(!dark);
+            bars.setAppearanceLightNavigationBars(!dark);
+        });
+        call.resolve();
+    }
 
     @PluginMethod
     public void setData(PluginCall call) {

@@ -178,13 +178,17 @@ export function TaskEditor({
           onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onCancel())}
         />
         <div className="chips">
-          <button className={'chip ' + (tone ? 'tone-' + tone : '')} onClick={(e) => setPop({ kind: 'due', a: anchorOf(e) })}>
-            <Icon name="calendar" size={16} />
-            {eff.due ? dueLabel(eff.due) : t('date')}
-            {eff.recurrence && <Icon name="repeat" size={14} />}
+          <span className="chip-group">
+            <button className={'chip ' + (tone ? 'tone-' + tone : '') + (eff.due ? ' has-x' : '')} onClick={(e) => setPop({ kind: 'due', a: anchorOf(e) })}>
+              <Icon name="calendar" size={16} />
+              {eff.due ? dueLabel(eff.due) : t('date')}
+              {eff.recurrence && <Icon name="repeat" size={14} />}
+            </button>
             {eff.due && (
-              <span
-                className="x"
+              <button
+                className="chip-x"
+                aria-label={t('clearDate')}
+                title={t('clearDate')}
                 onClick={(e) => {
                   e.stopPropagation();
                   touch('due');
@@ -193,9 +197,9 @@ export function TaskEditor({
                 }}
               >
                 <Icon name="close" size={14} />
-              </span>
+              </button>
             )}
-          </button>
+          </span>
           <button className="chip" onClick={(e) => setPop({ kind: 'priority', a: anchorOf(e) })}>
             <PriorityFlag p={eff.priority} size={16} />
             {eff.priority < 4 ? 'P' + eff.priority : t('priority')}
@@ -205,21 +209,25 @@ export function TaskEditor({
             {labelNames.length ? labelNames.join(', ') : t('labels')}
           </button>
           {mode === 'new' && (
-            <button className="chip" onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
-              <Icon name="alarm" size={16} />
-              {reminders.length ? reminders.map(newReminderLabel).join(', ') : t('reminders')}
+            <span className="chip-group">
+              <button className={'chip' + (reminders.length ? ' has-x' : '')} onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
+                <Icon name="alarm" size={16} />
+                {reminders.length ? reminders.map(newReminderLabel).join(', ') : t('reminders')}
+              </button>
               {reminders.length > 0 && (
-                <span
-                  className="x"
+                <button
+                  className="chip-x"
+                  aria-label={t('clearReminders')}
+                  title={t('clearReminders')}
                   onClick={(e) => {
                     e.stopPropagation();
                     setReminders([]);
                   }}
                 >
                   <Icon name="close" size={14} />
-                </span>
+                </button>
               )}
-            </button>
+            </span>
           )}
         </div>
       </div>

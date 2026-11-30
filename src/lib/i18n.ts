@@ -103,12 +103,50 @@ const en = {
   errNoSession: 'The server returned no session. Use an API token.',
   errToken: 'This token does not work',
   offline: 'Can’t reach the server — showing saved data',
-  offlinePending: 'Offline — {n} change(s) saved on this device will sync when the server is back',
-  pendingSync: '{n} change(s) waiting to sync',
+  offlinePending: 'Offline — {n} changes saved on this device will sync when the server is back',
+  offlinePending_one: 'Offline — 1 change saved on this device will sync when the server is back',
+  pendingSync: '{n} changes waiting to sync',
+  pendingSync_one: '1 change waiting to sync',
   syncError: 'Couldn’t save a change: {msg}',
   undo: 'Undo',
   taskCompleted: 'Task completed',
   tasksCount: '{n} tasks',
+  tasksCount_one: '{n} task',
+  deleteSectionQ: 'Delete section “{name}”?',
+  deleteSectionTasksQ: 'Delete section “{name}” and its {n} tasks?',
+  deleteSectionTasksQ_one: 'Delete section “{name}” and its task?',
+  signOutPendingQ: '{n} changes have not reached the server yet. They are kept only if you log in to the same account again. Log out?',
+  signOutPendingQ_one: '1 change has not reached the server yet. It is kept only if you log in to the same account again. Log out?',
+  errMfaCode: 'Wrong verification code',
+  back: 'Back',
+  ok: 'OK',
+  noLabels: 'No labels yet',
+  noLabelsHint: 'Labels group tasks across projects.',
+  projectNotFound: 'This project no longer exists',
+  archived: 'Archived',
+  archivedProjects: 'Archived projects',
+  projectArchived: 'Project archived',
+  projectArchivedHint: 'Its tasks are hidden from Today, Upcoming and labels until it is unarchived.',
+  someone: 'Collaborator',
+  closeSidebar: 'Close sidebar',
+  openSidebar: 'Open sidebar',
+  clearDate: 'Clear date',
+  dateNotUnderstood: 'Couldn’t read that date. Try “tomorrow 9am” or “Dec 5”.',
+  clearReminders: 'Clear reminders',
+  selected: 'selected',
+  reminderAtTime: 'At time of task',
+  reminderBefore: '{t} before',
+  reminderAfter: '{t} after',
+  minutesN: '{n} min',
+  hoursN: '{n} hours',
+  hoursN_one: '1 hour',
+  daysN: '{n} days',
+  daysN_one: '1 day',
+  reminderOnDeadline: 'On the deadline (9:00)',
+  reminderDeadlineOffset: '{t} the deadline',
+  reminderArrive: 'On arriving at a place',
+  reminderLeave: 'On leaving a place',
+  commentDeleteFailed: 'Couldn’t delete the comment: {msg}',
   more: 'More',
   moveTo: 'Move to…',
   openTask: 'Open',
@@ -163,6 +201,12 @@ export function t(key: Key, vars?: Record<string, string | number>): string {
   let s: string = en[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
+}
+
+/** Like t(), with the "_one" form of the key when n is 1 (English plurals). */
+export function tn(key: Key, n: number, vars?: Record<string, string | number>): string {
+  const one = (key + '_one') as Key;
+  return t(n === 1 && one in en ? one : key, { n, ...vars });
 }
 
 export function locale(): string {

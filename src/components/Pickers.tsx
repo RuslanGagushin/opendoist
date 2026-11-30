@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Due, Project, Section } from '../api/types';
 import { addDays, cap, monthDay, nextWeekday, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t } from '../lib/i18n';
@@ -26,11 +26,35 @@ export function DatePicker({
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [typed, setTyped] = useState('');
+  const [typedErr, setTypedErr] = useState(false);
   const client = useStore((s) => s.client);
   const today = todayYmd();
 
+  // The time field is sent once typing settles (and when the picker closes), not on every
+  // keystroke: each change would otherwise be a separate change queued for the server.
+  const [time, setTime] = useState(due?.time ?? '');
+  const sentTime = useRef(due?.time ?? '');
+  const timeTimer = useRef(0);
+  const latest = useRef({ due, recurrence, onChange, today });
+  latest.current = { due, recurrence, onChange, today };
+  const commitTime = (v: string) => {
+    clearTimeout(timeTimer.current);
+    if (v === sentTime.current) return;
+    sentTime.current = v;
+    const { due: d, recurrence: r, onChange: change, today: td } = latest.current;
+    const base = d ?? { date: td };
+    change(v ? { date: base.date, time: v } : { date: base.date }, r);
+  };
+  const commitRef = useRef(commitTime);
+  commitRef.current = commitTime;
+  const timeNow = useRef(time);
+  timeNow.current = time;
+  useEffect(() => () => commitRef.current(timeNow.current), []);
+
   const set = (date: string | null) => {
-    onChange(date ? { date, ...(due?.time ? { time: due.time } : {}) } : null, date ? recurrence : null);
+    clearTimeout(timeTimer.current);
+    sentTime.current = time; // the picked day carries the time shown in the field
+    onChange(date ? { date, ...(time ? { time } : {}) } : null, date ? recurrence : null);
     onClose();
   };
 
@@ -52,10 +76,14 @@ export function DatePicker({
     try {
       const r = await client().parse(`x ${typed}`);
       if (r.fields.due) {
+        sentTime.current = r.fields.due.time ?? '';
+        setTime(sentTime.current);
         onChange(r.fields.due, r.fields.recurrence ?? null);
         onClose();
+        return;
       }
     } catch {}
+    setTypedErr(true); // not understood (or no connection): say so instead of doing nothing
   };
 
   return (
@@ -65,9 +93,18 @@ export function DatePicker({
         autoFocus
         placeholder={due ? cap(monthDay(parseYmd(due.date))) + (due.time ? ' ' + due.time : '') : t('date') + '…'}
         value={typed}
-        onChange={(e) => setTyped(e.target.value)}
+        aria-invalid={typedErr || undefined}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          setTypedErr(false);
+        }}
         onKeyDown={(e) => e.key === 'Enter' && submitTyped()}
       />
+      {typedErr && (
+        <div className="hint err-hint" role="alert">
+          {t('dateNotUnderstood')}
+        </div>
+      )}
       {quick.map((q) => (
         <button key={q.label} className="menu-item" onClick={() => set(q.date)}>
           <span className={q.tone}>
@@ -110,6 +147,10 @@ export function DatePicker({
                 key={s}
                 className={[s === today && 'today', s === due?.date && 'sel', s < today && 'past'].filter(Boolean).join(' ')}
                 style={out ? { visibility: 'hidden' } : undefined}
+                aria-hidden={out || undefined}
+                tabIndex={out ? -1 : undefined}
+                aria-label={d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                aria-pressed={s === due?.date}
                 onClick={() => set(s)}
               >
                 {d.getDate()}
@@ -122,17 +163,22 @@ export function DatePicker({
         <Icon name="alarm" size={16} />
         <input
           type="time"
-          value={due?.time ?? ''}
+          aria-label={t('time')}
+          value={time}
           onChange={(e) => {
-            const base = due ?? { date: today };
             const v = e.target.value;
-            onChange(v ? { date: base.date, time: v } : { date: base.date }, recurrence);
+            setTime(v);
+            clearTimeout(timeTimer.current);
+            timeTimer.current = window.setTimeout(() => commitRef.current(v), 700);
           }}
+          onBlur={() => commitTime(time)}
+          onKeyDown={(e) => e.key === 'Enter' && commitTime(time)}
         />
       </div>
       <div className="foot">
         <Icon name="repeat" size={16} />
         <select
+          aria-label={t('repeat')}
           value={recurrence ?? ''}
           onChange={(e) => {
             const r = e.target.value || null;
@@ -230,20 +276,25 @@ export function LabelPicker({
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={async (e) => {
-          if (e.key === 'Enter' && q.trim() && !exact) {
+          if (e.key !== 'Enter' || !q.trim()) return;
+          const match = labels.find((l) => l.name.toLowerCase() === q.trim().toLowerCase());
+          if (match) toggle(match.id); // an existing label: Enter picks it (or unpicks it)
+          else {
             const l = await addLabel(q.trim(), '#808080');
             if (l) onChange([...value, l.id]);
-            setQ('');
           }
+          setQ('');
         }}
       />
       {list.map((l) => (
-        <button key={l.id} className="menu-item" onClick={() => toggle(l.id)}>
+        <button key={l.id} className="menu-item" aria-pressed={value.includes(l.id)} onClick={() => toggle(l.id)}>
           <span style={{ color: l.color }}>
             <Icon name="tag" size={18} />
           </span>
           <span className="sp">{l.name}</span>
-          <input type="checkbox" readOnly checked={value.includes(l.id)} />
+          <span className={'pick-box' + (value.includes(l.id) ? ' on' : '')} aria-hidden="true">
+            <Icon name="check" size={12} />
+          </span>
         </button>
       ))}
       {q.trim() && !exact && (

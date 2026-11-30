@@ -29,6 +29,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     static final String ACTION_SNOOZE = "app.opendoist.client.reminder.SNOOZE";
     static final String ACTION_DISMISS = "app.opendoist.client.reminder.DISMISS";
     static final String ACTION_SYNC = "app.opendoist.client.reminder.SYNC";
+    /** A checkbox on the widget: complete the task (and its open sub-tasks) in the background. */
+    static final String ACTION_COMPLETE = "app.opendoist.client.widget.COMPLETE";
 
     static final String EXTRA_REMINDER = "ot_reminder_id";
     static final String EXTRA_TITLE = "ot_title";
@@ -51,21 +53,12 @@ public class ReminderReceiver extends BroadcastReceiver {
                 break;
             case ACTION_DONE:
                 cancel(app, reminderId);
-                background(app, () -> {
-                    // The same path as the widget's checkbox: shown done at once, sent now
-                    // or with the next refresh, and adopted by the app if still pending.
-                    WidgetStore.addPending(app, taskId);
-                    TaskWidgetProvider.updateAll(app);
-                    try {
-                        if (WidgetApi.complete(app, taskId)) {
-                            WidgetStore.markCompleted(app, taskId);
-                            WidgetStore.removePending(app, taskId);
-                            WidgetApi.refresh(app); // a repeating task comes back with its next date
-                            TaskWidgetProvider.updateAll(app);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                });
+                // The same path as the widget's checkbox: shown done at once, sent now
+                // or with the next refresh, and adopted by the app if still pending.
+                if (taskId != null) background(app, () -> WidgetApi.completeNow(app, taskId));
+                break;
+            case ACTION_COMPLETE:
+                if (taskId != null) background(app, () -> WidgetApi.completeNow(app, taskId));
                 break;
             case ACTION_SNOOZE:
                 cancel(app, reminderId);

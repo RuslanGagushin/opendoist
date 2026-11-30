@@ -2,6 +2,7 @@
   --accent: #2b6de8; /* icons, add buttons, highlights: 4.7:1 with white */
   --accent-hover: #2563d9;
   --accent-strong: #2563d9; /* filled buttons: 5.4:1 with white text */
+  --danger-strong: #c2362c; /* destructive buttons: 5.4:1 with white text */
   --accent-strong-hover: #1f55bd;
   --accent-soft: #ebf1fd;
   --accent-text: #1d5bd1; /* 5.3:1 on accent-soft, 5.8:1 on the sidebar */
@@ -49,6 +50,7 @@
   --accent: #3b78e7;
   --accent-hover: #4f8af0;
   --accent-strong: #3368d6; /* 5.1:1 with white text */
+  --danger-strong: #c2362c;
   --accent-strong-hover: #3b78e7;
   --accent-soft: #1d2638;
   --accent-text: #8db4ff; /* 6.9:1 on accent-soft */
@@ -251,6 +253,50 @@ a {
 }
 .nav-item.active .ico {
   color: var(--accent-text);
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--r-sm, 4px);
+}
+.nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nav-item.archived .lbl {
+  color: var(--text-2);
+}
+.archived-toggle {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.archived-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--bg-hover-main);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.archived-note b {
+  color: var(--text);
+  font-weight: 600;
+}
+.archived-note svg {
+  flex: none;
+  margin-top: 1px;
 }
 .nav-item .lbl {
   flex: 1;
@@ -839,13 +885,57 @@ a {
 .chip:hover {
   background: var(--bg-hover-main);
 }
-.chip .x {
-  margin-left: 2px;
+.pick-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line-2);
   display: grid;
-  border-radius: 3px;
+  place-items: center;
+  color: transparent;
+  flex: none;
 }
-.chip .x:hover {
+.pick-box.on {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+.err-hint {
+  color: var(--p1);
+  margin: 0 12px 6px;
+}
+.chip-group {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.chip.has-x {
+  padding-right: 28px;
+}
+.chip-x {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--text-2);
+}
+@media (pointer: coarse) {
+  .chip-x::after {
+    content: '';
+    position: absolute;
+    inset: -7px -5px;
+  }
+}
+.chip-x:hover {
   background: var(--line-2);
+}
+.chip-x:focus-visible {
+  outline: 2px solid var(--accent);
 }
 .editor .foot {
   border-top: 1px solid var(--line-2);
@@ -896,8 +986,12 @@ a {
   color: var(--text);
 }
 .btn.danger {
-  background: var(--p1);
+  background: var(--danger-strong);
   color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--danger-strong) 88%, #000);
 }
 .proj-pick {
   height: 30px;
@@ -1866,6 +1960,12 @@ a {
     padding: 0 12px;
     flex: none;
   }
+  .scrim.sheet .chip.has-x {
+    padding-right: 32px;
+  }
+  .scrim.sheet .chip-x {
+    right: 8px;
+  }
   .scrim.sheet .editor .foot {
     padding: 8px 12px 8px 8px;
     border-top: 0;
@@ -2070,6 +2170,19 @@ a {
 }
 .dnd-row.lifted .task::before {
   display: none;
+}
+.card.lifted-card {
+  position: relative;
+  z-index: 20;
+  box-shadow: var(--shadow);
+  will-change: transform;
+}
+@media (pointer: coarse) {
+  .card {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 body.reordering {
   -webkit-user-select: none;

@@ -6,10 +6,11 @@ import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { locale, t, type Key } from '../lib/i18n';
+import { locale, t, tn, type Key } from '../lib/i18n';
+import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
 import { useChrome } from '../store/chrome';
-import { byPos, openTasks, projectPath, roots, useStore } from '../store/store';
+import { byPos, liveTasks, openTasks, projectPath, roots, useStore } from '../store/store';
 
 // ---------------------------------------------------------------- shared
 
@@ -173,10 +174,11 @@ export function InboxView() {
 
 export function TodayView() {
   const all = useStore((s) => s.tasks);
+  const projects = useStore((s) => s.projects);
   const updateTask = useStore((s) => s.updateTask);
   const [resched, setResched] = useState<Anchor>(null);
   const today = todayYmd();
-  const open = openTasks(all);
+  const open = liveTasks(all, projects);
   const pref = useStore((s) => s.sortOf('today'));
   // Default order: overdue by date, today by time; then priority, then manual order.
   const overdue = sortTasks(
@@ -198,7 +200,7 @@ export function TodayView() {
         sub={
           total > 0 && (
             <>
-              <Icon name="checkCircle" size={16} /> {t('tasksCount', { n: total })}
+              <Icon name="checkCircle" size={16} /> {tn('tasksCount', total)}
               <SortNote sortKey="today" />
             </>
           )
@@ -259,8 +261,11 @@ export function UpcomingView() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(today);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  // Bumped by the Today button, so it scrolls back even when today is already selected.
+  const [jump, setJump] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
   const pref = store.sortOf('upcoming');
-  const open = openTasks(all);
+  const open = liveTasks(all, store.projects);
   const byDate = useMemo(() => {
     const m = new Map<string, Task[]>();
     for (const x of roots(open.filter((x) => x.due), all)) {
@@ -269,7 +274,7 @@ export function UpcomingView() {
       m.set(x.due!.date, arr);
     }
     return m;
-  }, [all]);
+  }, [all, store.projects]);
   const overdue = sortTasks(
     roots(open.filter((x) => x.due && x.due.date < today), all),
     pref,
@@ -282,13 +287,25 @@ export function UpcomingView() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   useEffect(() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (selected === today && layout !== 'board') {
+      // Today starts at the top, so the Overdue block above it stays in view.
+      document.querySelector('.content')?.scrollTo({ top: 0, behavior: jump && !reduce ? 'smooth' : 'auto' });
+      return;
+    }
     if (layout === 'board') {
       // Today starts at the left edge, so the Overdue column stays in view.
       const el = document.getElementById('col-' + selected);
       if (el?.parentElement)
         el.parentElement.scrollTo({ left: selected === today ? 0 : el.offsetLeft - el.parentElement.offsetLeft - 8, behavior: 'smooth' });
-    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  }, [selected, layout]);
+    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, [selected, layout, jump]);
+
+  const moveToDay = (id: string, date: string) => {
+    const task = all.find((x) => x.id === id);
+    if (task && task.due?.date !== date) store.updateTask(id, { due: { ...(task.due ?? {}), date } });
+  };
+  useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveToDay(id, col), layout === 'board');
 
   const month = cap(weekStart.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
 
@@ -303,6 +320,7 @@ export function UpcomingView() {
         onClick={() => {
           setWeekStart(startOfWeek(new Date()));
           setSelected(today);
+          setJump((n) => n + 1);
         }}
       >
         {t('today')}
@@ -323,12 +341,10 @@ export function UpcomingView() {
   if (layout === 'board') {
     const drop = (date: string) => (e: React.DragEvent) => {
       setDragOver(null);
-      const id = e.dataTransfer.getData('text/x-task');
-      const task = all.find((x) => x.id === id);
-      if (task && task.due?.date !== date) store.updateTask(id, { due: { ...(task.due ?? {}), date } });
+      moveToDay(e.dataTransfer.getData('text/x-task'), date);
     };
     const card = (x: Task) => (
-      <div key={x.id} className="card" draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
+      <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
         <TaskItem task={x} showProject nested={false} />
       </div>
     );
@@ -338,9 +354,9 @@ export function UpcomingView() {
         <div className="week-strip" style={{ border: 0, marginBottom: 8 }}>
           {nav}
         </div>
-        <div className="board">
+        <div className="board" ref={boardRef}>
           {overdue.length > 0 && from === today && (
-            <div className="column">
+            <div className="column" data-col="overdue">
               <div className="section-h">
                 <span className="title tone-overdue">
                   {t('overdue')} <span className="cnt">{overdue.length}</span>
@@ -355,12 +371,13 @@ export function UpcomingView() {
               <div
                 key={d}
                 id={'col-' + d}
+                data-col={d}
                 className={'column' + (dragOver === d ? ' drop' : '')}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOver(d);
                 }}
-                onDragLeave={() => setDragOver((cur) => (cur === d ? null : cur))}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === d ? null : cur))}
                 onDrop={drop(d)}
               >
                 <div className="section-h">
@@ -432,11 +449,15 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
   const [menu, setMenu] = useState<Anchor>(null);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(section?.name ?? '');
+  const startRename = () => {
+    setName(section?.name ?? '');
+    setRenaming(true);
+  };
   return (
     <div className="section">
       {section && (
         <div className="section-h">
-          <button className="collapser" onClick={() => setCollapsed(!collapsed)}>
+          <button className="collapser" aria-expanded={!collapsed} aria-label={(collapsed ? t('expand') : t('collapse')) + ' ' + section.name} onClick={() => setCollapsed(!collapsed)}>
             <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} size={16} />
           </button>
           {renaming ? (
@@ -450,10 +471,18 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
                 setRenaming(false);
                 if (name.trim() && name !== section.name) store.updateSection(section.id, { name: name.trim() });
               }}
-              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+                else if (e.key === 'Escape') {
+                  // Cancel: put the old name back, then leave (the blur saves nothing new).
+                  e.stopPropagation();
+                  setName(section.name);
+                  setRenaming(false);
+                }
+              }}
             />
           ) : (
-            <span className="title" onDoubleClick={() => setRenaming(true)}>
+            <span className="title" onDoubleClick={startRename}>
               {section.name} <span className="cnt">{tasks.length || ''}</span>
             </span>
           )}
@@ -467,13 +496,15 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
             align="right"
             onClose={() => setMenu(null)}
             items={[
-              { label: t('edit'), icon: <Icon name="edit" size={18} />, run: () => setRenaming(true) },
+              { label: t('edit'), icon: <Icon name="edit" size={18} />, run: startRename },
               {
                 label: t('delete'),
                 danger: true,
                 icon: <Icon name="trash" size={18} />,
                 run: async () => {
-                  if (await confirmAsk(t('deleteTaskQ', { name: section.name }), t('delete'))) store.deleteSection(section.id);
+                  const n = store.tasks.filter((x) => x.section_id === section.id && !x.completed_at && !x.parent_id).length;
+                  const q = n ? tn('deleteSectionTasksQ', n, { name: section.name }) : t('deleteSectionQ', { name: section.name });
+                  if (await confirmAsk(q, t('delete'))) store.deleteSection(section.id);
                 },
               },
             ]}
@@ -529,9 +560,17 @@ function SectionAdder({ projectId, board }: { projectId: string; board?: boolean
 export function ProjectView({ id }: { id: string }) {
   const store = useStore();
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const project = store.projects.find((p) => p.id === id);
   const pref = store.sortOf('project:' + id);
-  if (!project) return <div className="view"><Empty title={t('noTasks')} /></div>;
+  const layoutNow = store.projectLayout[id] ?? 'list';
+  useTouchCardDrag(boardRef, setDragOver, (tid, col) => store.updateTask(tid, { section_id: col === '__none' ? null : col }), !!project && layoutNow === 'board');
+  if (!project)
+    return (
+      <div className="view">
+        <Empty title={t('projectNotFound')} />
+      </div>
+    );
   const layout = store.projectLayout[id] ?? 'list';
   const sections = store.sections.filter((s) => s.project_id === id).sort(byPos);
   const secIds = new Set(sections.map((s) => s.id));
@@ -558,11 +597,26 @@ export function ProjectView({ id }: { id: string }) {
         )
       }
     >
-      <ViewMenu sortKey={'project:' + id} layoutKey={id} completedKey={id} />
+      {project.archived ? (
+        <button className="btn secondary" onClick={() => store.archiveProject(id, false)}>
+          <Icon name="archive" size={16} /> {t('unarchive')}
+        </button>
+      ) : (
+        <ViewMenu sortKey={'project:' + id} layoutKey={id} completedKey={id} />
+      )}
       <button className="icon-btn" aria-label={t('editProject')} onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
         <Icon name="edit" size={18} />
       </button>
     </Header>
+  );
+
+  const archivedNote = project.archived && (
+    <div className="archived-note">
+      <Icon name="archive" size={16} />
+      <span>
+        <b>{t('projectArchived')}.</b> {t('projectArchivedHint')}
+      </span>
+    </div>
   );
 
   const subList = subs.length > 0 && (
@@ -586,8 +640,9 @@ export function ProjectView({ id }: { id: string }) {
     return (
       <div className="view wide">
         {header}
+        {archivedNote}
         {subList}
-        <div className="board">
+        <div className="board" ref={boardRef}>
           {cols.map((s) => {
             const key = s?.id ?? '__none';
             const list = inSection(s?.id ?? null);
@@ -595,12 +650,13 @@ export function ProjectView({ id }: { id: string }) {
             return (
               <div
                 key={key}
+                data-col={key}
                 className={'column' + (dragOver === key ? ' drop' : '')}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOver(key);
                 }}
-                onDragLeave={() => setDragOver(null)}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === key ? null : cur))}
                 onDrop={(e) => {
                   setDragOver(null);
                   const tid = e.dataTransfer.getData('text/x-task');
@@ -613,7 +669,7 @@ export function ProjectView({ id }: { id: string }) {
                   </span>
                 </div>
                 {list.map((x) => (
-                  <div key={x.id} className="card" draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
+                  <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
                     <TaskItem task={x} nested={false} />
                   </div>
                 ))}
@@ -632,6 +688,7 @@ export function ProjectView({ id }: { id: string }) {
   return (
     <div className="view">
       {header}
+      {archivedNote}
       {subList}
       <SectionBlock section={null} tasks={inSection(null)} projectId={id} manual={pref.by === 'manual'} />
       {!open.length && !sections.length && <Empty title={t('projectEmpty')} hint={t('projectEmptyHint')} />}
@@ -665,7 +722,7 @@ export function LabelView({ id }: { id: string }) {
   const label = store.labels.find((l) => l.id === id);
   const pref = store.sortOf('label:' + id);
   const list = sortTasks(
-    openTasks(store.tasks).filter((x) => x.labels?.includes(id)),
+    liveTasks(store.tasks, store.projects).filter((x) => x.labels?.includes(id)),
     pref,
   );
   return (
@@ -690,7 +747,7 @@ export function LabelView({ id }: { id: string }) {
 export function FiltersView() {
   const store = useStore();
   const [menu, setMenu] = useState<{ a: Anchor; id: string } | null>(null);
-  const open = openTasks(store.tasks);
+  const open = liveTasks(store.tasks, store.projects);
   const labels = [...store.labels].sort(byPos);
   return (
     <div className="view">
@@ -724,7 +781,7 @@ export function FiltersView() {
             </span>
           </div>
         ))}
-        {!labels.length && <Empty title={t('noTasks')} />}
+        {!labels.length && <Empty title={t('noLabels')} hint={t('noLabelsHint')} />}
       </div>
       {menu && (
         <Menu

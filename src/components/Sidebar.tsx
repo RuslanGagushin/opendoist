@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 import { todayYmd } from '../lib/dates';
-import { byPos, openTasks, useStore } from '../store/store';
-import { confirmAsk } from './Dialogs';
+import { byPos, openTasks, todayCount, useStore } from '../store/store';
+import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
 
@@ -36,18 +36,19 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
   const active = store.view.kind === 'project' && store.view.id === p.id;
   return (
     <>
+      {/* The row is clickable as a whole; its keyboard handle is the name button inside
+          (a click on it, by Enter or Space, reaches the row), next to the other buttons. */}
       <div
-        className={'nav-item' + (active ? ' active' : '')}
+        className={'nav-item' + (active ? ' active' : '') + (p.archived ? ' archived' : '')}
         style={{ paddingLeft: 8 + depth * 18 }}
-        role="button"
-        tabIndex={0}
         onClick={() => store.go({ kind: 'project', id: p.id })}
-        onKeyDown={(e) => e.key === 'Enter' && store.go({ kind: 'project', id: p.id })}
       >
-        <span className="ico" style={{ color: p.color || '#808080' }}>
-          <Icon name="hash" size={18} />
-        </span>
-        <span className="lbl">{p.name}</span>
+        <button className="nav-link" aria-current={active ? 'page' : undefined}>
+          <span className="ico" style={{ color: p.color || '#808080' }}>
+            <Icon name={p.archived ? 'archive' : 'hash'} size={18} />
+          </span>
+          <span className="lbl">{p.name}</span>
+        </button>
         {kids.length > 0 && (
           <button
             className="collapser"
@@ -74,15 +75,19 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
           <Icon name="dots" size={16} />
         </button>
       </div>
-      {!collapsed && kids.map((k) => <ProjectRow key={k.id} p={k} depth={depth + 1} />)}
+      {!collapsed && !p.archived && kids.map((k) => <ProjectRow key={k.id} p={k} depth={depth + 1} />)}
       <Menu
         anchor={menu}
         onClose={() => setMenu(null)}
         items={[
-          { label: t('addProject'), icon: <Icon name="plus" size={18} />, run: () => store.set({ projectDialog: { mode: 'new', parentId: p.id } }) },
-          { label: t('editProject'), icon: <Icon name="edit" size={18} />, run: () => store.set({ projectDialog: { mode: 'edit', id: p.id } }) },
-          { sep: true },
-          { label: t('archive'), icon: <Icon name="archive" size={18} />, run: () => store.updateProject(p.id, { archived: true }) },
+          ...(p.archived
+            ? [{ label: t('unarchive'), icon: <Icon name="archive" size={18} />, run: () => void store.archiveProject(p.id, false) }]
+            : [
+                { label: t('addProject'), icon: <Icon name="plus" size={18} />, run: () => store.set({ projectDialog: { mode: 'new', parentId: p.id } }) },
+                { label: t('editProject'), icon: <Icon name="edit" size={18} />, run: () => store.set({ projectDialog: { mode: 'edit', id: p.id } }) },
+                { sep: true },
+                { label: t('archive'), icon: <Icon name="archive" size={18} />, run: () => void store.archiveProject(p.id, true) },
+              ]),
           {
             label: t('delete'),
             danger: true,
@@ -100,14 +105,16 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
 function ProjectsGroup() {
   const store = useStore();
   const [projCollapsed, toggleProj] = useCollapsed('projects');
-  const ids = new Set(store.projects.map((p) => p.id));
-  const tops = store.projects.filter((p) => !p.archived && (!p.parent_id || !ids.has(p.parent_id))).sort(byPos);
+  const [archCollapsed, toggleArch] = useCollapsed('archived');
+  const live = new Set(store.projects.filter((p) => !p.archived).map((p) => p.id));
+  const tops = store.projects.filter((p) => !p.archived && (!p.parent_id || !live.has(p.parent_id))).sort(byPos);
+  const archived = store.projects.filter((p) => p.archived).sort(byPos);
   return (
     <div className="sb-group">
       <div className="sb-group-h">
         <span className="t">{t('myProjects')}</span>
         <span className="acts">
-          <button className="icon-btn sm" title={t('addProject')} onClick={() => store.set({ projectDialog: { mode: 'new' } })}>
+          <button className="icon-btn sm" title={t('addProject')} aria-label={t('addProject')} onClick={() => store.set({ projectDialog: { mode: 'new' } })}>
             <Icon name="plus" size={16} />
           </button>
         </span>
@@ -116,6 +123,18 @@ function ProjectsGroup() {
         </button>
       </div>
       {!projCollapsed && tops.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
+      {archived.length > 0 && (
+        <>
+          <button className="nav-item archived-toggle" aria-expanded={!archCollapsed} onClick={toggleArch}>
+            <span className="ico">
+              <Icon name={archCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
+            </span>
+            <span className="lbl">{t('archivedProjects')}</span>
+            <span className="cnt">{archived.length}</span>
+          </button>
+          {!archCollapsed && archived.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
+        </>
+      )}
     </div>
   );
 }
@@ -141,11 +160,17 @@ export function BrowseView() {
     <div className="view">
       <div className="view-h">
         <h1>{t('browse')}</h1>
-        <button className="icon-btn" title={t('refresh')} style={{ position: 'relative' }} onClick={() => store.refresh()}>
+        <button
+          className="icon-btn"
+          title={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
+          aria-label={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
+          style={{ position: 'relative' }}
+          onClick={() => store.refresh()}
+        >
           <Icon name="refresh" size={20} />
           {store.pending > 0 && <span className="badge">{store.pending}</span>}
         </button>
-        <button className="icon-btn" title={t('settings')} onClick={() => store.set({ settingsOpen: true })}>
+        <button className="icon-btn" title={t('settings')} aria-label={t('settings')} onClick={() => store.set({ settingsOpen: true })}>
           <Icon name="settings" size={20} />
         </button>
       </div>
@@ -182,7 +207,7 @@ export function Sidebar() {
   const open = openTasks(store.tasks);
   const today = todayYmd();
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
-  const todayCount = open.filter((x) => x.due && x.due.date <= today).length;
+  const todayN = todayCount(store.tasks, store.projects, today);
   const v = store.view;
   const name = store.user?.name || store.user?.email || '';
 
@@ -207,13 +232,14 @@ export function Sidebar() {
           <button
             className="icon-btn"
             style={{ position: 'relative' }}
-            title={store.pending ? t('pendingSync', { n: store.pending }) : t('refresh')}
+            title={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
+            aria-label={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
             onClick={() => store.refresh()}
           >
             <Icon name="refresh" size={20} />
             {store.pending > 0 && <span className="badge">{store.pending}</span>}
           </button>
-          <button className="icon-btn" title="⌘/Ctrl+B" onClick={() => store.set({ sidebarOpen: false })}>
+          <button className="icon-btn" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
             <Icon name="sidebar" size={20} />
           </button>
         </div>
@@ -233,7 +259,7 @@ export function Sidebar() {
             <span className="lbl">{t('search')}</span>
           </button>
           <Item kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
-          <Item kind="today" icon={<TodayIcon size={20} />} label={t('today')} count={todayCount} />
+          <Item kind="today" icon={<TodayIcon size={20} />} label={t('today')} count={todayN} />
           <Item kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
           <Item kind="filters" icon={<Icon name="grid" size={20} />} label={t('filtersLabels')} />
           <Item kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
@@ -247,7 +273,7 @@ export function Sidebar() {
         items={[
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
           { sep: true },
-          { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => store.signOut() },
+          { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => void askSignOut() },
         ]}
       />
     </>

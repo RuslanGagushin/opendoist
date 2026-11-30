@@ -1,28 +1,27 @@
 import type { Reminder, Task } from '../api/types';
-import { locale } from './i18n';
+import { locale, t, tn } from './i18n';
 import { parseYmd } from './dates';
 
 /** Quick choices for a reminder relative to the task's due time (minutes; negative = before). */
 export const RELATIVE_CHOICES = [0, -10, -30, -60, -120, -1440];
 
 export function offsetLabel(min: number): string {
-  if (min === 0) return 'At time of task';
-  const before = min < 0;
+  if (min === 0) return t('reminderAtTime');
   const m = Math.abs(min);
   let s: string;
-  if (m % 1440 === 0) s = m === 1440 ? '1 day' : `${m / 1440} days`;
-  else if (m % 60 === 0) s = m === 60 ? '1 hour' : `${m / 60} hours`;
-  else s = `${m} min`;
-  return `${s} ${before ? 'before' : 'after'}`;
+  if (m % 1440 === 0) s = tn('daysN', m / 1440);
+  else if (m % 60 === 0) s = tn('hoursN', m / 60);
+  else s = t('minutesN', { n: m });
+  return t(min < 0 ? 'reminderBefore' : 'reminderAfter', { t: s });
 }
 
 export function reminderLabel(r: Reminder): string {
   if (r.kind === 'relative') return offsetLabel(r.offset_minutes ?? 0);
   if (r.kind === 'deadline') {
     const m = r.offset_minutes ?? 0;
-    return m === 0 ? 'On the deadline (9:00)' : `${offsetLabel(m)} the deadline`;
+    return m === 0 ? t('reminderOnDeadline') : t('reminderDeadlineOffset', { t: offsetLabel(m) });
   }
-  if (r.kind === 'arrive' || r.kind === 'leave') return r.kind === 'arrive' ? 'On arriving at a place' : 'On leaving a place';
+  if (r.kind === 'arrive' || r.kind === 'leave') return t(r.kind === 'arrive' ? 'reminderArrive' : 'reminderLeave');
   return r.fire_at ? fmtWhen(r.fire_at) : '—';
 }
 

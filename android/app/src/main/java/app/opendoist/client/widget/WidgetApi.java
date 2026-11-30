@@ -11,6 +11,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * The few OpenTodo REST calls the widget makes on its own: send completions and
@@ -90,6 +91,34 @@ public final class WidgetApi {
         }
         Response r = call(c, "PATCH", "/tasks/" + id, body.toString());
         return r.status < 300 || r.status == 404;
+    }
+
+    /**
+     * Completes a task from the widget or a notification: it leaves the widget at once
+     * (with its open sub-tasks), then the server is told. Must run off the main thread.
+     * What cannot be sent stays pending: the next refresh retries it, and the app picks
+     * it up into its own queue.
+     */
+    static void completeNow(Context c, String taskId) {
+        List<String> ids = WidgetStore.withOpenSubtasks(c, taskId);
+        for (String id : ids) WidgetStore.addPending(c, id);
+        TaskWidgetProvider.updateAll(c);
+        boolean sent = false;
+        for (String id : ids) {
+            try {
+                if (complete(c, id)) {
+                    WidgetStore.markCompleted(c, id);
+                    WidgetStore.removePending(c, id);
+                    sent = true;
+                }
+            } catch (Exception ignored) {
+                // stays pending
+            }
+        }
+        if (sent) {
+            refresh(c); // a repeating task comes back with its next date
+            TaskWidgetProvider.updateAll(c);
+        }
     }
 
     /**

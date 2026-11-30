@@ -22,4 +22,11 @@
     <string name="widget_preview">Предпросмотр</string>
     <string name="widget_preview_task">Составить план на неделю</string>
     <string name="widget_save">Сохранить</string>
+
+    <string name="reminder_channel">Напоминания</string>
+    <string name="reminder_channel_description">Напоминания о задачах с кнопками «Готово» и «Отложить»</string>
+    <string name="reminder_title">Напоминание</string>
+    <string name="reminder_done">Готово</string>
+    <string name="reminder_snooze">Отложить на 10 мин</string>
+    <string name="reminder_dismiss">Закрыть</string>
 </resources>

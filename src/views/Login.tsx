@@ -5,7 +5,13 @@ import { useStore } from '../store/store';
 
 export function Login() {
   const signIn = useStore((s) => s.signIn);
-  const [server, setServer] = useState(() => localStorage.getItem('ot.lastServer') ?? '');
+  const [server, setServer] = useState(() => {
+    try {
+      return localStorage.getItem('ot.lastServer') ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [mode, setMode] = useState<'password' | 'token'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,11 +32,14 @@ export function Login() {
       } catch {
         throw new Error(t('errServer'));
       }
-      localStorage.setItem('ot.lastServer', url);
+      try {
+        localStorage.setItem('ot.lastServer', url);
+      } catch {}
       await fn(c, url);
     } catch (e) {
       if (e instanceof ApiError) {
-        if (e.code === 'invalid_credentials' || (e.status === 401 && mode === 'password')) setErr(t('errCredentials'));
+        if (challenge && (e.status === 400 || e.status === 401 || e.status === 403 || e.code.includes('code'))) setErr(t('errMfaCode'));
+        else if (e.code === 'invalid_credentials' || (e.status === 401 && mode === 'password')) setErr(t('errCredentials'));
         else if (e.code === 'no_session') setErr(t('errNoSession'));
         else if (e.status === 401) setErr(t('errToken'));
         else setErr(e.message);
@@ -103,6 +112,20 @@ export function Login() {
         <button className="btn primary" disabled={busy}>
           {busy ? t('checking') : challenge ? t('verify') : t('signIn')}
         </button>
+        {challenge && (
+          <div className="alt">
+            <button
+              type="button"
+              onClick={() => {
+                setChallenge(null);
+                setCode('');
+                setErr('');
+              }}
+            >
+              {t('back')}
+            </button>
+          </div>
+        )}
         {!challenge && (
           <div className="alt">
             <button type="button" onClick={() => (setErr(''), setMode(mode === 'password' ? 'token' : 'password'))}>

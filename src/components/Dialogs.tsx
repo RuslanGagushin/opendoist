@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 import { useStore } from '../store/store';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
@@ -10,10 +10,20 @@ import { androidNotifications } from '../lib/widget';
 
 // ---------------------------------------------------------------- confirm
 
-const useConfirm = create<{ q: { text: string; ok: string; resolve: (v: boolean) => void } | null }>(() => ({ q: null }));
+type Ask = { text: string; ok: string; danger: boolean; resolve: (v: boolean) => void };
+const useConfirm = create<{ q: Ask | null }>(() => ({ q: null }));
 
-export function confirmAsk(text: string, ok: string): Promise<boolean> {
-  return new Promise((resolve) => useConfirm.setState({ q: { text, ok, resolve } }));
+/** A yes/no question. Destructive by default: the confirm button is red and Enter means Cancel. */
+export function confirmAsk(text: string, ok: string, danger = true): Promise<boolean> {
+  return new Promise((resolve) => useConfirm.setState({ q: { text, ok, danger, resolve } }));
+}
+
+/** Log out, after a warning when changes made here have not reached the server yet. */
+export async function askSignOut() {
+  const s = useStore.getState();
+  if (s.pending > 0 && !(await confirmAsk(tn('signOutPendingQ', s.pending), t('signOut')))) return;
+  useStore.getState().set({ settingsOpen: false });
+  useStore.getState().signOut();
 }
 
 export function ConfirmHost() {
@@ -22,7 +32,7 @@ export function ConfirmHost() {
   return <ConfirmDialog q={q} />;
 }
 
-function ConfirmDialog({ q }: { q: { text: string; ok: string; resolve: (v: boolean) => void } }) {
+function ConfirmDialog({ q }: { q: Ask }) {
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref);
   const done = (v: boolean) => {
@@ -48,10 +58,10 @@ function ConfirmDialog({ q }: { q: { text: string; ok: string; resolve: (v: bool
           {q.text}
         </div>
         <div className="modal-f">
-          <button className="btn secondary" onClick={() => done(false)}>
+          <button className="btn secondary" autoFocus={q.danger} onClick={() => done(false)}>
             {t('cancel')}
           </button>
-          <button className="btn primary" autoFocus onClick={() => done(true)}>
+          <button className={'btn ' + (q.danger ? 'danger' : 'primary')} autoFocus={!q.danger} onClick={() => done(true)}>
             {q.ok}
           </button>
         </div>
@@ -66,11 +76,14 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
   return (
     <div className="field">
       <span>{t('color')}</span>
-      <div className="swatches">
+      <div className="swatches" role="radiogroup" aria-label={t('color')}>
         {PALETTE.map((c) => (
           <button
             key={c.hex}
             title={c.name}
+            role="radio"
+            aria-label={c.name}
+            aria-checked={value.toLowerCase() === c.hex}
             className={value.toLowerCase() === c.hex ? 'sel' : ''}
             style={{ background: c.hex }}
             onClick={() => onChange(c.hex)}
@@ -84,11 +97,17 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
 function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref);
+  // One listener for the dialog's life, reading the latest onClose: re-adding it on every
+  // render could drop it in the middle of a key event, and Escape would do nothing.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.pop')) closeRef.current();
+    };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+  }, []);
   return (
     <div className="scrim center" onMouseDown={onClose}>
       <div
@@ -312,7 +331,7 @@ export function SettingsHost() {
       onClose={close}
       footer={
         <button className="btn primary" onClick={close}>
-          OK
+          {t('ok')}
         </button>
       }
     >
@@ -339,13 +358,7 @@ export function SettingsHost() {
           <option value="dark">{t('themeDark')}</option>
         </select>
       </label>
-      <button
-        className="btn secondary"
-        onClick={() => {
-          close();
-          store.signOut();
-        }}
-      >
+      <button className="btn secondary" onClick={() => void askSignOut()}>
         <Icon name="logout" size={16} /> {t('signOut')}
       </button>
     </Modal>

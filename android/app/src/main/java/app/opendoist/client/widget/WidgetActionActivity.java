@@ -39,26 +39,12 @@ public class WidgetActionActivity extends Activity {
     }
 
     /**
-     * The task leaves the widget at once. The server is told in the background; when
-     * that fails (offline) the completion stays pending: the widget retries on its next
-     * refresh, and the app picks it up and queues it with its other changes.
+     * Handed to the app's private receiver (not exported), which keeps the process alive while it tells the
+     * server (this activity finishes at once, and a thread started here could be killed).
      */
     private void complete(final String taskId) {
-        final android.content.Context app = getApplicationContext();
-        WidgetStore.addPending(app, taskId);
-        TaskWidgetProvider.updateAll(app);
-        new Thread(() -> {
-            try {
-                if (WidgetApi.complete(app, taskId)) {
-                    WidgetStore.markCompleted(app, taskId);
-                    WidgetStore.removePending(app, taskId);
-                    // A repeating task comes back with its next date: reload to show it.
-                    WidgetApi.refresh(app);
-                    TaskWidgetProvider.updateAll(app);
-                }
-            } catch (Exception ignored) {
-                // stays pending
-            }
-        }, "opendoist-widget-complete").start();
+        sendBroadcast(new Intent(this, ReminderReceiver.class)
+                .setAction(ReminderReceiver.ACTION_COMPLETE)
+                .putExtra(TaskWidgetProvider.EXTRA_TASK, taskId));
     }
 }

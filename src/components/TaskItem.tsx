@@ -140,6 +140,17 @@ export const TaskItem = memo(function TaskItem({
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
+  // With a mouse, a click opens the task a moment later so that a double click can edit it
+  // in place instead; touch and keyboard open it at once.
+  const openTimer = useRef(0);
+  useEffect(() => () => clearTimeout(openTimer.current), []);
+  const open = (e: React.MouseEvent) => {
+    clearTimeout(openTimer.current);
+    if (e.detail > 1) return;
+    const mouse = e.detail === 1 && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!mouse) return store.set({ detailTaskId: task.id });
+    openTimer.current = window.setTimeout(() => useStore.getState().set({ detailTaskId: task.id }), 250);
+  };
 
   if (editing)
     return (
@@ -150,7 +161,10 @@ export const TaskItem = memo(function TaskItem({
           onCancel={() => setEditing(false)}
           onSubmit={async (f) => {
             setEditing(false);
+            const moved = (f.project_id ?? null) !== (task.project_id ?? null);
             await store.updateTask(task.id, {
+              // A sub-task moved to another project leaves its parent, as in the task card.
+              ...(moved ? { parent_id: null } : {}),
               title: f.title,
               description: f.description ?? '',
               due: f.due ?? null,
@@ -170,9 +184,10 @@ export const TaskItem = memo(function TaskItem({
       <div
         className={'task' + (task.completed_at ? ' done' : '')}
         style={{ marginLeft: depth * 28 }}
-        onClick={() => store.set({ detailTaskId: task.id })}
+        onClick={open}
         onDoubleClick={(e) => {
           e.preventDefault();
+          clearTimeout(openTimer.current);
           setEditing(true);
         }}
       >
@@ -203,6 +218,7 @@ export const TaskItem = memo(function TaskItem({
             <button
               className="icon-btn sm"
               title={t('edit')}
+              aria-label={t('edit')}
               onClick={(e) => {
                 e.stopPropagation();
                 setEditing(true);
@@ -213,6 +229,7 @@ export const TaskItem = memo(function TaskItem({
             <button
               className="icon-btn sm"
               title={t('date')}
+              aria-label={t('date')}
               onClick={(e) => {
                 e.stopPropagation();
                 setPop({ kind: 'date', a: anchorOf(e) });
@@ -223,6 +240,7 @@ export const TaskItem = memo(function TaskItem({
             <button
               className="icon-btn sm"
               title={t('comment')}
+              aria-label={t('comment')}
               onClick={(e) => {
                 e.stopPropagation();
                 store.set({ detailTaskId: task.id });
@@ -233,6 +251,8 @@ export const TaskItem = memo(function TaskItem({
             <button
               className="icon-btn sm"
               title={t('more')}
+              aria-label={t('more')}
+              aria-haspopup="menu"
               onClick={(e) => {
                 e.stopPropagation();
                 setPop({ kind: 'more', a: anchorOf(e) });
@@ -283,19 +303,7 @@ export const TaskItem = memo(function TaskItem({
             {
               label: t('duplicate'),
               icon: <Icon name="list" size={18} />,
-              run: () =>
-                store.addTask({
-                  title: task.title,
-                  description: task.description,
-                  project_id: task.project_id,
-                  section_id: task.section_id,
-                  parent_id: task.parent_id,
-                  priority: task.priority,
-                  due: task.due,
-                  labels: task.labels,
-                  recurrence: task.recurrence,
-                  position: task.position + 0.5,
-                }),
+              run: () => void store.duplicateTask(task.id),
             },
             { sep: true },
             {

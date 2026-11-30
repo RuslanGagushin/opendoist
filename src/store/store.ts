@@ -109,9 +109,11 @@ interface State {
   updateTask(id: string, patch: Partial<Task>): Promise<void>;
   toggleTask(id: string): Promise<void>;
   deleteTask(id: string): Promise<void>;
+  duplicateTask(id: string): Promise<void>;
 
   addProject(p: { name: string; color: string; parent_id: string | null }): Promise<Project | null>;
   updateProject(id: string, patch: Partial<Project>): Promise<void>;
+  archiveProject(id: string, archived: boolean): Promise<void>;
   deleteProject(id: string): Promise<void>;
 
   addSection(projectId: string, name: string): Promise<void>;
@@ -389,7 +391,8 @@ export const useStore = create<State>((set, get) => {
               return;
             }
             if (retryable(e)) {
-              set({ offline: !(e instanceof ApiError) || e.status === 0 });
+              // Unreachable or failing (5xx, 429, 408): either way changes wait on this device.
+              set({ offline: true });
               backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
               retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
               return;
@@ -445,7 +448,9 @@ export const useStore = create<State>((set, get) => {
     },
 
     go(v) {
-      if (location.hash !== hashOf(v)) history.pushState(null, '', hashOf(v));
+      if (location.hash !== hashOf(v)) {
+        history.pushState({ otDepth: navDepth() + 1 }, '', hashOf(v));
+      }
       set({ view: v, sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
     },
 
@@ -537,6 +542,23 @@ export const useStore = create<State>((set, get) => {
       });
     },
 
+    async duplicateTask(id) {
+      const task = get().tasks.find((x) => x.id === id);
+      if (!task) return;
+      await get().addTask({
+        title: task.title,
+        description: task.description,
+        project_id: task.project_id,
+        section_id: task.section_id,
+        parent_id: task.parent_id,
+        priority: task.priority,
+        due: task.due,
+        labels: task.labels,
+        recurrence: task.recurrence,
+        position: task.position + 0.5,
+      });
+    },
+
     async deleteTask(id) {
       const all = get().tasks;
       const ids = [id];
@@ -570,6 +592,13 @@ export const useStore = create<State>((set, get) => {
     async updateProject(id, patch) {
       if (!get().projects.some((x) => x.id === id)) return;
       enqueue({ id: newKey(), kind: 'patch', coll: 'projects', target: id, body: patch });
+    },
+
+    async archiveProject(id, archived) {
+      const p = get().projects.find((x) => x.id === id);
+      if (!p) return;
+      await get().updateProject(id, { archived });
+      if (archived) get().toast(t('projectArchived'), { label: t('undo'), run: () => void get().archiveProject(outbox.idMap[id] ?? id, false) });
     },
 
     async deleteProject(id) {
@@ -660,10 +689,28 @@ export const useStore = create<State>((set, get) => {
 
 export { byPos };
 
+/** How many in-app screens can be gone back through (entries this app pushed). */
+export function navDepth(): number {
+  const d = (history.state as { otDepth?: number } | null)?.otDepth;
+  return typeof d === 'number' ? d : 0;
+}
+
 // ---- selectors -----------------------------------------------------------
 
 export function openTasks(tasks: Task[]): Task[] {
   return tasks.filter((x) => !x.completed_at && !x.deleted_at && !x.skipped);
+}
+
+/** Open tasks that lists show: those of archived projects stay out of Today, Upcoming and labels. */
+export function liveTasks(tasks: Task[], projects: Project[]): Task[] {
+  const archived = new Set(projects.filter((p) => p.archived).map((p) => p.id));
+  const open = openTasks(tasks);
+  return archived.size ? open.filter((x) => !x.project_id || !archived.has(x.project_id)) : open;
+}
+
+/** The tasks the Today view lists (overdue and today, top level): its count everywhere. */
+export function todayCount(tasks: Task[], projects: Project[], today: string): number {
+  return roots(liveTasks(tasks, projects).filter((x) => x.due && x.due.date <= today), tasks).length;
 }
 
 /** Top-level tasks of a list: those whose parent is not itself in the visible set. */

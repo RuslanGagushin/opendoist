@@ -5,6 +5,7 @@ import type { Task } from '../api/types';
 import { todayYmd } from './dates';
 import { fireAt, upcomingReminders } from './reminders';
 import { useStore } from '../store/store';
+import { handleBack } from './back';
 
 interface LaunchAction {
   action?: 'open_task' | 'quick_add' | 'open_list';
@@ -20,7 +21,10 @@ interface WidgetPlugin {
   clear(): Promise<void>;
   takePendingCompletions(): Promise<{ ids: string[] }>;
   getLaunchAction(): Promise<LaunchAction>;
+  setSystemBars(o: { dark: boolean; color: string }): Promise<void>;
+  exitApp(): Promise<void>;
   addListener(event: 'widgetAction', cb: (a: LaunchAction) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'backButton', cb: () => void): Promise<PluginListenerHandle>;
 }
 
 const Widget = registerPlugin<WidgetPlugin>('OpenDoistWidget');
@@ -60,6 +64,12 @@ function handle(a: LaunchAction) {
     else if (list === 'inbox' || list === 'upcoming') s.go({ kind: list });
     else s.go({ kind: 'today' });
   }
+}
+
+/** Status and navigation bar colours that match the app's theme (Android only). */
+export function setSystemBars(dark: boolean, color: string) {
+  if (Capacitor.getPlatform() !== 'android') return;
+  void Widget.setSystemBars({ dark, color }).catch(() => {});
 }
 
 /** Completions made on the widget while it could not reach the server go into the app's own queue. */
@@ -142,6 +152,10 @@ export function initWidget() {
     }
   };
   void Widget.addListener('widgetAction', handle);
+  // System Back closes what is open inside the app first; with nothing left, the app goes to the background.
+  void Widget.addListener('backButton', () => {
+    if (!handleBack()) void Widget.exitApp().catch(() => {});
+  });
   void check();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void check();

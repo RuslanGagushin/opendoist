@@ -1,13 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
-import { Icon } from './components/Icon';
+import { Icon, TodayIcon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
-import { TodayIcon } from './components/Icon';
 import { todayYmd } from './lib/dates';
 import { useChrome } from './store/chrome';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
-import { t } from './lib/i18n';
-import { openTasks, useStore, viewFromHash, type View } from './store/store';
+import { t, tn } from './lib/i18n';
+import { navDepth, todayCount, useStore, viewFromHash, type View } from './store/store';
+import { setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
 import { CompletedView, FiltersView, InboxView, LabelView, ProjectView, SearchView, TodayView, UpcomingView } from './views/Views';
 
@@ -18,7 +18,10 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#19191b' : '#ffffff');
+      const bg = dark ? '#19191b' : '#ffffff';
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
+      // Android's WebView ignores theme-color: the status and navigation bars are set natively.
+      setSystemBars(dark, bg);
     };
     apply();
     mq.addEventListener('change', apply);
@@ -137,9 +140,7 @@ function CurrentView() {
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
-  const tasks = useStore((s) => s.tasks);
-  const today = todayYmd();
-  const todayCount = openTasks(tasks).filter((x) => x.due && x.due.date <= today && !x.parent_id).length;
+  const count = useStore((s) => todayCount(s.tasks, s.projects, todayYmd()));
   const inBrowse = v.kind === 'browse' || v.kind === 'project' || v.kind === 'label' || v.kind === 'filters' || v.kind === 'completed';
   const tab = (kind: View['kind'], icon: React.ReactNode, label: string, on: boolean, badge?: number) => (
     <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(kind === 'search' ? { kind, q: '' } : ({ kind } as View))}>
@@ -151,7 +152,7 @@ function TabBar() {
   return (
     <nav className="tabbar">
       {tab('inbox', <Icon name="inbox" size={24} />, t('inbox'), v.kind === 'inbox')}
-      {tab('today', <TodayIcon size={24} />, t('today'), v.kind === 'today', todayCount)}
+      {tab('today', <TodayIcon size={24} />, t('today'), v.kind === 'today', count)}
       {tab('upcoming', <Icon name="upcoming" size={24} />, t('upcoming'), v.kind === 'upcoming')}
       {tab('search', <Icon name="search" size={24} />, t('search'), v.kind === 'search')}
       {tab('browse', <Icon name="grid" size={24} />, t('browse'), inBrowse)}
@@ -159,28 +160,45 @@ function TabBar() {
   );
 }
 
+/** Phone layout (under 768 px wide), following window resizes. */
+function usePhone() {
+  const [phone, setPhone] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const h = () => setPhone(window.innerWidth < 768);
+    window.addEventListener('resize', h);
+    return () => window.removeEventListener('resize', h);
+  }, []);
+  return phone;
+}
+
+/** Back from a list opened from Browse: through the app's own history, or to Browse. */
+function goBack() {
+  if (navDepth() > 0) history.back();
+  else useStore.getState().go({ kind: 'browse' });
+}
+
 function TopBar() {
   const set = useStore((s) => s.set);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const { title, condensed } = useChrome();
+  const phone = usePhone();
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
-  const phone = window.innerWidth < 768;
   // On a phone, a list opened from Browse gets a way back to it.
   const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed');
   return (
     <div className={'topbar' + (condensed ? ' condensed' : '')}>
       {back ? (
-        <button className="icon-btn" onClick={() => (history.length > 1 ? history.back() : useStore.getState().go({ kind: 'browse' }))} aria-label={t('browse')}>
+        <button className="icon-btn" onClick={goBack} aria-label={t('back')}>
           <Icon name="chevronLeft" size={22} />
         </button>
       ) : (
         !sidebarOpen &&
         !phone && (
-          <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label="menu">
+          <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label={t('openSidebar')}>
             <Icon name="sidebar" size={20} />
           </button>
         )
@@ -215,7 +233,7 @@ export function App() {
     <div className="app">
       <Sidebar />
       <main className="main">
-        {offline && <div className="banner">{pending ? t('offlinePending', { n: pending }) : t('offline')}</div>}
+        {offline && <div className="banner">{pending ? tn('offlinePending', pending) : t('offline')}</div>}
         <TopBar />
         <div className="content">
           <CurrentView />

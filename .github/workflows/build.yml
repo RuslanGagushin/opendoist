@@ -84,11 +84,29 @@ jobs:
       - name: Build web app and copy it into the Android project
         run: npm run build && npx cap sync android
       - name: Build APK
-        # A debug-signed APK: installs on any phone with "Install unknown apps" allowed.
+        # With the ANDROID_KEYSTORE_* secrets: a release APK signed with the permanent key,
+        # so each new version installs over the last one. Without them: a debug APK.
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "OpenTodo-${GITHUB_SHA::7}.apk"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/opentodo-release.p12"
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+            # A clear error here beats a cryptic one from Gradle.
+            keytool -list -storetype pkcs12 -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > /dev/null
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/OpenTodo-${GITHUB_SHA::7}.apk"
+            rm -f "$ANDROID_KEYSTORE_FILE"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: building a debug APK, which cannot update an installed release APK."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/OpenTodo-${GITHUB_SHA::7}.apk"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: OpenTodo-android-${{ github.sha }}

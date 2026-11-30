@@ -1,7 +1,7 @@
 {
   "name": "opentodo-client",
   "productName": "OpenTodo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Cross-platform desktop and Android client for an OpenTodo server",
   "main": "electron/main.cjs",

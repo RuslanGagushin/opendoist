@@ -1133,6 +1133,9 @@ a {
   margin: 0;
   border: 0;
 }
+.scrim.sheet .modal {
+  overflow-y: auto;
+}
 .modal-h {
   display: flex;
   align-items: center;

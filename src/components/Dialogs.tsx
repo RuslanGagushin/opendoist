@@ -5,6 +5,7 @@ import { t } from '../lib/i18n';
 import { useStore } from '../store/store';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
+import { androidNotifications } from '../lib/widget';
 
 // ---------------------------------------------------------------- confirm
 
@@ -205,6 +206,70 @@ export function LabelDialogHost() {
 
 // ---------------------------------------------------------------- settings
 
+/** Notification options: tray and login on the desktop, permissions on Android. */
+function NotificationSettings() {
+  const native = window.otNative;
+  const [desk, setDesk] = useState<{ background: boolean; openAtLogin: boolean } | null>(null);
+  const [android, setAndroid] = useState<{ notifications: string; exactAlarms: boolean } | null>(null);
+  const reload = () => {
+    native?.getSettings?.().then((s) => setDesk({ background: s.background, openAtLogin: s.openAtLogin }));
+    if (androidNotifications.available()) androidNotifications.status().then(setAndroid).catch(() => {});
+  };
+  useEffect(() => {
+    reload();
+    const again = () => !document.hidden && reload(); // back from Android's settings page
+    document.addEventListener('visibilitychange', again);
+    return () => document.removeEventListener('visibilitychange', again);
+  }, []);
+
+  if (desk && native?.setSettings) {
+    const change = async (patch: Partial<typeof desk>) => {
+      await native.setSettings!(patch);
+      setDesk({ ...desk, ...patch });
+    };
+    return (
+      <div className="field">
+        <span>{t('notifications')}</span>
+        <label className="check-row">
+          <input type="checkbox" checked={desk.background} onChange={(e) => change({ background: e.target.checked })} />
+          {t('backgroundRun')}
+        </label>
+        <div className="hint" style={{ margin: '0 0 8px 24px' }}>
+          {t('backgroundRunHint')}
+        </div>
+        <label className="check-row">
+          <input type="checkbox" checked={desk.openAtLogin} onChange={(e) => change({ openAtLogin: e.target.checked })} />
+          {t('launchAtLogin')}
+        </label>
+      </div>
+    );
+  }
+  if (android) {
+    return (
+      <div className="field">
+        <span>{t('notifications')}</span>
+        {android.notifications !== 'granted' && (
+          <button className="btn secondary" style={{ marginBottom: 8 }} onClick={() => androidNotifications.request().then(reload)}>
+            <Icon name="bell" size={16} /> {t('allowNotifications')}
+          </button>
+        )}
+        {!android.exactAlarms && (
+          <>
+            <div className="hint" style={{ marginBottom: 6 }}>
+              {t('exactAlarmsHint')}
+            </div>
+            <button className="btn secondary" onClick={() => androidNotifications.openExactAlarmSettings()}>
+              <Icon name="alarm" size={16} /> {t('openAlarmSettings')}
+            </button>
+          </>
+        )}
+        {android.notifications === 'granted' && android.exactAlarms && <div className="hint">{t('exactAlarms')}: ✓</div>}
+      </div>
+    );
+  }
+  return null;
+}
+
 export function SettingsHost() {
   const store = useStore();
   if (!store.settingsOpen) return null;
@@ -233,6 +298,7 @@ export function SettingsHost() {
           </div>
         )}
       </div>
+      <NotificationSettings />
       <label className="field">
         <span>{t('theme')}</span>
         <select value={store.theme} onChange={(e) => store.setTheme(e.target.value as 'system')}>

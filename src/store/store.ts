@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { ApiError, OpenTodoClient, newKey } from '../api/client';
-import type { Label, Project, Section, Task, User } from '../api/types';
+import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
 import { t } from '../lib/i18n';
 import { DEFAULT_SORT, type SortPref } from '../lib/sort';
 
@@ -37,6 +37,7 @@ export interface NewTask {
   labels?: string[];
   recurrence?: string | null;
   position?: number;
+  reminders?: Pick<Reminder, 'kind' | 'offset_minutes' | 'fire_at'>[];
 }
 
 // ---- outbox ---------------------------------------------------------------
@@ -47,8 +48,8 @@ export interface NewTask {
 // never makes a second row. New items get a local "tmp:" id until the server
 // answers; the answer maps it to the real id everywhere.
 
-type Coll = 'tasks' | 'projects' | 'sections' | 'labels';
-type Item = Task | Project | Section | Label;
+type Coll = 'tasks' | 'projects' | 'sections' | 'labels' | 'reminders';
+type Item = Task | Project | Section | Label | Reminder;
 
 export type Op =
   | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
@@ -73,6 +74,7 @@ interface State {
   projects: Project[];
   sections: Section[];
   labels: Label[];
+  reminders: Reminder[];
   loaded: boolean;
   offline: boolean;
   pending: number; // ops waiting in the outbox
@@ -118,6 +120,9 @@ interface State {
   addLabel(name: string, color: string): Promise<Label | null>;
   updateLabel(id: string, patch: Partial<Label>): Promise<void>;
   deleteLabel(id: string): Promise<void>;
+
+  addReminder(taskId: string, r: Pick<Reminder, 'kind' | 'offset_minutes' | 'fire_at'>): Promise<void>;
+  deleteReminder(id: string): Promise<void>;
 }
 
 // ---- persistence --------------------------------------------------------
@@ -138,7 +143,7 @@ function save(key: string, v: unknown) {
 }
 
 const session = load<{ server: string; token: string } | null>('ot.session', null);
-const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; user: User | null } | null>(
+const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders?: Reminder[]; user: User | null } | null>(
   'ot.cache',
   null,
 );
@@ -174,6 +179,17 @@ function hashOf(v: View): string {
 }
 
 let toastSeq = 1;
+let zoneReported = false;
+
+/** This installation's device id for the sync API; made once, never shared between installs. */
+function deviceId(): string {
+  let id = load<string | null>('ot.device', null);
+  if (!id) {
+    id = 'opentodo-client:' + newKey();
+    save('ot.device', id);
+  }
+  return id;
+}
 let clientCache: OpenTodoClient | null = null;
 
 const byPos = <T extends { position: number; id: string }>(a: T, b: T) =>
@@ -213,12 +229,12 @@ function retryable(e: unknown): boolean {
 export const useStore = create<State>((set, get) => {
   const lists = (): Lists => {
     const s = get();
-    return { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels };
+    return { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders };
   };
 
   const persist = () => {
     const s = get();
-    save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, user: s.user });
+    save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders, user: s.user });
   };
 
   /** Record a change: apply it locally, keep it in the outbox, try to send it. */
@@ -254,6 +270,7 @@ export const useStore = create<State>((set, get) => {
       projects: fix(s.projects),
       sections: fix(s.sections),
       labels: fix(s.labels),
+      reminders: fix(s.reminders),
       view,
       detailTaskId: s.detailTaskId ? (m[s.detailTaskId] ?? s.detailTaskId) : null,
     });
@@ -298,6 +315,7 @@ export const useStore = create<State>((set, get) => {
     projects: cache?.projects ?? [],
     sections: cache?.sections ?? [],
     labels: cache?.labels ?? [],
+    reminders: cache?.reminders ?? [],
     loaded: !!cache,
     offline: false,
     pending: outbox.ops.length,
@@ -343,14 +361,14 @@ export const useStore = create<State>((set, get) => {
         outbox.idMap = {};
         saveOutbox();
       }
-      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], pending: outbox.ops.length });
+      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], pending: outbox.ops.length });
       await get().refresh();
     },
 
     signOut() {
       save('ot.session', null);
       save('ot.cache', null);
-      set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], loaded: false });
+      set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false });
     },
 
     async flush() {
@@ -395,11 +413,12 @@ export const useStore = create<State>((set, get) => {
       await get().flush();
       const c = get().client();
       try {
-        const [tasks, projects, sections, labels, health] = await Promise.all([
+        const [tasks, projects, sections, labels, reminders, health] = await Promise.all([
           c.tasks(),
           c.projects(),
           c.sections(),
           c.labels(),
+          c.reminders().catch(() => get().reminders), // an older server without reminders keeps working
           c.health().catch(() => null),
         ]);
         // Server state, with the changes still waiting in the outbox laid on top.
@@ -408,10 +427,15 @@ export const useStore = create<State>((set, get) => {
           projects: projects.filter((x) => !x.deleted_at),
           sections: sections.filter((x) => !x.deleted_at),
           labels: labels.filter((x) => !x.deleted_at),
+          reminders: reminders.filter((x) => !x.deleted_at),
         };
         for (const op of outbox.ops) l = applyOp(l, op);
         set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null });
         persist();
+        if (!zoneReported) {
+          zoneReported = true;
+          c.reportTimezone(deviceId()).catch(() => (zoneReported = false));
+        }
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return get().signOut();
         set({ offline: true, loaded: true });
@@ -470,6 +494,7 @@ export const useStore = create<State>((set, get) => {
         created_at: now,
       };
       enqueue({ id: newKey(), kind: 'create', coll: 'tasks', tmpId, key, body, local });
+      for (const r of f.reminders ?? []) await get().addReminder(tmpId, r);
       return local;
     },
 
@@ -596,6 +621,31 @@ export const useStore = create<State>((set, get) => {
       if (!get().labels.some((x) => x.id === id)) return;
       enqueue({ id: newKey(), kind: 'patch', coll: 'labels', target: id, body: patch });
     },
+    // ---- reminders ---------------------------------------------------------
+
+    async addReminder(taskId, r) {
+      const key = newKey();
+      const tmpId = 'tmp:' + key;
+      const body: Record<string, unknown> = { task_id: taskId, kind: r.kind };
+      if (r.offset_minutes !== null && r.offset_minutes !== undefined) body.offset_minutes = r.offset_minutes;
+      if (r.fire_at !== null && r.fire_at !== undefined) body.fire_at = r.fire_at;
+      const local: Reminder = {
+        id: tmpId,
+        task_id: taskId,
+        kind: r.kind,
+        offset_minutes: r.offset_minutes ?? null,
+        fire_at: r.fire_at ?? null,
+        dismissed_at: null,
+        deleted_at: null,
+        created_at: Date.now(),
+      };
+      // A reminder on a task not yet on the server waits behind the task's create in the queue.
+      enqueue({ id: newKey(), kind: 'create', coll: 'reminders', tmpId, key, body, local });
+    },
+    async deleteReminder(id) {
+      enqueue({ id: newKey(), kind: 'delete', coll: 'reminders', target: id });
+    },
+
     async deleteLabel(id) {
       if (get().view.kind === 'label') get().go({ kind: 'filters' });
       enqueue({ id: newKey(), kind: 'delete', coll: 'labels', target: id });

@@ -1644,3 +1644,22 @@ a {
 .btn.ghost.active-sort {
   color: var(--accent-text);
 }
+
+.reminder-row .icon-btn {
+  opacity: 0.6;
+}
+.reminder-row:hover .icon-btn {
+  opacity: 1;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  min-height: 32px;
+}
+.field .check-row input {
+  width: auto;
+  margin: 0;
+}

@@ -1,0 +1,165 @@
+package app.opentodo.client.widget;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+import app.opentodo.client.MainActivity;
+import app.opentodo.client.R;
+
+/**
+ * Shows a reminder as a notification (Done, Snooze 10 min, Dismiss), handles those
+ * buttons, runs the hourly refresh, and sets the alarms again after a restart.
+ */
+public class ReminderReceiver extends BroadcastReceiver {
+    static final String ACTION_FIRE = "app.opentodo.client.reminder.FIRE";
+    static final String ACTION_DONE = "app.opentodo.client.reminder.DONE";
+    static final String ACTION_SNOOZE = "app.opentodo.client.reminder.SNOOZE";
+    static final String ACTION_DISMISS = "app.opentodo.client.reminder.DISMISS";
+    static final String ACTION_SYNC = "app.opentodo.client.reminder.SYNC";
+
+    static final String EXTRA_REMINDER = "ot_reminder_id";
+    static final String EXTRA_TITLE = "ot_title";
+    static final String EXTRA_WHEN = "ot_when";
+
+    private static final String CHANNEL = "reminders";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        final Context app = context.getApplicationContext();
+        String action = intent.getAction();
+        if (action == null) return;
+        final String reminderId = intent.getStringExtra(EXTRA_REMINDER);
+        final String taskId = intent.getStringExtra(TaskWidgetProvider.EXTRA_TASK);
+        final String title = intent.getStringExtra(EXTRA_TITLE);
+
+        switch (action) {
+            case ACTION_FIRE:
+                if (reminderId != null && taskId != null) show(app, reminderId, taskId, title, intent.getLongExtra(EXTRA_WHEN, System.currentTimeMillis()));
+                break;
+            case ACTION_DONE:
+                cancel(app, reminderId);
+                background(app, () -> {
+                    // The same path as the widget's checkbox: shown done at once, sent now
+                    // or with the next refresh, and adopted by the app if still pending.
+                    WidgetStore.addPending(app, taskId);
+                    TaskWidgetProvider.updateAll(app);
+                    try {
+                        if (WidgetApi.complete(app, taskId)) {
+                            WidgetStore.markCompleted(app, taskId);
+                            WidgetStore.removePending(app, taskId);
+                            WidgetApi.refresh(app); // a repeating task comes back with its next date
+                            TaskWidgetProvider.updateAll(app);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                });
+                break;
+            case ACTION_SNOOZE:
+                cancel(app, reminderId);
+                ReminderScheduler.snooze(app, reminderId, taskId, title);
+                break;
+            case ACTION_DISMISS:
+                cancel(app, reminderId);
+                background(app, () -> {
+                    try {
+                        WidgetApi.dismissReminder(app, reminderId);
+                    } catch (Exception ignored) {
+                    }
+                });
+                break;
+            case ACTION_SYNC:
+                background(app, () -> {
+                    WidgetApi.refresh(app); // reschedules the reminders too
+                    TaskWidgetProvider.updateAll(app);
+                });
+                break;
+            default:
+                // BOOT_COMPLETED, an app update or a clock change: alarms must be set again.
+                ReminderScheduler.reschedule(app);
+        }
+    }
+
+    private void background(Context app, Runnable work) {
+        final PendingResult result = goAsync();
+        new Thread(() -> {
+            try {
+                work.run();
+            } finally {
+                result.finish();
+            }
+        }, "opentodo-reminder").start();
+    }
+
+    static int notificationId(String reminderId) {
+        return reminderId == null ? 0 : reminderId.hashCode();
+    }
+
+    private static void cancel(Context c, String reminderId) {
+        NotificationManagerCompat.from(c).cancel(notificationId(reminderId));
+    }
+
+    private static void ensureChannel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
+        NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription(c.getString(R.string.reminder_channel_description));
+        nm.createNotificationChannel(ch);
+    }
+
+    private static PendingIntent action(Context c, String action, String reminderId, String taskId, String title, int code) {
+        Intent i = new Intent(c, ReminderReceiver.class)
+                .setAction(action)
+                .setData(Uri.parse("opentodo-reminder://" + action + "/" + reminderId));
+        i.putExtra(EXTRA_REMINDER, reminderId);
+        i.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
+        i.putExtra(EXTRA_TITLE, title);
+        return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
+    }
+
+    private static void show(Context c, String reminderId, String taskId, String title, long when) {
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+        ensureChannel(c);
+
+        Intent open = new Intent(c, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        open.putExtra(TaskWidgetProvider.EXTRA_ACTION, TaskWidgetProvider.OPEN_TASK);
+        open.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
+        open.setData(Uri.parse("opentodo-reminder://open/" + reminderId));
+        PendingIntent content = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
+
+        String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(when));
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_opentodo)
+                .setColor(c.getResources().getColor(R.color.widget_accent))
+                .setContentTitle(title != null ? title : c.getString(R.string.reminder_title))
+                .setContentText(c.getString(R.string.reminder_text, time))
+                .setWhen(when)
+                .setShowWhen(true)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(content)
+                .addAction(0, c.getString(R.string.reminder_done), action(c, ACTION_DONE, reminderId, taskId, title, 1))
+                .addAction(0, c.getString(R.string.reminder_snooze), action(c, ACTION_SNOOZE, reminderId, taskId, title, 2))
+                .addAction(0, c.getString(R.string.reminder_dismiss), action(c, ACTION_DISMISS, reminderId, taskId, title, 3));
+        try {
+            NotificationManagerCompat.from(c).notify(notificationId(reminderId), b.build());
+        } catch (SecurityException ignored) {
+            // notifications not allowed (Android 13+ without the permission)
+        }
+    }
+}

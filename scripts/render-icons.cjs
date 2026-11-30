@@ -10,6 +10,8 @@ const res = path.join(root, 'android', 'app', 'src', 'main', 'res');
 const jobs = [
   // Windows / macOS installer and window icon
   { svg: 'public/icon.svg', out: 'build/icon.png', size: 512 },
+  // Desktop window and tray icon, packaged with the Electron files
+  { svg: 'public/icon.svg', out: 'electron/icon.png', size: 256 },
 ];
 // Android launcher: legacy square and round icons, and the adaptive foreground (108dp canvas)
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };

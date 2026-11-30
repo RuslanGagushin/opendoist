@@ -23,6 +23,10 @@ declare global {
     otNative?: {
       platform: string;
       request(env: RawRequest): Promise<RawResponse>;
+      setReminders?(items: { id: string; taskId: string; title: string; fireAt: number }[]): void;
+      onNotifyAction?(cb: (a: { action: 'open' | 'done'; taskId: string }) => void): () => void;
+      getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: boolean; platform: string }>;
+      setSettings?(patch: { background?: boolean; openAtLogin?: boolean }): Promise<boolean>;
     };
   }
 }

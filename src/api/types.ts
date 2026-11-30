@@ -65,6 +65,18 @@ export interface Label {
   [k: string]: unknown;
 }
 
+export interface Reminder {
+  id: string;
+  task_id: string;
+  kind: 'relative' | 'absolute' | 'deadline' | 'arrive' | 'leave';
+  offset_minutes: number | null; // relative: from the due time; deadline: from 09:00 on the deadline
+  fire_at: number | null; // unix ms; the server fills it in for relative and deadline kinds
+  dismissed_at: number | null;
+  deleted_at: number | null;
+  created_at: number;
+  [k: string]: unknown;
+}
+
 export interface Comment {
   id: string;
   task_id: string;

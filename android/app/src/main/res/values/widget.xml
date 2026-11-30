@@ -31,4 +31,12 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_add">Add task</string>
     <string name="widget_complete">Complete task</string>
+
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_channel_description">Task reminders, with Done and Snooze</string>
+    <string name="reminder_title">Reminder</string>
+    <string name="reminder_text">%1$s · OpenTodo</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_snooze">Snooze 10 min</string>
+    <string name="reminder_dismiss">Dismiss</string>
 </resources>

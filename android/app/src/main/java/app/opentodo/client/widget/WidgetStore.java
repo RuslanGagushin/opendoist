@@ -33,6 +33,8 @@ public final class WidgetStore {
     private static final String K_PROJECTS = "projects";
     private static final String K_PENDING = "pending_completions";
     private static final String K_LIST = "list_";
+    private static final String K_REMINDERS = "reminders";
+    private static final String K_SCHEDULED = "scheduled_reminders";
 
     public static final String LIST_TODAY = "today";
     public static final String LIST_INBOX = "inbox";
@@ -66,9 +68,39 @@ public final class WidgetStore {
         e.apply();
     }
 
+    public static void setReminders(Context c, String remindersJson) {
+        if (remindersJson != null) prefs(c).edit().putString(K_REMINDERS, remindersJson).apply();
+    }
+
+    public static String remindersJson(Context c) {
+        return prefs(c).getString(K_REMINDERS, "[]");
+    }
+
+    /** Raw task objects by id, for the reminder scheduler. */
+    public static Map<String, JSONObject> taskObjects(Context c) {
+        Map<String, JSONObject> out = new HashMap<>();
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(K_TASKS, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                out.put(o.optString("id"), o);
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    public static Set<String> scheduled(Context c) {
+        return new HashSet<>(prefs(c).getStringSet(K_SCHEDULED, Collections.<String>emptySet()));
+    }
+
+    public static void setScheduled(Context c, Set<String> ids) {
+        prefs(c).edit().putStringSet(K_SCHEDULED, ids).apply();
+    }
+
     /** Sign-out: forget the account and its data; widget settings stay. */
     public static void clear(Context c) {
-        prefs(c).edit().remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).apply();
+        prefs(c).edit().remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).apply();
     }
 
     // ---- completions made on the widget -----------------------------------

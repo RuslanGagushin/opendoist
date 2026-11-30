@@ -3,6 +3,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { Task } from '../api/types';
 import { todayYmd } from './dates';
+import { fireAt, upcomingReminders } from './reminders';
 import { useStore } from '../store/store';
 
 interface LaunchAction {
@@ -12,7 +13,10 @@ interface LaunchAction {
 }
 
 interface WidgetPlugin {
-  setData(o: { server: string; token: string; tasks: unknown[]; projects: unknown[] }): Promise<void>;
+  setData(o: { server: string; token: string; tasks: unknown[]; projects: unknown[]; reminders: unknown[] }): Promise<void>;
+  notificationStatus(): Promise<{ notifications: 'granted' | 'denied' | 'prompt'; exactAlarms: boolean }>;
+  requestNotifications(): Promise<{ notifications: 'granted' | 'denied' | 'prompt' }>;
+  openExactAlarmSettings(): Promise<void>;
   clear(): Promise<void>;
   takePendingCompletions(): Promise<{ ids: string[] }>;
   getLaunchAction(): Promise<LaunchAction>;
@@ -68,6 +72,16 @@ async function adoptWidgetCompletions() {
   }
 }
 
+let askedPermission = false;
+
+/** For the Settings dialog on Android. */
+export const androidNotifications = {
+  available: () => Capacitor.getPlatform() === 'android',
+  status: () => Widget.notificationStatus(),
+  request: () => Widget.requestNotifications(),
+  openExactAlarmSettings: () => Widget.openExactAlarmSettings(),
+};
+
 export function initWidget() {
   if (Capacitor.getPlatform() !== 'android') return;
 
@@ -87,14 +101,32 @@ export function initWidget() {
     const projects = s.projects
       .filter((p) => !p.id.startsWith('tmp:'))
       .map((p) => ({ id: p.id, name: p.name, color: p.color, position: p.position, archived: p.archived ?? false }));
-    const payload = { server: s.server, token: s.token, tasks, projects };
+    // Reminders with their firing time worked out here (from the task's date, in this
+    // device's zone); the phone sets an alarm for each one due in the coming week.
+    const byId = new Map(s.tasks.map((t) => [t.id, t]));
+    const reminders = s.reminders
+      .filter((r) => !r.id.startsWith('tmp:') && !r.task_id.startsWith('tmp:') && !r.deleted_at)
+      .map((r) => ({
+        id: r.id,
+        task_id: r.task_id,
+        kind: r.kind,
+        offset_minutes: r.offset_minutes,
+        fire_at: fireAt(r, byId.get(r.task_id)),
+        dismissed_at: r.dismissed_at,
+      }));
+    const payload = { server: s.server, token: s.token, tasks, projects, reminders };
+    // Android 13+ asks before an app may notify: ask once there is a reminder to deliver.
+    if (!askedPermission && upcomingReminders(s.reminders, s.tasks).length) {
+      askedPermission = true;
+      void Widget.requestNotifications().catch(() => {});
+    }
     const key = JSON.stringify(payload);
     if (key === last) return;
     last = key;
     void Widget.setData(payload);
   };
   useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.token !== prev.token) {
+    if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders || s.token !== prev.token) {
       if (!timer) timer = setTimeout(push, 1000);
     }
   });

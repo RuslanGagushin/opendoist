@@ -6,8 +6,9 @@ import { useStore, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, type Anchor } from './Popover';
+import { newReminderLabel, ReminderPicker, type NewReminder } from './Reminders';
 
-type Field = 'due' | 'priority' | 'labels' | 'project';
+type Field = 'due' | 'priority' | 'labels' | 'project' | 'reminders';
 
 export function TaskEditor({
   initial,
@@ -33,6 +34,7 @@ export function TaskEditor({
   const [labels, setLabels] = useState<string[]>(initial.labels ?? []);
   const [projectId, setProjectId] = useState<string | null>(initial.project_id ?? null);
   const [sectionId, setSectionId] = useState<string | null>(initial.section_id ?? null);
+  const [reminders, setReminders] = useState<NewReminder[]>([]);
   const [touched, setTouched] = useState<Set<Field>>(new Set());
   const [parsed, setParsed] = useState<{ line: string; r: QuickAddResult } | null>(null);
   const [pop, setPop] = useState<{ kind: Field; a: Anchor } | null>(null);
@@ -65,6 +67,11 @@ export function TaskEditor({
     sectionId: touched.has('project') || !pf.project_id ? sectionId : null,
   };
   const touch = (f: Field) => setTouched((s) => new Set(s).add(f));
+  // After a menu closes, typing and Enter go back to the task name, as in Todoist.
+  const closePop = () => {
+    setPop(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
 
   const project = store.projects.find((p) => p.id === eff.projectId);
   const section = store.sections.find((s) => s.id === eff.sectionId);
@@ -94,6 +101,7 @@ export function TaskEditor({
         project_id: touched.has('project') ? projectId : (f.project_id ?? projectId),
         section_id: touched.has('project') || !f.project_id ? sectionId : null,
         parent_id: initial.parent_id ?? null,
+        reminders,
       };
       if (f.deadline) out.deadline = f.deadline;
       await onSubmit(out);
@@ -102,6 +110,7 @@ export function TaskEditor({
         setDesc('');
         setParsed(null);
         setTouched(new Set());
+        setReminders([]);
         setLabels(initial.labels ?? []);
         setDue(initial.due ?? null);
         setRecurrence(initial.recurrence ?? null);
@@ -195,6 +204,23 @@ export function TaskEditor({
             <Icon name="tag" size={16} />
             {labelNames.length ? labelNames.join(', ') : t('labels')}
           </button>
+          {mode === 'new' && (
+            <button className="chip" onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
+              <Icon name="alarm" size={16} />
+              {reminders.length ? reminders.map(newReminderLabel).join(', ') : t('reminders')}
+              {reminders.length > 0 && (
+                <span
+                  className="x"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReminders([]);
+                  }}
+                >
+                  <Icon name="close" size={14} />
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
       <div className="foot">
@@ -218,7 +244,7 @@ export function TaskEditor({
       {pop?.kind === 'due' && (
         <DatePicker
           anchor={pop.a}
-          onClose={() => setPop(null)}
+          onClose={closePop}
           due={eff.due}
           recurrence={eff.recurrence}
           onChange={(d, r) => {
@@ -231,7 +257,7 @@ export function TaskEditor({
       {pop?.kind === 'priority' && (
         <PriorityPicker
           anchor={pop.a}
-          onClose={() => setPop(null)}
+          onClose={closePop}
           value={eff.priority}
           onChange={(p) => {
             touch('priority');
@@ -242,7 +268,7 @@ export function TaskEditor({
       {pop?.kind === 'labels' && (
         <LabelPicker
           anchor={pop.a}
-          onClose={() => setPop(null)}
+          onClose={closePop}
           value={labels}
           onChange={(ids) => {
             touch('labels');
@@ -250,10 +276,18 @@ export function TaskEditor({
           }}
         />
       )}
+      {pop?.kind === 'reminders' && (
+        <ReminderPicker
+          anchor={pop.a}
+          onClose={closePop}
+          hasDue={!!eff.due}
+          onPick={(r) => setReminders((rs) => [...rs, r])}
+        />
+      )}
       {pop?.kind === 'project' && (
         <ProjectPicker
           anchor={pop.a}
-          onClose={() => setPop(null)}
+          onClose={closePop}
           projectId={eff.projectId}
           sectionId={eff.sectionId}
           onChange={(p, s) => {

@@ -7,7 +7,18 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.app.NotificationManagerCompat;
 
 /**
  * Bridge between the web app and the home-screen widget:
@@ -16,7 +27,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *  - takePendingCompletions: completions made on the widget while offline,
  *  - getLaunchAction / "widgetAction" event: what the widget asked the app to open.
  */
-@CapacitorPlugin(name = "OpenTodoWidget")
+@CapacitorPlugin(
+        name = "OpenTodoWidget",
+        permissions = {@Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
 public class OpenTodoWidgetPlugin extends Plugin {
 
     @PluginMethod
@@ -25,9 +38,12 @@ public class OpenTodoWidgetPlugin extends Plugin {
         String token = call.getString("token");
         JSArray tasks = call.getArray("tasks");
         JSArray projects = call.getArray("projects");
+        JSArray reminders = call.getArray("reminders");
         if (server != null && token != null) WidgetStore.setAccount(getContext(), server, token);
         WidgetStore.setData(getContext(), tasks != null ? tasks.toString() : null, projects != null ? projects.toString() : null);
+        if (reminders != null) WidgetStore.setReminders(getContext(), reminders.toString());
         TaskWidgetProvider.updateAll(getContext());
+        ReminderScheduler.reschedule(getContext());
         call.resolve();
     }
 
@@ -35,6 +51,7 @@ public class OpenTodoWidgetPlugin extends Plugin {
     public void clear(PluginCall call) {
         WidgetStore.clear(getContext());
         TaskWidgetProvider.updateAll(getContext());
+        ReminderScheduler.reschedule(getContext()); // no account: every alarm is removed
         call.resolve();
     }
 
@@ -45,6 +62,62 @@ public class OpenTodoWidgetPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("ids", ids);
         call.resolve(out);
+    }
+
+    // ---- notifications ---------------------------------------------------
+
+    private String notificationState() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            PermissionState s = getPermissionState("notifications");
+            if (s == PermissionState.GRANTED) return "granted";
+            if (s == PermissionState.DENIED) return "denied";
+            return "prompt";
+        }
+        // Before Android 13 notifications need no permission, only the app's switch.
+        return NotificationManagerCompat.from(getContext()).areNotificationsEnabled() ? "granted" : "denied";
+    }
+
+    private boolean exactAlarms() {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager am = (AlarmManager) getContext().getSystemService(android.content.Context.ALARM_SERVICE);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    @PluginMethod
+    public void notificationStatus(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("notifications", notificationState());
+        out.put("exactAlarms", exactAlarms());
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void requestNotifications(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", call, "notificationsAnswered");
+            return;
+        }
+        JSObject out = new JSObject();
+        out.put("notifications", notificationState());
+        call.resolve(out);
+    }
+
+    @PermissionCallback
+    private void notificationsAnswered(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("notifications", notificationState());
+        call.resolve(out);
+    }
+
+    /** Android 12+: the "Alarms & reminders" page for this app, to allow exact alarms. */
+    @PluginMethod
+    public void openExactAlarmSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        }
+        call.resolve();
     }
 
     @PluginMethod

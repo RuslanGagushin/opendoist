@@ -37,6 +37,7 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
   const project = projects.find((p) => p.id === task.project_id);
   const section = sections.find((s) => s.id === task.section_id);
   const tl = labels.filter((l) => task.labels?.includes(l.id));
+  const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === task.id && !r.deleted_at));
   const has = kids.length || task.due || task.deadline || tl.length || showProject;
   if (!has) return null;
   return (
@@ -51,6 +52,7 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
           <Icon name="calendar" size={14} />
           {dueLabel(task.due)}
           {task.recurrence && <Icon name="repeat" size={13} />}
+          {hasReminder && <Icon name="alarm" size={13} />}
         </span>
       )}
       {task.deadline && (

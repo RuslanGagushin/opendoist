@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
 import { AddTaskRow, Checkbox, TaskItem } from './TaskItem';
+import { TaskReminders } from './Reminders';
 import { TaskEditor } from './TaskEditor';
 
 function autosize(el: HTMLTextAreaElement | null) {
@@ -295,6 +296,11 @@ export function TaskDetail() {
                 <PriorityFlag p={task.priority} size={16} />
                 <span className="e">P{task.priority}</span>
               </button>
+            </div>
+            <div className="prop-sep" />
+            <div className="prop">
+              <div className="k">{t('reminders')}</div>
+              <TaskReminders task={task} />
             </div>
             <div className="prop-sep" />
             <div className="prop">

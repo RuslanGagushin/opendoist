@@ -1,5 +1,5 @@
 import { rawRequest, platformName } from './transport';
-import type { Comment, Label, Project, QuickAddResult, Section, Task, User } from './types';
+import type { Comment, Label, Project, QuickAddResult, Reminder, Section, Task, User } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -141,6 +141,9 @@ export class OpenTodoClient {
   async labels() {
     return (await this.get<{ labels: Label[] }>('/labels')).labels;
   }
+  async reminders() {
+    return (await this.get<{ reminders: Reminder[] }>('/reminders')).reminders;
+  }
 
   async create<T>(collection: string, body: object, key: string): Promise<T> {
     return (await this.call<T>(`/${collection}`, { method: 'POST', body, idempotencyKey: key })).data;
@@ -156,6 +159,17 @@ export class OpenTodoClient {
       if (e instanceof ApiError && e.status === 404) return;
       throw e;
     }
+  }
+
+  /**
+   * Tells the server this device's time zone (an empty push-only sync carries it), so
+   * reminders "N minutes before" a task without a zone fire at local time, not UTC.
+   */
+  async reportTimezone(device: string) {
+    await this.call('/sync', {
+      method: 'POST',
+      body: { device, cursor: 0, ops: [], features: ['push_only'], tzOffset: -new Date().getTimezoneOffset() },
+    });
   }
 
   // ---- comments ----------------------------------------------------------

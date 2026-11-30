@@ -71,6 +71,16 @@ public final class WidgetApi {
         }
     }
 
+    /** Marks a reminder dismissed on the server, so other devices do not show it again. */
+    static void dismissReminder(Context c, String id) throws IOException {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("dismissed_at", System.currentTimeMillis());
+        } catch (Exception ignored) {
+        }
+        call(c, "PATCH", "/reminders/" + id, body.toString());
+    }
+
     /** Completes a task on the server. Returns true when the server took it (or the task is gone). */
     static boolean complete(Context c, String id) throws IOException {
         JSONObject body = new JSONObject();
@@ -99,8 +109,14 @@ public final class WidgetApi {
                         new JSONObject(tasks.body).optJSONArray("tasks").toString(),
                         new JSONObject(projects.body).optJSONArray("projects").toString());
             }
+            Response reminders = call(c, "GET", "/reminders", null);
+            if (reminders.status == 200) {
+                WidgetStore.setReminders(c, new JSONObject(reminders.body).optJSONArray("reminders").toString());
+            }
         } catch (Exception ignored) {
             // offline or the server is down: keep showing the last copy
         }
+        // Reminders follow whatever is known now: new ones get alarms, gone ones lose them.
+        ReminderScheduler.reschedule(c);
     }
 }

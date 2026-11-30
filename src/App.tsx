@@ -85,7 +85,13 @@ function useSync() {
     if (!token) return;
     const s = useStore.getState();
     s.refresh();
-    const iv = setInterval(() => !document.hidden && useStore.getState().refresh(), 30_000);
+    // Every 30 s on screen; every 5 min while hidden (e.g. in the tray), so reminders
+    // added on another device still reach this one.
+    let tick = 0;
+    const iv = setInterval(() => {
+      tick++;
+      if (!document.hidden || tick % 10 === 0) useStore.getState().refresh();
+    }, 30_000);
     const vis = () => !document.hidden && useStore.getState().refresh();
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('online', vis);

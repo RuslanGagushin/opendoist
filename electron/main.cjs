@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('node:path');
 
 function createWindow() {
@@ -26,8 +26,11 @@ function createWindow() {
 
 // HTTP from the main process: no CORS, no Origin header, redirects not followed
 // (so the bearer token never travels to another host).
+// Node's fetch, not Electron's net.fetch: net.fetch goes through Chromium, which adds
+// Sec-Fetch-Site, and the server then refuses the session-cookie write that mints the
+// API token at sign-in (403 bad_origin).
 ipcMain.handle('ot:request', async (_e, env) => {
-  const r = await net.fetch(env.url, {
+  const r = await fetch(env.url, {
     method: env.method,
     headers: env.headers,
     body: env.body ?? undefined,

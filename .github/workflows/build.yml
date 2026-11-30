@@ -1,0 +1,97 @@
+# Builds the desktop and Android apps on every push to main.
+# The installers and the APK are attached to the run as artifacts
+# (Actions → the run → Artifacts), kept for 30 days.
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch: # also allow a manual run from the Actions tab
+
+# A newer push to main cancels the build still running for an older one.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build installer
+        run: npm run build && npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenTodo-windows-${{ github.sha }}
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    name: macOS disk images
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build dmg (Apple silicon and Intel)
+        # No Apple Developer certificate: the app is ad-hoc signed and not notarized.
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build && npx electron-builder --mac dmg --arm64 --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenTodo-macos-${{ github.sha }}
+          path: release/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: npm ci
+      - name: Build web app and copy it into the Android project
+        run: npm run build && npx cap sync android
+      - name: Build APK
+        # A debug-signed APK: installs on any phone with "Install unknown apps" allowed.
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "OpenTodo-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenTodo-android-${{ github.sha }}
+          path: OpenTodo-*.apk
+          if-no-files-found: error
+          retention-days: 30

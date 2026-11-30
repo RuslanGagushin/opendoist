@@ -74,6 +74,22 @@ npm run android:open   # открыть в Android Studio, оттуда Run / Bu
 
 Для Android нужны Android Studio и JDK 17. В манифесте разрешён `http` (`usesCleartextTraffic`) для серверов в домашней сети.
 
+## Сборка в GitHub Actions
+
+Каждый push в `main` запускает [.github/workflows/build.yml](.github/workflows/build.yml) — три параллельные сборки:
+
+| Задача | Раннер | Результат |
+| --- | --- | --- |
+| Windows installer | `windows-latest` | `OpenTodo-Setup-<версия>.exe` (x64) |
+| macOS disk images | `macos-latest` | `OpenTodo-<версия>-arm64.dmg` и `-x64.dmg` |
+| Android APK | `ubuntu-latest` | `OpenTodo-<коммит>.apk` (debug-подпись) |
+
+Файлы лежат в запуске: Actions → запуск → Artifacts, хранятся 30 дней. Можно запустить и вручную (Run workflow). Новый push в `main` отменяет ещё идущую сборку предыдущего; изменения только в `.md` сборку не запускают.
+
+- macOS: без сертификата Apple сборка подписана ad-hoc и не нотаризована. После скачивания macOS скажет, что приложение «повреждено» или от неизвестного разработчика — снимите карантин: `xattr -cr /Applications/OpenTodo.app`.
+- Android: APK подписан отладочным ключом — ставится на телефон с разрешением «Установка неизвестных приложений», но не для Google Play.
+- Windows: установщик не подписан, SmartScreen покажет предупреждение.
+
 ## Известные ограничения
 
 - Разбор естественного языка делает сервер; его словари — en, de, es, fr, it, nl, pl, pt, tr. Русские слова («завтра») пока не распознаются, английские работают.

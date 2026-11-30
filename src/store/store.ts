@@ -38,6 +38,31 @@ export interface NewTask {
   position?: number;
 }
 
+// ---- outbox ---------------------------------------------------------------
+//
+// Every change is applied to the local copy at once and saved as an op in a
+// durable outbox. The outbox is sent in order whenever the server can be
+// reached. A create keeps its Idempotency-Key, so a retry after a timeout
+// never makes a second row. New items get a local "tmp:" id until the server
+// answers; the answer maps it to the real id everywhere.
+
+type Coll = 'tasks' | 'projects' | 'sections' | 'labels';
+type Item = Task | Project | Section | Label;
+
+export type Op =
+  | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
+  | { id: string; kind: 'patch'; coll: Coll; target: string; body: Record<string, unknown> }
+  | { id: string; kind: 'delete'; coll: Coll; target: string };
+
+interface Outbox {
+  server: string | null;
+  userId: string | null;
+  ops: Op[];
+  idMap: Record<string, string>;
+}
+
+type Lists = Pick<State, Coll>;
+
 interface State {
   server: string | null;
   token: string | null;
@@ -49,9 +74,10 @@ interface State {
   labels: Label[];
   loaded: boolean;
   offline: boolean;
+  pending: number; // ops waiting in the outbox
   view: View;
   theme: Theme;
-  sidebarOpen: boolean; // mobile drawer, or desktop expanded
+  sidebarOpen: boolean;
   quickAdd: { open: boolean; defaults?: Partial<NewTask> };
   detailTaskId: string | null;
   projectDialog: ProjectDialog;
@@ -65,6 +91,7 @@ interface State {
   signIn(server: string, token: string): Promise<void>;
   signOut(): void;
   refresh(): Promise<void>;
+  flush(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
   set(p: Partial<State>): void;
@@ -112,6 +139,8 @@ const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; la
   null,
 );
 const prefs = load<{ theme?: Theme; projectLayout?: Record<string, 'list' | 'board'> }>('ot.prefs', {});
+const outbox: Outbox = load<Outbox>('ot.outbox', { server: null, userId: null, ops: [], idMap: {} });
+const saveOutbox = () => save('ot.outbox', outbox);
 
 export function viewFromHash(): View {
   const h = location.hash.replace(/^#\/?/, '');
@@ -140,27 +169,47 @@ function hashOf(v: View): string {
   return `#/${v.kind}`;
 }
 
-// Creates still in flight: a local temp id resolves to the server id.
-const pendingIds = new Map<string, Promise<string>>();
-async function realId(id: string): Promise<string> {
-  return pendingIds.get(id) ?? id;
-}
-
 let toastSeq = 1;
 let clientCache: OpenTodoClient | null = null;
 
 const byPos = <T extends { position: number; id: string }>(a: T, b: T) =>
   a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+const isTmp = (id: unknown): id is string => typeof id === 'string' && id.startsWith('tmp:');
+
+const ID_KEYS = /^(id|target|labels|.*_id)$/;
+
+/** Replace every tmp id that has a server id, in id fields at any depth (items, op bodies, local copies). */
+function resolveIds<T>(v: T, map: Record<string, string>, idField = true): T {
+  if (typeof v === 'string') return (idField ? (map[v] ?? v) : v) as T;
+  if (Array.isArray(v)) return v.map((x) => resolveIds(x, map, idField)) as T;
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) out[k] = resolveIds(x, map, ID_KEYS.test(k));
+    return out as T;
+  }
+  return v;
+}
+
+/** Apply one op to the local lists. */
+function applyOp(l: Lists, op: Op): Lists {
+  const list = l[op.coll] as Item[];
+  let next: Item[];
+  if (op.kind === 'create') next = list.some((x) => x.id === op.local.id) ? list : [...list, op.local];
+  else if (op.kind === 'patch') next = list.map((x) => (x.id === op.target ? ({ ...x, ...op.body } as Item) : x));
+  else next = list.filter((x) => x.id !== op.target);
+  return { ...l, [op.coll]: next } as Lists;
+}
+
+function retryable(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return true;
+  return e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500;
+}
+
 export const useStore = create<State>((set, get) => {
-  const replace = <K extends 'tasks' | 'projects' | 'sections' | 'labels'>(key: K, id: string, item: State[K][number] | null) => {
-    set((s) => {
-      const list = s[key] as { id: string }[];
-      const next = item ? list.map((x) => (x.id === id ? item : x)) : list.filter((x) => x.id !== id);
-      if (item && !list.some((x) => x.id === id)) next.push(item);
-      return { [key]: next } as Partial<State>;
-    });
-    persist();
+  const lists = (): Lists => {
+    const s = get();
+    return { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels };
   };
 
   const persist = () => {
@@ -168,14 +217,72 @@ export const useStore = create<State>((set, get) => {
     save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, user: s.user });
   };
 
-  const fail = (e: unknown) => {
-    const msg = e instanceof ApiError ? e.message : String(e);
-    if (e instanceof ApiError && e.status === 401) {
-      get().signOut();
+  /** Record a change: apply it locally, keep it in the outbox, try to send it. */
+  const enqueue = (op: Op) => {
+    outbox.ops.push(op);
+    saveOutbox();
+    set({ ...applyOp(lists(), op), pending: outbox.ops.length });
+    persist();
+    void get().flush();
+  };
+
+  /** Put the server's version of an item in place, then re-apply ops still waiting for it. */
+  const reconcile = (coll: Coll, item: Item) => {
+    let l = lists();
+    const list = l[coll] as Item[];
+    l = { ...l, [coll]: list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item] } as Lists;
+    for (const op of outbox.ops) if (op.coll === coll && op.kind !== 'create' && op.target === item.id) l = applyOp(l, op);
+    set(l);
+  };
+
+  /** A create came back: swap its tmp id for the server id in state, in waiting ops and in the UI. */
+  const mapId = (tmpId: string, realId: string) => {
+    outbox.idMap[tmpId] = realId;
+    const m = { [tmpId]: realId };
+    outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
+    saveOutbox();
+    const s = get();
+    const fix = <T,>(xs: T[]) => xs.map((x) => resolveIds(x, m));
+    const view = s.view.kind === 'project' || s.view.kind === 'label' ? { ...s.view, id: m[s.view.id] ?? s.view.id } : s.view;
+    if (view !== s.view) history.replaceState(null, '', hashOf(view));
+    set({
+      tasks: fix(s.tasks),
+      projects: fix(s.projects),
+      sections: fix(s.sections),
+      labels: fix(s.labels),
+      view,
+      detailTaskId: s.detailTaskId ? (m[s.detailTaskId] ?? s.detailTaskId) : null,
+    });
+  };
+
+  let flushing = false;
+  let backoff = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const send = async (op: Op) => {
+    const c = get().client();
+    if (op.kind === 'create') {
+      const body = resolveIds(op.body, outbox.idMap);
+      const item = await c.create<Item>(op.coll, body, op.key);
+      mapId(op.tmpId, item.id);
+      reconcile(op.coll, item);
       return;
     }
+    const target = outbox.idMap[op.target] ?? op.target;
+    if (isTmp(target)) return; // its create was refused, nothing to change
+    if (op.kind === 'patch') {
+      try {
+        reconcile(op.coll, await c.patch<Item>(op.coll, target, resolveIds(op.body, outbox.idMap)));
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return; // deleted elsewhere
+        throw e;
+      }
+    } else await c.remove(op.coll, target);
+  };
+
+  const fail = (e: unknown) => {
+    const msg = e instanceof ApiError ? e.message : String(e);
     get().toast(t('syncError', { msg }));
-    get().refresh();
   };
 
   return {
@@ -189,6 +296,7 @@ export const useStore = create<State>((set, get) => {
     labels: cache?.labels ?? [],
     loaded: !!cache,
     offline: false,
+    pending: outbox.ops.length,
     view: viewFromHash(),
     theme: prefs.theme ?? 'system',
     sidebarOpen: window.innerWidth >= 768,
@@ -213,7 +321,15 @@ export const useStore = create<State>((set, get) => {
       const c = new OpenTodoClient(server, token);
       const me = await c.me();
       save('ot.session', { server, token });
-      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [] });
+      // Changes made before a sign-out are kept only for the same account on the same server.
+      if (outbox.server !== server || outbox.userId !== me.user.id) {
+        outbox.server = server;
+        outbox.userId = me.user.id;
+        outbox.ops = [];
+        outbox.idMap = {};
+        saveOutbox();
+      }
+      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], pending: outbox.ops.length });
       await get().refresh();
     },
 
@@ -223,8 +339,46 @@ export const useStore = create<State>((set, get) => {
       set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], loaded: false });
     },
 
+    async flush() {
+      if (flushing || !get().token) return;
+      flushing = true;
+      if (retryTimer) clearTimeout(retryTimer), (retryTimer = null);
+      let refused = false;
+      try {
+        while (outbox.ops.length) {
+          const op = outbox.ops[0];
+          try {
+            await send(op);
+          } catch (e) {
+            if (e instanceof ApiError && e.status === 401) {
+              get().signOut();
+              return;
+            }
+            if (retryable(e)) {
+              set({ offline: !(e instanceof ApiError) || e.status === 0 });
+              backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
+              retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
+              return;
+            }
+            fail(e); // a final answer: drop the op and take the server's state
+            refused = true;
+          }
+          outbox.ops = outbox.ops.filter((x) => x.id !== op.id);
+          saveOutbox();
+          backoff = 0;
+          set({ pending: outbox.ops.length, offline: false });
+          persist();
+        }
+      } finally {
+        flushing = false;
+        set({ pending: outbox.ops.length });
+      }
+      if (refused) void get().refresh();
+    },
+
     async refresh() {
       if (!get().token) return;
+      await get().flush();
       const c = get().client();
       try {
         const [tasks, projects, sections, labels, health] = await Promise.all([
@@ -234,17 +388,15 @@ export const useStore = create<State>((set, get) => {
           c.labels(),
           c.health().catch(() => null),
         ]);
-        // Keep optimistic rows that the server has not answered yet.
-        const temps = get().tasks.filter((x) => x.id.startsWith('tmp:'));
-        set({
-          tasks: [...tasks.filter((x) => !x.deleted_at), ...temps],
+        // Server state, with the changes still waiting in the outbox laid on top.
+        let l: Lists = {
+          tasks: tasks.filter((x) => !x.deleted_at),
           projects: projects.filter((x) => !x.deleted_at),
           sections: sections.filter((x) => !x.deleted_at),
           labels: labels.filter((x) => !x.deleted_at),
-          loaded: true,
-          offline: false,
-          serverVersion: health?.version ?? null,
-        });
+        };
+        for (const op of outbox.ops) l = applyOp(l, op);
+        set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null });
         persist();
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return get().signOut();
@@ -286,7 +438,7 @@ export const useStore = create<State>((set, get) => {
       for (const k of ['description', 'project_id', 'section_id', 'parent_id', 'priority', 'due', 'deadline', 'labels', 'recurrence', 'position'] as const) {
         if (f[k] !== undefined && f[k] !== null && !(Array.isArray(f[k]) && !(f[k] as unknown[]).length)) body[k] = f[k];
       }
-      const optimistic: Task = {
+      const local: Task = {
         id: tmpId,
         title: f.title,
         description: f.description ?? '',
@@ -303,52 +455,19 @@ export const useStore = create<State>((set, get) => {
         deleted_at: null,
         created_at: now,
       };
-      set((s) => ({ tasks: [...s.tasks, optimistic] }));
-      const p = (async () => {
-        if (body.parent_id) body.parent_id = await realId(body.parent_id as string);
-        const task = await get().client().create<Task>('tasks', body, key);
-        return task;
-      })();
-      pendingIds.set(
-        tmpId,
-        p.then((x) => x.id),
-      );
-      try {
-        const task = await p;
-        set((s) => ({ tasks: s.tasks.map((x) => (x.id === tmpId ? task : x)) }));
-        persist();
-        return task;
-      } catch (e) {
-        set((s) => ({ tasks: s.tasks.filter((x) => x.id !== tmpId) }));
-        fail(e);
-        return null;
-      } finally {
-        setTimeout(() => pendingIds.delete(tmpId), 10_000);
-      }
+      enqueue({ id: newKey(), kind: 'create', coll: 'tasks', tmpId, key, body, local });
+      return local;
     },
 
     async updateTask(id, patch) {
-      const before = get().tasks.find((x) => x.id === id);
-      if (!before) return;
-      set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-      try {
-        const rid = await realId(id);
-        const task = await get().client().patch<Task>('tasks', rid, patch);
-        replace('tasks', id === rid ? id : rid, task);
-        if (id !== rid) set((s) => ({ tasks: s.tasks.filter((x) => x.id !== id) }));
-      } catch (e) {
-        replace('tasks', id, before);
-        fail(e);
-      }
+      if (!get().tasks.some((x) => x.id === id)) return;
+      enqueue({ id: newKey(), kind: 'patch', coll: 'tasks', target: id, body: patch });
     },
 
     async toggleTask(id) {
       const task = get().tasks.find((x) => x.id === id);
       if (!task) return;
-      if (task.completed_at) {
-        await get().updateTask(id, { completed_at: null });
-        return;
-      }
+      if (task.completed_at) return get().updateTask(id, { completed_at: null });
       const now = Date.now();
       const all = get().tasks;
       // Completing a parent completes its open sub-tasks too, as the app does.
@@ -359,24 +478,19 @@ export const useStore = create<State>((set, get) => {
       if (!task.recurrence) walk(id);
       const oldDue = task.due;
       await get().updateTask(id, { completed_at: now });
-      await Promise.all(descendants.map((d) => get().updateTask(d.id, { completed_at: now })));
-      if (task.recurrence) get().refresh();
+      for (const d of descendants) await get().updateTask(d.id, { completed_at: now });
       get().toast(t('taskCompleted'), {
         label: t('undo'),
         run: async () => {
+          const cur = outbox.idMap[id] ?? id;
           if (task.recurrence) {
-            await get().updateTask(id, { due: oldDue });
+            await get().updateTask(cur, { due: oldDue, completed_at: null });
             await get().refresh();
-            const rec = get().tasks.find(
-              (x) => x.series_id === id && x.occurrence_date === oldDue?.date && x.completed_at,
-            );
-            if (rec) {
-              await get().client().remove('tasks', rec.id).catch(() => {});
-              set((s) => ({ tasks: s.tasks.filter((x) => x.id !== rec.id) }));
-            }
+            const rec = get().tasks.find((x) => x.series_id === cur && x.occurrence_date === oldDue?.date && x.completed_at);
+            if (rec) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: rec.id });
           } else {
-            await get().updateTask(id, { completed_at: null });
-            await Promise.all(descendants.map((d) => get().updateTask(d.id, { completed_at: null })));
+            await get().updateTask(cur, { completed_at: null });
+            for (const d of descendants) await get().updateTask(outbox.idMap[d.id] ?? d.id, { completed_at: null });
           }
         },
       });
@@ -384,148 +498,96 @@ export const useStore = create<State>((set, get) => {
 
     async deleteTask(id) {
       const all = get().tasks;
-      const ids = new Set([id]);
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const x of all) if (x.parent_id && ids.has(x.parent_id) && !ids.has(x.id)) (ids.add(x.id), (grew = true));
-      }
-      set((s) => ({
-        tasks: s.tasks.filter((x) => !ids.has(x.id)),
-        detailTaskId: s.detailTaskId && ids.has(s.detailTaskId) ? null : s.detailTaskId,
-      }));
-      persist();
-      try {
-        for (const x of ids) await get().client().remove('tasks', await realId(x));
-      } catch (e) {
-        fail(e);
-      }
+      const ids = [id];
+      for (let i = 0; i < ids.length; i++) for (const x of all) if (x.parent_id === ids[i] && !ids.includes(x.id)) ids.push(x.id);
+      if (get().detailTaskId && ids.includes(get().detailTaskId!)) set({ detailTaskId: null });
+      for (const x of ids.reverse()) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x });
     },
 
     // ---- projects ----------------------------------------------------------
 
     async addProject(p) {
-      try {
-        const body: Record<string, unknown> = { name: p.name, color: p.color };
-        if (p.parent_id) body.parent_id = p.parent_id;
-        const proj = await get().client().create<Project>('projects', body, newKey());
-        replace('projects', proj.id, proj);
-        return proj;
-      } catch (e) {
-        fail(e);
-        return null;
-      }
+      const key = newKey();
+      const tmpId = 'tmp:' + key;
+      const body: Record<string, unknown> = { name: p.name, color: p.color };
+      if (p.parent_id) body.parent_id = p.parent_id;
+      const siblings = get().projects.filter((x) => (x.parent_id ?? null) === p.parent_id);
+      const local: Project = {
+        id: tmpId,
+        name: p.name,
+        color: p.color,
+        parent_id: p.parent_id,
+        archived: false,
+        position: siblings.length ? Math.max(...siblings.map((x) => x.position)) + 1 : Date.now(),
+        deleted_at: null,
+        created_at: Date.now(),
+      };
+      enqueue({ id: newKey(), kind: 'create', coll: 'projects', tmpId, key, body, local });
+      return local;
     },
 
     async updateProject(id, patch) {
-      const before = get().projects.find((x) => x.id === id);
-      if (!before) return;
-      replace('projects', id, { ...before, ...patch });
-      try {
-        const p = await get().client().patch<Project>('projects', id, patch);
-        replace('projects', id, p);
-        if ('archived' in patch) get().refresh();
-      } catch (e) {
-        replace('projects', id, before);
-        fail(e);
-      }
+      if (!get().projects.some((x) => x.id === id)) return;
+      enqueue({ id: newKey(), kind: 'patch', coll: 'projects', target: id, body: patch });
     },
 
     async deleteProject(id) {
       const s = get();
-      const ids = new Set([id]);
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const p of s.projects) if (p.parent_id && ids.has(p.parent_id) && !ids.has(p.id)) (ids.add(p.id), (grew = true));
-      }
-      const doomed = s.tasks.filter((x) => x.project_id && ids.has(x.project_id) && !x.completed_at);
-      set({
-        projects: s.projects.filter((p) => !ids.has(p.id)),
-        tasks: s.tasks.filter((x) => !(x.project_id && ids.has(x.project_id))),
-      });
-      if (s.view.kind === 'project' && ids.has(s.view.id)) get().go({ kind: 'inbox' });
+      const ids = [id];
+      for (let i = 0; i < ids.length; i++) for (const p of s.projects) if (p.parent_id === ids[i] && !ids.includes(p.id)) ids.push(p.id);
+      if (s.view.kind === 'project' && ids.includes(s.view.id)) get().go({ kind: 'inbox' });
+      for (const x of s.tasks) if (x.project_id && ids.includes(x.project_id) && !x.completed_at) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x.id });
+      for (const p of ids.reverse()) enqueue({ id: newKey(), kind: 'delete', coll: 'projects', target: p });
+      // Completed tasks of the project go with it on the server; hide them here too.
+      set((st) => ({ tasks: st.tasks.filter((x) => !(x.project_id && ids.includes(x.project_id))) }));
       persist();
-      try {
-        const c = get().client();
-        for (const x of doomed) await c.remove('tasks', x.id);
-        for (const p of [...ids].reverse()) await c.remove('projects', p);
-      } catch (e) {
-        fail(e);
-      }
     },
 
     // ---- sections ----------------------------------------------------------
 
     async addSection(projectId, name) {
-      try {
-        const sec = await get().client().create<Section>('sections', { name, project_id: projectId }, newKey());
-        replace('sections', sec.id, sec);
-      } catch (e) {
-        fail(e);
-      }
+      const key = newKey();
+      const tmpId = 'tmp:' + key;
+      const siblings = get().sections.filter((x) => x.project_id === projectId);
+      const local: Section = {
+        id: tmpId,
+        name,
+        project_id: projectId,
+        color: null,
+        position: siblings.length ? Math.max(...siblings.map((x) => x.position)) + 1 : Date.now(),
+        deleted_at: null,
+        created_at: Date.now(),
+      };
+      enqueue({ id: newKey(), kind: 'create', coll: 'sections', tmpId, key, body: { name, project_id: projectId }, local });
     },
     async updateSection(id, patch) {
-      const before = get().sections.find((x) => x.id === id);
-      if (!before) return;
-      replace('sections', id, { ...before, ...patch });
-      try {
-        replace('sections', id, await get().client().patch<Section>('sections', id, patch));
-      } catch (e) {
-        replace('sections', id, before);
-        fail(e);
-      }
+      if (!get().sections.some((x) => x.id === id)) return;
+      enqueue({ id: newKey(), kind: 'patch', coll: 'sections', target: id, body: patch });
     },
     async deleteSection(id) {
-      const doomed = get().tasks.filter((x) => x.section_id === id && !x.completed_at);
-      set((s) => ({ sections: s.sections.filter((x) => x.id !== id), tasks: s.tasks.filter((x) => x.section_id !== id) }));
-      try {
-        const c = get().client();
-        for (const x of doomed) await c.remove('tasks', x.id);
-        await c.remove('sections', id);
-      } catch (e) {
-        fail(e);
-      }
+      for (const x of get().tasks) if (x.section_id === id && !x.completed_at) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x.id });
+      enqueue({ id: newKey(), kind: 'delete', coll: 'sections', target: id });
     },
 
     // ---- labels ------------------------------------------------------------
 
     async addLabel(name, color) {
-      try {
-        const l = await get().client().create<Label>('labels', { name, color }, newKey());
-        replace('labels', l.id, l);
-        return l;
-      } catch (e) {
-        fail(e);
-        return null;
-      }
+      const key = newKey();
+      const tmpId = 'tmp:' + key;
+      const local: Label = { id: tmpId, name, color, position: Date.now(), deleted_at: null, created_at: Date.now() };
+      enqueue({ id: newKey(), kind: 'create', coll: 'labels', tmpId, key, body: { name, color }, local });
+      return local;
     },
     async updateLabel(id, patch) {
-      const before = get().labels.find((x) => x.id === id);
-      if (!before) return;
-      replace('labels', id, { ...before, ...patch });
-      try {
-        replace('labels', id, await get().client().patch<Label>('labels', id, patch));
-      } catch (e) {
-        replace('labels', id, before);
-        fail(e);
-      }
+      if (!get().labels.some((x) => x.id === id)) return;
+      enqueue({ id: newKey(), kind: 'patch', coll: 'labels', target: id, body: patch });
     },
     async deleteLabel(id) {
-      const carriers = get().tasks.filter((x) => x.labels?.includes(id));
-      set((s) => ({
-        labels: s.labels.filter((x) => x.id !== id),
-        tasks: s.tasks.map((x) => (x.labels?.includes(id) ? { ...x, labels: x.labels.filter((l) => l !== id) } : x)),
-      }));
       if (get().view.kind === 'label') get().go({ kind: 'filters' });
-      try {
-        const c = get().client();
-        await c.remove('labels', id);
-        // The app also removes the id from every task that carries it.
-        for (const x of carriers) await c.patch('tasks', x.id, { labels: x.labels.filter((l) => l !== id) });
-      } catch (e) {
-        fail(e);
-      }
+      enqueue({ id: newKey(), kind: 'delete', coll: 'labels', target: id });
+      // The app also removes the id from every task that carries it.
+      for (const x of get().tasks)
+        if (x.labels?.includes(id)) enqueue({ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: x.labels.filter((l) => l !== id) } });
     },
   };
 });

@@ -123,8 +123,14 @@ export function Sidebar() {
             <span className="n">{name}</span>
             <Icon name="chevronDown" size={14} />
           </button>
-          <button className="icon-btn" title={t('refresh')} onClick={() => store.refresh()}>
+          <button
+            className="icon-btn"
+            style={{ position: 'relative' }}
+            title={store.pending ? t('pendingSync', { n: store.pending }) : t('refresh')}
+            onClick={() => store.refresh()}
+          >
             <Icon name="refresh" size={20} />
+            {store.pending > 0 && <span className="badge">{store.pending}</span>}
           </button>
           <button className="icon-btn" title="⌘/Ctrl+B" onClick={() => store.set({ sidebarOpen: false })}>
             <Icon name="sidebar" size={20} />

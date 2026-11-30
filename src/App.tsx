@@ -129,6 +129,7 @@ export function App() {
   useResponsiveSidebar();
   const token = useStore((s) => s.token);
   const offline = useStore((s) => s.offline);
+  const pending = useStore((s) => s.pending);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const set = useStore((s) => s.set);
 
@@ -144,7 +145,7 @@ export function App() {
     <div className="app">
       <Sidebar />
       <main className="main">
-        {offline && <div className="banner">{t('offline')}</div>}
+        {offline && <div className="banner">{pending ? t('offlinePending', { n: pending }) : t('offline')}</div>}
         <div className="topbar">
           {!sidebarOpen && (
             <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label="menu">

@@ -164,12 +164,10 @@ export function TaskDetail() {
               {openKids.map((k) => (
                 <TaskItem key={k.id} task={k} />
               ))}
-              {!task.id.startsWith('tmp:') && (
-                <AddTaskRow
-                  label={t('addSubtask')}
-                  defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }}
-                />
-              )}
+              <AddTaskRow
+                label={t('addSubtask')}
+                defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }}
+              />
             </div>
 
             <div className="blk">

@@ -85,6 +85,8 @@ const en = {
   errNoSession: 'The server returned no session. Use an API token.',
   errToken: 'This token does not work',
   offline: 'Can’t reach the server — showing saved data',
+  offlinePending: 'Offline — {n} change(s) saved on this device will sync when the server is back',
+  pendingSync: '{n} change(s) waiting to sync',
   syncError: 'Couldn’t save a change: {msg}',
   undo: 'Undo',
   taskCompleted: 'Task completed',

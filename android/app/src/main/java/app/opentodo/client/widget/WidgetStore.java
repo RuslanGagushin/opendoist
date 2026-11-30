@@ -1,0 +1,255 @@
+package app.opentodo.client.widget;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What the widget knows, kept in SharedPreferences: the server and token, the last
+ * copy of tasks and projects (written by the app, or fetched by the widget itself),
+ * completions made on the widget that the server has not confirmed yet, and which
+ * list each widget shows.
+ */
+public final class WidgetStore {
+    private static final String PREFS = "opentodo_widget";
+    private static final String K_SERVER = "server";
+    private static final String K_TOKEN = "token";
+    private static final String K_TASKS = "tasks";
+    private static final String K_PROJECTS = "projects";
+    private static final String K_PENDING = "pending_completions";
+    private static final String K_LIST = "list_";
+
+    public static final String LIST_TODAY = "today";
+    public static final String LIST_INBOX = "inbox";
+    public static final String LIST_UPCOMING = "upcoming";
+    public static final String LIST_PROJECT = "project:";
+
+    private WidgetStore() {}
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    // ---- account and data -------------------------------------------------
+
+    public static void setAccount(Context c, String server, String token) {
+        prefs(c).edit().putString(K_SERVER, server).putString(K_TOKEN, token).apply();
+    }
+
+    public static String server(Context c) {
+        return prefs(c).getString(K_SERVER, null);
+    }
+
+    public static String token(Context c) {
+        return prefs(c).getString(K_TOKEN, null);
+    }
+
+    public static void setData(Context c, String tasksJson, String projectsJson) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (tasksJson != null) e.putString(K_TASKS, tasksJson);
+        if (projectsJson != null) e.putString(K_PROJECTS, projectsJson);
+        e.apply();
+    }
+
+    /** Sign-out: forget the account and its data; widget settings stay. */
+    public static void clear(Context c) {
+        prefs(c).edit().remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).apply();
+    }
+
+    // ---- completions made on the widget -----------------------------------
+
+    public static synchronized Set<String> pending(Context c) {
+        return new LinkedHashSet<>(prefs(c).getStringSet(K_PENDING, Collections.<String>emptySet()));
+    }
+
+    public static synchronized void addPending(Context c, String id) {
+        Set<String> s = pending(c);
+        s.add(id);
+        prefs(c).edit().putStringSet(K_PENDING, s).apply();
+    }
+
+    public static synchronized void removePending(Context c, String id) {
+        Set<String> s = pending(c);
+        s.remove(id);
+        prefs(c).edit().putStringSet(K_PENDING, s).apply();
+    }
+
+    /** The app takes over completions the widget could not send (it queues them itself). */
+    public static synchronized Set<String> takePending(Context c) {
+        Set<String> s = pending(c);
+        prefs(c).edit().remove(K_PENDING).apply();
+        return s;
+    }
+
+    // ---- per-widget list ----------------------------------------------------
+
+    public static void setList(Context c, int widgetId, String list) {
+        prefs(c).edit().putString(K_LIST + widgetId, list).apply();
+    }
+
+    public static String list(Context c, int widgetId) {
+        return prefs(c).getString(K_LIST + widgetId, LIST_TODAY);
+    }
+
+    public static void forget(Context c, int widgetId) {
+        prefs(c).edit().remove(K_LIST + widgetId).apply();
+    }
+
+    // ---- reading ------------------------------------------------------------
+
+    public static final class Project {
+        public final String id;
+        public final String name;
+        public final String color;
+
+        Project(String id, String name, String color) {
+            this.id = id;
+            this.name = name;
+            this.color = color;
+        }
+    }
+
+    public static final class Task {
+        public String id;
+        public String title;
+        public int priority;
+        public String dueDate; // yyyy-MM-dd or null
+        public String dueTime; // HH:mm or null
+        public String projectId;
+        public boolean recurring;
+        double position;
+    }
+
+    public static List<Project> projects(Context c) {
+        List<Project> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(K_PROJECTS, "[]"));
+            List<JSONObject> items = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject p = a.getJSONObject(i);
+                if (!p.isNull("deleted_at") && p.optLong("deleted_at", 0) > 0) continue;
+                if (p.optBoolean("archived", false)) continue;
+                items.add(p);
+            }
+            Collections.sort(items, (x, y) -> Double.compare(x.optDouble("position", 0), y.optDouble("position", 0)));
+            for (JSONObject p : items) out.add(new Project(p.optString("id"), p.optString("name"), p.optString("color", "#808080")));
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    public static Project project(Context c, String id) {
+        if (id == null) return null;
+        for (Project p : projects(c)) if (p.id.equals(id)) return p;
+        return null;
+    }
+
+    public static String title(Context c, String list) {
+        if (LIST_INBOX.equals(list)) return "Inbox";
+        if (LIST_UPCOMING.equals(list)) return "Upcoming";
+        if (list != null && list.startsWith(LIST_PROJECT)) {
+            Project p = project(c, list.substring(LIST_PROJECT.length()));
+            return p != null ? p.name : "Project";
+        }
+        return "Today";
+    }
+
+    /** Open top-level tasks of a list, in the order the app shows them. */
+    public static List<Task> tasks(Context c, String list) {
+        List<Task> all = new ArrayList<>();
+        Set<String> open = new HashSet<>();
+        Map<String, String> parents = new HashMap<>();
+        Set<String> pending = pending(c);
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(K_TASKS, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (o.optLong("completed_at", 0) > 0 || o.optLong("deleted_at", 0) > 0) continue;
+                if (o.optBoolean("skipped", false)) continue;
+                String id = o.optString("id");
+                if (pending.contains(id)) continue;
+                Task t = new Task();
+                t.id = id;
+                t.title = o.optString("title");
+                t.priority = o.optInt("priority", 4);
+                JSONObject due = o.optJSONObject("due");
+                if (due != null) {
+                    t.dueDate = due.optString("date", null);
+                    t.dueTime = due.has("time") ? due.optString("time", null) : null;
+                }
+                t.projectId = o.isNull("project_id") ? null : o.optString("project_id", null);
+                Object rec = o.opt("recurrence");
+                t.recurring = rec instanceof String && !((String) rec).isEmpty() || Boolean.TRUE.equals(rec);
+                t.position = o.optDouble("position", 0);
+                open.add(id);
+                if (!o.isNull("parent_id")) parents.put(id, o.optString("parent_id"));
+                all.add(t);
+            }
+        } catch (JSONException ignored) {
+        }
+
+        String today = ymd(Calendar.getInstance());
+        List<Task> out = new ArrayList<>();
+        for (Task t : all) {
+            String parent = parents.get(t.id);
+            if (parent != null && open.contains(parent)) continue; // sub-tasks show under their parent in the app
+            boolean keep;
+            if (LIST_INBOX.equals(list)) keep = t.projectId == null;
+            else if (LIST_UPCOMING.equals(list)) keep = t.dueDate != null;
+            else if (list != null && list.startsWith(LIST_PROJECT)) keep = list.substring(LIST_PROJECT.length()).equals(t.projectId);
+            else keep = t.dueDate != null && t.dueDate.compareTo(today) <= 0;
+            if (keep) out.add(t);
+        }
+
+        if (LIST_TODAY.equals(list) || LIST_UPCOMING.equals(list) || list == null) {
+            Collections.sort(out, (x, y) -> {
+                int d = x.dueDate.compareTo(y.dueDate);
+                if (d != 0) return d;
+                String tx = x.dueTime != null ? x.dueTime : "99";
+                String ty = y.dueTime != null ? y.dueTime : "99";
+                d = tx.compareTo(ty);
+                if (d != 0) return d;
+                d = Integer.compare(x.priority, y.priority);
+                return d != 0 ? d : Double.compare(x.position, y.position);
+            });
+        } else {
+            Collections.sort(out, (x, y) -> Double.compare(x.position, y.position));
+        }
+        return out;
+    }
+
+    /** Marks a task completed in the stored copy, so the list stays right until the next refresh. */
+    public static synchronized void markCompleted(Context c, String id) {
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(K_TASKS, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (id.equals(o.optString("id"))) {
+                    o.put("completed_at", System.currentTimeMillis());
+                    break;
+                }
+            }
+            prefs(c).edit().putString(K_TASKS, a.toString()).apply();
+        } catch (JSONException ignored) {
+        }
+    }
+
+    static String ymd(Calendar cal) {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+    }
+}

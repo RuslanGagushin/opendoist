@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget colours, light theme; values-night/widget.xml holds the dark ones. -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#202020</color>
+    <color name="widget_text_2">#666666</color>
+    <color name="widget_line">#F0F0F0</color>
+    <color name="widget_accent">#2B6DE8</color>
+    <color name="widget_p1">#D1453B</color>
+    <color name="widget_p2">#EB8909</color>
+    <color name="widget_p3">#246FE0</color>
+    <color name="widget_p4">#8A8A8A</color>
+    <color name="widget_p1_fill">#1AD1453B</color>
+    <color name="widget_p2_fill">#1AEB8909</color>
+    <color name="widget_p3_fill">#1A246FE0</color>
+    <color name="widget_p4_fill">#00000000</color>
+    <color name="widget_due_overdue">#D1453B</color>
+    <color name="widget_due_today">#058527</color>
+    <color name="widget_due_tomorrow">#AD6200</color>
+    <color name="widget_due_week">#692EC2</color>
+    <color name="widget_due_later">#666666</color>
+
+    <string name="widget_name">OpenTodo tasks</string>
+    <string name="widget_description">Today, Inbox, Upcoming or a project, with checkboxes and quick add</string>
+    <string name="widget_pick_list">Show in the widget</string>
+    <string name="widget_list_today">Today</string>
+    <string name="widget_list_inbox">Inbox</string>
+    <string name="widget_list_upcoming">Upcoming</string>
+    <string name="widget_empty">Nothing here. Enjoy your day!</string>
+    <string name="widget_signed_out">Open OpenTodo and sign in to see your tasks</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_add">Add task</string>
+    <string name="widget_complete">Complete task</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Priority 2 checkbox: a ring in the priority colour over a faint fill. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/widget_p2_fill" />
+    <stroke android:width="2dp" android:color="@color/widget_p2" />
+    <size android:width="20dp" android:height="20dp" />
+</shape>

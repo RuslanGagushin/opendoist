@@ -44,9 +44,13 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
         onClick={() => store.go({ kind: 'project', id: p.id })}
       >
         <button className="nav-link" aria-current={active ? 'page' : undefined}>
-          <span className="ico" style={{ color: p.color || '#808080' }}>
-            <Icon name={p.archived ? 'archive' : 'hash'} size={18} />
-          </span>
+          {p.archived ? (
+            <span className="ico">
+              <Icon name="archive" size={18} />
+            </span>
+          ) : (
+            <span className="ico proj-dot" style={{ color: p.color || '#808080' }} />
+          )}
           <span className="lbl">{p.name}</span>
         </button>
         {kids.length > 0 && (
@@ -118,8 +122,8 @@ function ProjectsGroup() {
             <Icon name="plus" size={16} />
           </button>
         </span>
-        <button className="icon-btn sm" aria-expanded={!projCollapsed} aria-label={projCollapsed ? t('expand') : t('collapse')} onClick={toggleProj}>
-          <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={16} />
+        <button className="fold" aria-expanded={!projCollapsed} aria-label={projCollapsed ? t('expand') : t('collapse')} onClick={toggleProj}>
+          <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
         </button>
       </div>
       {!projCollapsed && tops.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
@@ -145,7 +149,7 @@ export function BrowseView() {
   const open = openTasks(store.tasks);
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const name = store.user?.name || store.user?.email || '';
-  useEffect(() => useChrome.setState({ title: t('browse'), condensed: false }), []);
+  useEffect(() => useChrome.setState({ title: t('browse'), kind: '', condensed: false }), []);
   const row = (kind: 'inbox' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
     <button className="nav-item" onClick={() => store.go({ kind })}>
       <span className="ico">
@@ -223,41 +227,26 @@ export function Sidebar() {
     <>
       <div className={'sb-scrim' + (store.sidebarOpen ? ' on' : '')} onClick={() => store.set({ sidebarOpen: false })} />
       <aside ref={asideRef} className={'sidebar' + (store.sidebarOpen ? '' : ' closed')} aria-label={t('myProjects')}>
-        <div className="sb-top">
-          <button className="sb-user" aria-label={name ? undefined : t('settings')} aria-haspopup="menu" onClick={(e) => setUserMenu(anchorOf(e))}>
-            <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-            <span className="n">{name}</span>
-            <Icon name="chevronDown" size={14} />
-          </button>
-          <button
-            className="icon-btn"
-            style={{ position: 'relative' }}
-            title={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
-            aria-label={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
-            onClick={() => store.refresh()}
-          >
-            <Icon name="refresh" size={20} />
-            {store.pending > 0 && <span className="badge">{store.pending}</span>}
-          </button>
+        <div className="sb-brand">
+          <img src="icon.svg" alt="" />
+          <span className="name">{t('appName')}</span>
           <button className="icon-btn" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
-            <Icon name="sidebar" size={20} />
+            <Icon name="sidebar" size={18} />
+          </button>
+        </div>
+        <div className="sb-tools">
+          <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
+            <Icon name="search" size={16} />
+            <span className="lbl">{t('search')}…</span>
+            <kbd>/</kbd>
+          </button>
+          <button className="sb-new" onClick={() => store.set({ quickAdd: { open: true } })}>
+            <Icon name="plus" size={16} />
+            <span className="lbl">{t('addTask')}</span>
+            <kbd>Q</kbd>
           </button>
         </div>
         <div className="sb-scroll">
-          <button className="nav-item nav-add" onClick={() => store.set({ quickAdd: { open: true } })}>
-            <span className="ico">
-              <span>
-                <Icon name="plus" size={16} />
-              </span>
-            </span>
-            <span className="lbl">{t('addTask')}</span>
-          </button>
-          <button className={'nav-item' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
-            <span className="ico">
-              <Icon name="search" size={20} />
-            </span>
-            <span className="lbl">{t('search')}</span>
-          </button>
           <Item kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
           <Item kind="today" icon={<TodayIcon size={20} />} label={t('today')} count={todayN} />
           <Item kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
@@ -266,11 +255,25 @@ export function Sidebar() {
 
           <ProjectsGroup />
         </div>
+        <div className="sb-foot">
+          <button className="sb-user" aria-haspopup="menu" onClick={(e) => setUserMenu(anchorOf(e))}>
+            <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
+            <span className="n">
+              <b>{store.user?.name || name}</b>
+              <small>
+                <span className={'sync-dot' + (store.pending || store.offline ? ' pending' : '')} />
+                {store.pending ? tn('pendingSync', store.pending) : store.offline ? t('offlineShort') : t('synced')}
+              </small>
+            </span>
+            <Icon name="chevronsUpDown" size={16} className="chev" />
+          </button>
+        </div>
       </aside>
       <Menu
         anchor={userMenu}
         onClose={() => setUserMenu(null)}
         items={[
+          { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
           { sep: true },
           { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => void askSignOut() },

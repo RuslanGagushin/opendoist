@@ -34,12 +34,12 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-function Header({ title, children, sub }: { title: React.ReactNode; children?: React.ReactNode; sub?: React.ReactNode }) {
+function Header({ title, kind = t('smartList'), children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const plain = typeof title === 'string' ? title : '';
   // When the large title scrolls away, the top bar takes it over (as on iOS and in Todoist).
   useEffect(() => {
-    useChrome.setState({ title: plain });
+    useChrome.setState({ title: plain, kind });
     const el = h1.current;
     if (!el) return;
     const root = el.closest('.content');
@@ -52,9 +52,10 @@ function Header({ title, children, sub }: { title: React.ReactNode; children?: R
       io.disconnect();
       useChrome.setState({ condensed: false });
     };
-  }, [plain]);
+  }, [plain, kind]);
   return (
     <>
+      {kind && <div className="view-kind">{kind}</div>}
       <div className="view-h">
         <h1 ref={h1}>{title}</h1>
         {children}
@@ -197,6 +198,7 @@ export function TodayView() {
     <div className="view">
       <Header
         title={t('today')}
+        kind={cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}
         sub={
           total > 0 && (
             <>
@@ -584,6 +586,7 @@ export function ProjectView({ id }: { id: string }) {
   const header = (
     <Header
       title={project.name}
+      kind={t('project')}
       sub={
         (path.length > 1 || pref.by !== 'manual') && (
           <>
@@ -727,7 +730,7 @@ export function LabelView({ id }: { id: string }) {
   );
   return (
     <div className="view">
-      <Header title={label ? label.name : t('labels')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
+      <Header title={label ? label.name : t('labels')} kind={t('label')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
         <ViewMenu sortKey={'label:' + id} />
         {label && (
           <button className="icon-btn" aria-label={t('editLabel')} onClick={() => store.set({ labelDialog: { mode: 'edit', id } })}>

@@ -149,7 +149,7 @@ export function TaskDetail() {
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={trap}
       >
-        <div className="modal-h" style={{ fontWeight: 400, fontSize: 13 }}>
+        <div className="modal-h detail-h">
           <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             <ProjectGlyph project={project} size={16} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

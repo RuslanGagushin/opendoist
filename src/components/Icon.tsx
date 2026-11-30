@@ -38,6 +38,7 @@ const P: Record<string, string> = {
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   noDate: 'M5 5l14 14M6 6h-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h14M20 16V7a1 1 0 0 0-1-1H10M4 10h2M14 10h6',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0',
+  chevronsUpDown: 'M7 15l5 5 5-5M7 9l5-5 5 5',
   deadline: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v9l5 3',
 };
 

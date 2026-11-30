@@ -18,7 +18,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      const bg = dark ? '#19191b' : '#ffffff';
+      const bg = dark ? '#15181e' : '#ffffff';
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
       setSystemBars(dark, bg);
@@ -181,7 +181,7 @@ function TopBar() {
   const set = useStore((s) => s.set);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
-  const { title, condensed } = useChrome();
+  const { title, kind, condensed } = useChrome();
   const phone = usePhone();
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
@@ -203,10 +203,27 @@ function TopBar() {
           </button>
         )
       )}
-      <span className="ttl" aria-hidden={!condensed}>
-        {title}
-      </span>
+      {phone ? (
+        <span className="ttl" aria-hidden={!condensed}>
+          {title}
+        </span>
+      ) : (
+        <span className="crumbs">
+          {kind && (
+            <>
+              <span className="k">{kind}</span>
+              <Icon name="chevronRight" size={14} />
+            </>
+          )}
+          <span className="ttl">{title}</span>
+        </span>
+      )}
       <span className="sp" />
+      {!phone && (
+        <button className="icon-btn" title={t('search') + ' (/)'} aria-label={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+          <Icon name="search" size={18} />
+        </button>
+      )}
     </div>
   );
 }

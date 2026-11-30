@@ -89,34 +89,34 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
     <div className="meta">
       {kidCount > 0 && (
         <span className="m">
-          <Icon name="sub" size={14} /> {done}/{kidCount}
+          <Icon name="sub" size={12} /> {done}/{kidCount}
         </span>
       )}
       {task.due && (
         <span className={'m tone-' + tone}>
-          <Icon name="calendar" size={14} />
+          <Icon name="calendar" size={12} />
           {dueLabel(task.due)}
-          {task.recurrence && <Icon name="repeat" size={13} />}
-          {hasReminder && <Icon name="alarm" size={13} />}
+          {task.recurrence && <Icon name="repeat" size={12} />}
+          {hasReminder && <Icon name="alarm" size={12} />}
         </span>
       )}
       {task.deadline && (
         <span className="m">
-          <Icon name="deadline" size={14} />
+          <Icon name="deadline" size={12} />
           {dueLabel({ date: task.deadline })}
         </span>
       )}
       {tl.map((l) => (
-        <span key={l.id} className="label-chip" style={{ color: l.color }}>
-          <Icon name="tag" size={13} />
-          <span style={{ color: 'var(--text-2)' }}>{l.name}</span>
+        <span key={l.id} className="label-chip">
+          <span className="dot" style={{ color: l.color }} />
+          {l.name}
         </span>
       ))}
       {showProject && (
         <span className="proj">
+          <ProjectGlyph project={project} size={14} />
           {project ? project.name : t('inbox')}
           {section ? ' / ' + section.name : ''}
-          <ProjectGlyph project={project} size={14} />
         </span>
       )}
     </div>

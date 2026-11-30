@@ -274,13 +274,15 @@ export function LabelPicker({ anchor, onClose, value, onChange }: { anchor: Anch
 export function ProjectGlyph({ project, size = 18 }: { project: Project | null | undefined; size?: number }) {
   if (!project)
     return (
-      <span style={{ color: 'var(--p3)', display: 'inline-grid' }}>
+      <span style={{ color: 'var(--text-2)', display: 'inline-grid' }}>
         <Icon name="inbox" size={size} />
       </span>
     );
+  // A project is its colour: a dot, as a tag's hue in Supstack.
+  const d = Math.max(6, Math.round(size * 0.45));
   return (
-    <span style={{ color: project.color || '#808080', display: 'inline-grid' }}>
-      <Icon name="hash" size={size} />
+    <span style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>
+      <span style={{ width: d, height: d, borderRadius: '50%', background: project.color || '#808080' }} />
     </span>
   );
 }

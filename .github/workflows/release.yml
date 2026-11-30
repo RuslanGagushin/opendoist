@@ -32,7 +32,7 @@ jobs:
       version: ${{ steps.tag.outputs.version }}
       notes: ${{ steps.tag.outputs.notes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -96,7 +96,7 @@ jobs:
       SHA: ${{ needs.resolve.outputs.sha }}
       VERSION: ${{ needs.resolve.outputs.version }}
     steps:
-      - name: Find a successful main build with all signed artifacts
+      - name: Find desktop builds and a signed APK from one successful main build
         id: build
         run: |
           set -euo pipefail
@@ -104,12 +104,24 @@ jobs:
             --json databaseId,status,conclusion)
           for run in $(jq -r '.[] | select(.conclusion == "success") | .databaseId' <<<"$runs"); do
             artifacts=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts")
-            if jq -e --arg sha "$SHA" '
+            if names=$(jq -er --arg sha "$SHA" '
               [.artifacts[] | select(.expired == false) | .name] as $names
-              | ["windows", "macos", "android"] | all(. as $platform |
-                  $names | index("OpenDoist-\($platform)-signed-\($sha)") != null)
-            ' <<<"$artifacts" > /dev/null; then
-              echo "run=$run" >> "$GITHUB_OUTPUT"
+              | def desktop($platform):
+                  ["signed", "preview"]
+                  | map("OpenDoist-\($platform)-\(.)-\($sha)")
+                  | map(select(. as $name | $names | index($name)))
+                  | first;
+                "OpenDoist-android-signed-\($sha)" as $android
+              | select($names | index($android))
+              | [desktop("windows"), desktop("macos")]
+              | select(length == 2) | @tsv
+            ' <<<"$artifacts"); then
+              IFS=$'\t' read -r windows macos <<<"$names"
+              {
+                echo "run=$run"
+                echo "windows=$windows"
+                echo "macos=$macos"
+              } >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
@@ -117,24 +129,26 @@ jobs:
             echo "::notice::Build ${SHA::7} is still running. The release will be retried when it succeeds."
             exit 0
           fi
-          echo "::error::No successful main build of ${SHA::7} with all three signed artifacts. Check signing secrets and rerun Build apps for this commit if needed."
+          echo "::error::No successful main build of ${SHA::7} with both desktop artifacts and a signed Android APK."
           exit 1
 
       - name: Download and publish verified build outputs
         if: steps.build.outputs.run != ''
         env:
           RUN: ${{ steps.build.outputs.run }}
+          WINDOWS: ${{ steps.build.outputs.windows }}
+          MACOS: ${{ steps.build.outputs.macos }}
           RELEASE_NOTES: ${{ needs.resolve.outputs.notes }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
         run: |
           set -euo pipefail
           gh run download "$RUN" --dir artifacts \
-            --name "OpenDoist-windows-signed-$SHA" \
-            --name "OpenDoist-macos-signed-$SHA" \
+            --name "$WINDOWS" \
+            --name "$MACOS" \
             --name "OpenDoist-android-signed-$SHA"
           mkdir out
-          cp "artifacts/OpenDoist-windows-signed-$SHA/OpenDoist-Setup-$VERSION.exe" out/
-          cp "artifacts/OpenDoist-macos-signed-$SHA/OpenDoist-$VERSION-arm64.dmg" out/
+          cp "artifacts/$WINDOWS/OpenDoist-Setup-$VERSION.exe" out/
+          cp "artifacts/$MACOS/OpenDoist-$VERSION-arm64.dmg" out/
           cp "artifacts/OpenDoist-android-signed-$SHA/OpenDoist-${SHA::7}.apk" "out/OpenDoist-$VERSION.apk"
 
           ref="refs/tags/$TAG"

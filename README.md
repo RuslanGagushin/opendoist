@@ -39,6 +39,8 @@
 
 ## Разработка
 
+Нужен Node.js 22.12 или новее.
+
 ```powershell
 npm install
 npm run dev            # http://localhost:5180
@@ -72,7 +74,7 @@ npm run android:sync   # собрать и скопировать в android/
 npm run android:open   # открыть в Android Studio, оттуда Run / Build APK
 ```
 
-Для Android нужны Android Studio и JDK 17. В манифесте разрешён `http` (`usesCleartextTraffic`) для серверов в домашней сети.
+Для сборки Android нужны Android Studio и JDK 21. Приложение поддерживает Android 6.0 и новее. В манифесте разрешён `http` (`usesCleartextTraffic`) для серверов в домашней сети.
 
 ## Сборка в GitHub Actions
 
@@ -105,7 +107,7 @@ npm run android:open   # открыть в Android Studio, оттуда Run / Bu
 
 Файлы сертификатов и ключей хранятся вне репозитория. Сборка проверяет Authenticode с меткой времени для Windows, подпись DMG и нотарификацию приложения для macOS, подпись APK для Android. Для обновления уже установленного Android-приложения используйте тот же постоянный ключ; храните резервную копию keystore и пароля. Для локальной release-сборки Android задайте `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD` и `ANDROID_KEY_ALIAS` и запустите `./gradlew assembleRelease` в `android/`.
 
-Пока для платформы нет ни одного секрета, её файлы помечаются `preview`: Windows без подписи, macOS без Developer ID и нотарификации, Android с отладочным ключом. Неполный комплект секретов останавливает соответствующую сборку.
+Если для платформы нет секретов, её артефакты в Actions помечаются `preview`: Windows без подписи, macOS без Developer ID и нотарификации, Android с отладочным ключом. Подпись Windows и macOS необязательна для публикации, постоянная подпись Android обязательна. Неполный комплект секретов останавливает сборку соответствующей платформы.
 
 ### Релизы
 
@@ -119,7 +121,7 @@ npm run android:open   # открыть в Android Studio, оттуда Run / Bu
    git push origin v0.3.0
    ```
 
-Workflow **Release** берёт установщик Windows, DMG для Apple silicon и APK из одного успешного запуска **Build apps** для SHA тега. Для публикации нужны все три артефакта с пометкой `signed`. Если тег отправлен во время сборки, завершение сборки запустит проверку повторно. Текст нового релиза берётся из описания тега.
+Workflow **Release** берёт установщик Windows, DMG для Apple silicon и APK из одного успешного запуска **Build apps** для SHA тега. APK должен иметь пометку `signed`; для Windows и macOS допустимы и `preview`-артефакты. Без сертификатов Windows может показать предупреждение SmartScreen, а macOS — предупреждение Gatekeeper. Если тег отправлен во время сборки, завершение сборки запустит проверку повторно. Текст нового релиза берётся из описания тега.
 
 Для существующего тега можно вручную запустить Actions → Release → Run workflow. Если подписанных артефактов нет или истекли 30 дней хранения, сначала перезапустите **Build apps** для коммита под тегом из истории Actions. Если тогда ещё не было поддержки подписи, выпустите новую версию с новым тегом.
 

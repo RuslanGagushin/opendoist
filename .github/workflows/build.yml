@@ -21,10 +21,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -45,7 +45,7 @@ jobs:
             $builderArgs += '-c.forceCodeSigning=true'
             $signing = 'signed'
           } else {
-            Write-Output '::warning::Windows signing secrets are missing; building a preview installer.'
+            Write-Output 'Building an unsigned Windows installer.'
             Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue
           }
           npx electron-builder @builderArgs
@@ -58,7 +58,7 @@ jobs:
             }
           }
           "signing=$signing" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OpenDoist-windows-${{ steps.package.outputs.signing }}-${{ github.sha }}
           path: release/*.exe
@@ -71,10 +71,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -101,20 +101,20 @@ jobs:
             args+=(-c.forceCodeSigning=true -c.dmg.sign=true)
             signing=signed
           else
-            echo "::warning::macOS signing secrets are missing; building a preview disk image."
+            echo "Building a macOS disk image without Developer ID or notarization."
             unset CSC_LINK
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            args+=(-c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false)
           fi
           npx electron-builder "${args[@]}"
           dmg=(release/OpenDoist-*-arm64.dmg)
           test -f "${dmg[0]}"
+          codesign --verify --deep --strict release/mac-arm64/OpenDoist.app
           if [[ "$signing" == signed ]]; then
             codesign --verify "${dmg[0]}"
-            codesign --verify --deep --strict release/mac-arm64/OpenDoist.app
             xcrun stapler validate release/mac-arm64/OpenDoist.app
           fi
           echo "signing=$signing" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OpenDoist-macos-${{ steps.package.outputs.signing }}-${{ github.sha }}
           path: release/OpenDoist-*-arm64.dmg
@@ -127,17 +127,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
       - run: npm ci
       - name: Build web app and copy it into the Android project
@@ -176,7 +176,7 @@ jobs:
           fi
           cp "$apk" "$GITHUB_WORKSPACE/OpenDoist-${GITHUB_SHA::7}.apk"
           echo "signing=$signing" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OpenDoist-android-${{ steps.package.outputs.signing }}-${{ github.sha }}
           path: OpenDoist-*.apk

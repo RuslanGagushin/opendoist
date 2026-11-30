@@ -5,5 +5,8 @@
   "plugins": {
     "CapacitorHttp": { "enabled": false }
   },
-  "android": { "allowMixedContent": true }
+  "android": {
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
 }

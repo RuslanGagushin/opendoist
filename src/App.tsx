@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { Icon } from './components/Icon';
-import { Sidebar } from './components/Sidebar';
+import { BrowseView, Sidebar } from './components/Sidebar';
+import { TodayIcon } from './components/Icon';
+import { todayYmd } from './lib/dates';
+import { useChrome } from './store/chrome';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { t } from './lib/i18n';
-import { useStore, viewFromHash } from './store/store';
+import { openTasks, useStore, viewFromHash, type View } from './store/store';
 import { Login } from './views/Login';
 import { CompletedView, FiltersView, InboxView, LabelView, ProjectView, SearchView, TodayView, UpcomingView } from './views/Views';
 
@@ -15,7 +18,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1e1e1e' : '#ffffff');
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#19191b' : '#ffffff');
     };
     apply();
     mq.addEventListener('change', apply);
@@ -119,6 +122,8 @@ function CurrentView() {
       return <FiltersView />;
     case 'completed':
       return <CompletedView />;
+    case 'browse':
+      return <BrowseView />;
     case 'search':
       return <SearchView q={v.q} />;
     case 'project':
@@ -126,6 +131,66 @@ function CurrentView() {
     case 'label':
       return <LabelView key={v.id} id={v.id} />;
   }
+}
+
+/** Phone navigation, as in Todoist's mobile app: the main lists one tap away, everything else under Browse. */
+function TabBar() {
+  const v = useStore((s) => s.view);
+  const go = useStore((s) => s.go);
+  const tasks = useStore((s) => s.tasks);
+  const today = todayYmd();
+  const todayCount = openTasks(tasks).filter((x) => x.due && x.due.date <= today && !x.parent_id).length;
+  const inBrowse = v.kind === 'browse' || v.kind === 'project' || v.kind === 'label' || v.kind === 'filters' || v.kind === 'completed';
+  const tab = (kind: View['kind'], icon: React.ReactNode, label: string, on: boolean, badge?: number) => (
+    <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(kind === 'search' ? { kind, q: '' } : ({ kind } as View))}>
+      {icon}
+      {label}
+      {!!badge && <span className="tb-badge">{badge > 99 ? '99+' : badge}</span>}
+    </button>
+  );
+  return (
+    <nav className="tabbar">
+      {tab('inbox', <Icon name="inbox" size={24} />, t('inbox'), v.kind === 'inbox')}
+      {tab('today', <TodayIcon size={24} />, t('today'), v.kind === 'today', todayCount)}
+      {tab('upcoming', <Icon name="upcoming" size={24} />, t('upcoming'), v.kind === 'upcoming')}
+      {tab('search', <Icon name="search" size={24} />, t('search'), v.kind === 'search')}
+      {tab('browse', <Icon name="grid" size={24} />, t('browse'), inBrowse)}
+    </nav>
+  );
+}
+
+function TopBar() {
+  const set = useStore((s) => s.set);
+  const view = useStore((s) => s.view);
+  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const { title, condensed } = useChrome();
+  // Each list opens at its top, not at the scroll position of the previous one.
+  useEffect(() => {
+    document.querySelector('.content')?.scrollTo(0, 0);
+  }, [view]);
+  const phone = window.innerWidth < 768;
+  // On a phone, a list opened from Browse gets a way back to it.
+  const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed');
+  return (
+    <div className={'topbar' + (condensed ? ' condensed' : '')}>
+      {back ? (
+        <button className="icon-btn" onClick={() => (history.length > 1 ? history.back() : useStore.getState().go({ kind: 'browse' }))} aria-label={t('browse')}>
+          <Icon name="chevronLeft" size={22} />
+        </button>
+      ) : (
+        !sidebarOpen &&
+        !phone && (
+          <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label="menu">
+            <Icon name="sidebar" size={20} />
+          </button>
+        )
+      )}
+      <span className="ttl" aria-hidden={!condensed}>
+        {title}
+      </span>
+      <span className="sp" />
+    </div>
+  );
 }
 
 export function App() {
@@ -136,7 +201,6 @@ export function App() {
   const token = useStore((s) => s.token);
   const offline = useStore((s) => s.offline);
   const pending = useStore((s) => s.pending);
-  const sidebarOpen = useStore((s) => s.sidebarOpen);
   const set = useStore((s) => s.set);
 
   if (!token)
@@ -152,18 +216,12 @@ export function App() {
       <Sidebar />
       <main className="main">
         {offline && <div className="banner">{pending ? t('offlinePending', { n: pending }) : t('offline')}</div>}
-        <div className="topbar">
-          {!sidebarOpen && (
-            <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label="menu">
-              <Icon name={window.innerWidth < 768 ? 'menu' : 'sidebar'} size={20} />
-            </button>
-          )}
-          <span className="sp" />
-        </div>
+        <TopBar />
         <div className="content">
           <CurrentView />
         </div>
       </main>
+      <TabBar />
       <button className="fab" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
         <Icon name="plus" size={28} />
       </button>

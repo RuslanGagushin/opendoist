@@ -239,6 +239,9 @@ export function TaskEditor({
         <button className="btn primary" disabled={!title.trim() || busy} onClick={submit}>
           {mode === 'new' ? t('addTask') : t('save')}
         </button>
+        <button className="send-btn" aria-label={mode === 'new' ? t('addTask') : t('save')} disabled={!title.trim() || busy} onClick={submit}>
+          <Icon name="arrowUp" size={20} />
+        </button>
       </div>
 
       {pop?.kind === 'due' && (

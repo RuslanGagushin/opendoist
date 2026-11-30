@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
 import { t } from '../lib/i18n';
 import { todayYmd } from '../lib/dates';
@@ -92,16 +93,86 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
   );
 }
 
-export function Sidebar() {
+function ProjectsGroup() {
   const store = useStore();
   const [projCollapsed, toggleProj] = useCollapsed('projects');
+  const ids = new Set(store.projects.map((p) => p.id));
+  const tops = store.projects.filter((p) => !p.archived && (!p.parent_id || !ids.has(p.parent_id))).sort(byPos);
+  return (
+    <div className="sb-group">
+      <div className="sb-group-h">
+        <span className="t">{t('myProjects')}</span>
+        <span className="acts">
+          <button className="icon-btn sm" title={t('addProject')} onClick={() => store.set({ projectDialog: { mode: 'new' } })}>
+            <Icon name="plus" size={16} />
+          </button>
+        </span>
+        <button className="icon-btn sm" onClick={toggleProj}>
+          <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={16} />
+        </button>
+      </div>
+      {!projCollapsed && tops.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
+    </div>
+  );
+}
+
+/** The phone's "Browse" tab: everything the sidebar holds that the tab bar does not. */
+export function BrowseView() {
+  const store = useStore();
+  const open = openTasks(store.tasks);
+  const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
+  const name = store.user?.name || store.user?.email || '';
+  useEffect(() => useChrome.setState({ title: t('browse'), condensed: false }), []);
+  const row = (kind: 'inbox' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
+    <button className="nav-item" onClick={() => store.go({ kind })}>
+      <span className="ico">
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="lbl">{label}</span>
+      {!!count && <span className="cnt">{count}</span>}
+      <Icon name="chevronRight" size={16} className="chev" />
+    </button>
+  );
+  return (
+    <div className="view">
+      <div className="view-h">
+        <h1>{t('browse')}</h1>
+        <button className="icon-btn" title={t('refresh')} style={{ position: 'relative' }} onClick={() => store.refresh()}>
+          <Icon name="refresh" size={20} />
+          {store.pending > 0 && <span className="badge">{store.pending}</span>}
+        </button>
+        <button className="icon-btn" title={t('settings')} onClick={() => store.set({ settingsOpen: true })}>
+          <Icon name="settings" size={20} />
+        </button>
+      </div>
+      {name && (
+        <div className="browse-user">
+          <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
+          <span className="n">
+            {store.user?.name || name}
+            {store.user?.name && store.user.email && <small>{store.user.email}</small>}
+          </span>
+        </div>
+      )}
+      <div className="browse-group">
+        {row('inbox', 'inbox', t('inbox'), inboxCount)}
+        {row('filters', 'grid', t('filtersLabels'))}
+        {row('completed', 'checkCircle', t('completed'))}
+      </div>
+      <div className="browse-group">
+        <ProjectsGroup />
+      </div>
+    </div>
+  );
+}
+
+export function Sidebar() {
+  const store = useStore();
   const [userMenu, setUserMenu] = useState<Anchor>(null);
   const open = openTasks(store.tasks);
   const today = todayYmd();
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const todayCount = open.filter((x) => x.due && x.due.date <= today).length;
-  const ids = new Set(store.projects.map((p) => p.id));
-  const tops = store.projects.filter((p) => !p.archived && (!p.parent_id || !ids.has(p.parent_id))).sort(byPos);
   const v = store.view;
   const name = store.user?.name || store.user?.email || '';
 
@@ -157,20 +228,7 @@ export function Sidebar() {
           <Item kind="filters" icon={<Icon name="grid" size={20} />} label={t('filtersLabels')} />
           <Item kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
 
-          <div className="sb-group">
-            <div className="sb-group-h">
-              <span className="t">{t('myProjects')}</span>
-              <span className="acts">
-                <button className="icon-btn sm" title={t('addProject')} onClick={() => store.set({ projectDialog: { mode: 'new' } })}>
-                  <Icon name="plus" size={16} />
-                </button>
-              </span>
-              <button className="icon-btn sm" onClick={toggleProj}>
-                <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={16} />
-              </button>
-            </div>
-            {!projCollapsed && tops.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
-          </div>
+          <ProjectsGroup />
         </div>
       </aside>
       <Menu

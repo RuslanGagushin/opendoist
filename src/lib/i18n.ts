@@ -7,6 +7,7 @@ const en = {
   tomorrow: 'Tomorrow',
   yesterday: 'Yesterday',
   upcoming: 'Upcoming',
+  browse: 'Browse',
   filtersLabels: 'Filters & Labels',
   completed: 'Completed',
   myProjects: 'My Projects',

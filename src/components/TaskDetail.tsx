@@ -367,6 +367,7 @@ export function QuickAdd() {
   return (
     <div className="scrim sheet" onMouseDown={close}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="sheet-grab" />
         <QuickAddEditor onClose={close} />
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Section, Task } from '../api/types';
 import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
@@ -8,6 +8,7 @@ import { AddTaskRow, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, type Key } from '../lib/i18n';
 import { sortTasks, type SortBy } from '../lib/sort';
+import { useChrome } from '../store/chrome';
 import { byPos, openTasks, projectPath, roots, useStore } from '../store/store';
 
 // ---------------------------------------------------------------- shared
@@ -33,10 +34,28 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
 }
 
 function Header({ title, children, sub }: { title: React.ReactNode; children?: React.ReactNode; sub?: React.ReactNode }) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const plain = typeof title === 'string' ? title : '';
+  // When the large title scrolls away, the top bar takes it over (as on iOS and in Todoist).
+  useEffect(() => {
+    useChrome.setState({ title: plain });
+    const el = h1.current;
+    if (!el) return;
+    const root = el.closest('.content');
+    const io = new IntersectionObserver(([e]) => useChrome.setState({ condensed: !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1 }), {
+      root,
+      threshold: 0,
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      useChrome.setState({ condensed: false });
+    };
+  }, [plain]);
   return (
     <>
       <div className="view-h">
-        <h1>{title}</h1>
+        <h1 ref={h1}>{title}</h1>
         {children}
       </div>
       {sub && <div className="view-sub">{sub}</div>}
@@ -771,18 +790,20 @@ export function SearchView({ q }: { q: string }) {
   const projects = needle ? store.projects.filter((p) => p.name.toLowerCase().includes(needle)) : [];
   return (
     <div className="view">
-      <div className="field" style={{ margin: '12px 0 20px' }}>
+      <Header title={t('search')} />
+      <label className="search-field">
+        <Icon name="search" size={18} />
         <input
-          autoFocus
+          autoFocus={window.innerWidth >= 768}
+          type="search"
           placeholder={t('searchPlaceholder')}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
             history.replaceState(null, '', '#/search/' + encodeURIComponent(e.target.value));
           }}
-          style={{ height: 40, fontSize: 15 }}
         />
-      </div>
+      </label>
       {projects.map((p) => (
         <div key={p.id} className="lrow" onClick={() => store.go({ kind: 'project', id: p.id })}>
           <ProjectGlyph project={p} />

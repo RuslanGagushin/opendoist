@@ -11,14 +11,25 @@ import { TaskEditor } from './TaskEditor';
 
 export function Checkbox({ task, big }: { task: Task; big?: boolean }) {
   const toggle = useStore((s) => s.toggleTask);
+  const [ticking, setTicking] = useState(false);
   const p = task.priority < 4 ? 'p' + task.priority : '';
   return (
     <button
-      className={['check', p, task.completed_at && 'on', big && 'big'].filter(Boolean).join(' ')}
+      className={['check', p, (task.completed_at || ticking) && 'on', ticking && 'pop', big && 'big'].filter(Boolean).join(' ')}
       aria-label={t('completed')}
       onClick={(e) => {
         e.stopPropagation();
-        toggle(task.id);
+        // In a list, completing shows the tick and lets the row slide away before it goes (as in Things).
+        const row = e.currentTarget.closest('.task');
+        if (task.completed_at || !row || ticking || matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle(task.id);
+        setTicking(true);
+        row.classList.add('leaving');
+        setTimeout(() => {
+          toggle(task.id);
+          // A repeating task stays in the list with its next date: bring the row back.
+          row.classList.remove('leaving');
+          setTicking(false);
+        }, 560);
       }}
     >
       <Icon name="check" />

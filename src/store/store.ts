@@ -10,6 +10,7 @@ export type View =
   | { kind: 'upcoming' }
   | { kind: 'filters' }
   | { kind: 'completed' }
+  | { kind: 'browse' }
   | { kind: 'search'; q: string }
   | { kind: 'project'; id: string }
   | { kind: 'label'; id: string };
@@ -161,6 +162,7 @@ export function viewFromHash(): View {
     case 'upcoming':
     case 'filters':
     case 'completed':
+    case 'browse':
       return { kind };
     case 'project':
     case 'label':

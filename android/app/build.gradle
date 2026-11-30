@@ -1,8 +1,13 @@
 apply plugin: 'com.android.application'
 
-// The app version lives in package.json only: 0.2.0 → versionName "0.2.0", versionCode 200.
+// The app version lives in package.json: 0.2.0 → versionName "0.2.0".
+// versionCode: CI sets OPENDOIST_BUILD_NUMBER (the build's run number), so every build of main
+// installs over the one before, even when package.json was not bumped for a release.
+// Local builds use the version itself: 0.2.0 → 200.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (vMajor, vMinor, vPatch) = appVersion.tokenize('.').collect { (it.replaceAll(/[^0-9].*/, '') ?: '0').toInteger() }
+def buildNumber = System.getenv('OPENDOIST_BUILD_NUMBER')
+def appVersionCode = buildNumber ? 10000 + buildNumber.toInteger() : vMajor * 10000 + vMinor * 100 + vPatch
 
 android {
     namespace "app.opendoist.client"
@@ -11,7 +16,7 @@ android {
         applicationId "app.opendoist.client"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionCode appVersionCode
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { locale, t } from '../lib/i18n';
@@ -13,7 +13,8 @@ import { TaskEditor } from './TaskEditor';
 function autosize(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
+  // border-box: add the border, which scrollHeight leaves out
+  el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
 }
 
 export function TaskDetail() {
@@ -25,6 +26,25 @@ export function TaskDetail() {
   const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more'; a: Anchor } | null>(null);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [draft, setDraft] = useState('');
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
+
+  // Size the title and description to their text after layout, and again whenever the width changes
+  // (on a phone the modal's width is only known once it is on screen).
+  useLayoutEffect(() => {
+    autosize(titleRef.current);
+    autosize(descRef.current);
+  });
+  useEffect(() => {
+    const el = titleRef.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      autosize(titleRef.current);
+      autosize(descRef.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [id]);
 
   useEffect(() => {
     setTitle(task?.title ?? '');
@@ -128,7 +148,7 @@ export function TaskDetail() {
                 <textarea
                   className="ttitle"
                   rows={1}
-                  ref={autosize}
+                  ref={titleRef}
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value.replace(/\n/g, ''));
@@ -140,7 +160,7 @@ export function TaskDetail() {
                 <textarea
                   className="tdesc"
                   rows={1}
-                  ref={autosize}
+                  ref={descRef}
                   placeholder={t('description')}
                   value={desc}
                   onChange={(e) => {

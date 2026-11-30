@@ -3,10 +3,11 @@ import type { Section, Task } from '../api/types';
 import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
-import { anchorOf, Menu, type Anchor } from '../components/Popover';
+import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { locale, t } from '../lib/i18n';
+import { locale, t, type Key } from '../lib/i18n';
+import { sortTasks, type SortBy } from '../lib/sort';
 import { byPos, openTasks, projectPath, roots, useStore } from '../store/store';
 
 // ---------------------------------------------------------------- shared
@@ -43,29 +44,105 @@ function Header({ title, children, sub }: { title: React.ReactNode; children?: R
   );
 }
 
-function CompletedToggle({ k }: { k: string }) {
+const SORTS: { by: SortBy; key: Key }[] = [
+  { by: 'manual', key: 'sortManual' },
+  { by: 'date', key: 'sortDate' },
+  { by: 'priority', key: 'sortPriority' },
+  { by: 'name', key: 'sortName' },
+  { by: 'added', key: 'sortAdded' },
+];
+
+/**
+ * The "View" button of a list: layout (when the view has a board), sorting, and
+ * showing completed tasks. Choices are kept per view on this device.
+ */
+function ViewMenu({
+  sortKey,
+  layoutKey,
+  completedKey,
+  manualLabel = 'sortManual',
+}: {
+  sortKey: string;
+  layoutKey?: string;
+  completedKey?: string;
+  manualLabel?: Key;
+}) {
   const store = useStore();
-  const on = !!store.showCompleted[k];
+  const [anchor, setAnchor] = useState<Anchor>(null);
+  const pref = store.sortOf(sortKey);
+  const layout = layoutKey ? (store.projectLayout[layoutKey] ?? 'list') : null;
+  const items: MenuEntry[] = [];
+  if (layoutKey) {
+    items.push(
+      { header: true, label: t('layout') },
+      { label: t('list'), icon: <Icon name="list" size={18} />, checked: layout === 'list', run: () => store.set({ projectLayout: { ...store.projectLayout, [layoutKey]: 'list' } }) },
+      { label: t('board'), icon: <Icon name="board" size={18} />, checked: layout === 'board', run: () => store.set({ projectLayout: { ...store.projectLayout, [layoutKey]: 'board' } }) },
+      { sep: true },
+    );
+  }
+  items.push({ header: true, label: t('sortBy') });
+  for (const o of SORTS)
+    items.push({
+      label: t(o.by === 'manual' ? manualLabel : o.key),
+      checked: pref.by === o.by,
+      run: () => store.setSort(sortKey, { by: o.by, dir: o.by === pref.by ? pref.dir : 'asc' }),
+    });
+  if (pref.by !== 'manual')
+    items.push(
+      { sep: true },
+      { label: t('ascending'), icon: <Icon name="chevronUp" size={18} />, checked: pref.dir === 'asc', run: () => store.setSort(sortKey, { ...pref, dir: 'asc' }) },
+      { label: t('descending'), icon: <Icon name="chevronDown" size={18} />, checked: pref.dir === 'desc', run: () => store.setSort(sortKey, { ...pref, dir: 'desc' }) },
+    );
+  if (completedKey) {
+    const on = !!store.showCompleted[completedKey];
+    items.push(
+      { sep: true },
+      { label: on ? t('hideCompleted') : t('showCompleted'), icon: <Icon name="checkCircle" size={18} />, run: () => store.set({ showCompleted: { ...store.showCompleted, [completedKey]: !on } }) },
+    );
+  }
   return (
-    <button className="btn ghost" onClick={() => store.set({ showCompleted: { ...store.showCompleted, [k]: !on } })}>
-      <Icon name="checkCircle" size={16} /> {on ? t('hideCompleted') : t('showCompleted')}
-    </button>
+    <>
+      <button className={'btn ghost' + (pref.by !== 'manual' ? ' active-sort' : '')} onClick={(e) => setAnchor(anchorOf(e))}>
+        <Icon name={layout === 'board' ? 'board' : 'filters'} size={16} /> {t('view')}
+      </button>
+      <Menu anchor={anchor} align="right" onClose={() => setAnchor(null)} items={items} />
+    </>
   );
 }
+
+/** "Sorted by Priority" under the title, with a reset, when a view is not in its default order. */
+function SortNote({ sortKey }: { sortKey: string }) {
+  const store = useStore();
+  const pref = store.sortOf(sortKey);
+  if (pref.by === 'manual') return null;
+  const name = t(SORTS.find((o) => o.by === pref.by)!.key);
+  return (
+    <span className="sort-note">
+      <Icon name={pref.dir === 'asc' ? 'chevronUp' : 'chevronDown'} size={14} />
+      {t('sortedBy', { by: name })}
+      <button className="icon-btn sm" title={t('clear')} onClick={() => store.setSort(sortKey, { by: 'manual', dir: 'asc' })}>
+        <Icon name="close" size={14} />
+      </button>
+    </span>
+  );
+}
+
+const byCompleted = (a: Task, b: Task) => (b.completed_at ?? 0) - (a.completed_at ?? 0);
 
 // ---------------------------------------------------------------- inbox
 
 export function InboxView() {
   const all = useStore((s) => s.tasks);
   const showDone = useStore((s) => !!s.showCompleted.inbox);
-  const open = roots(openTasks(all).filter((x) => !x.project_id), all);
-  const done = all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id);
+  const pref = useStore((s) => s.sortOf('inbox'));
+  const open = sortTasks(roots(openTasks(all).filter((x) => !x.project_id), all), pref);
+  const done = all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted);
   return (
     <div className="view">
-      <Header title={t('inbox')}>
-        <CompletedToggle k="inbox" />
+      <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
+        <ViewMenu sortKey="inbox" completedKey="inbox" />
       </Header>
-      <TaskList tasks={open} />
+      <TaskList tasks={open} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined} />
       <AddTaskRow defaults={{ project_id: null }} />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
       {showDone && <TaskList tasks={done} nested={false} />}
@@ -81,10 +158,16 @@ export function TodayView() {
   const [resched, setResched] = useState<Anchor>(null);
   const today = todayYmd();
   const open = openTasks(all);
-  const overdue = roots(open.filter((x) => x.due && x.due.date < today), all).sort(
+  const pref = useStore((s) => s.sortOf('today'));
+  // Default order: overdue by date, today by time; then priority, then manual order.
+  const overdue = sortTasks(
+    roots(open.filter((x) => x.due && x.due.date < today), all),
+    pref,
     (a, b) => a.due!.date.localeCompare(b.due!.date) || a.priority - b.priority || byPos(a, b),
   );
-  const todays = roots(open.filter((x) => x.due?.date === today), all).sort(
+  const todays = sortTasks(
+    roots(open.filter((x) => x.due?.date === today), all),
+    pref,
     (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority || byPos(a, b),
   );
   const total = overdue.length + todays.length;
@@ -97,10 +180,13 @@ export function TodayView() {
           total > 0 && (
             <>
               <Icon name="checkCircle" size={16} /> {t('tasksCount', { n: total })}
+              <SortNote sortKey="today" />
             </>
           )
         }
-      />
+      >
+        <ViewMenu sortKey="today" manualLabel="sortDefault" />
+      </Header>
       {overdue.length > 0 && (
         <div className="section">
           <div className="section-h">
@@ -144,11 +230,17 @@ export function TodayView() {
 
 // ---------------------------------------------------------------- upcoming
 
+const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
+
 export function UpcomingView() {
-  const all = useStore((s) => s.tasks);
+  const store = useStore();
+  const all = store.tasks;
   const today = todayYmd();
+  const layout = store.projectLayout.upcoming ?? 'list';
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState(today);
+  const [dragOver, setDragOver] = useState<string | null>(null);
+  const pref = store.sortOf('upcoming');
   const open = openTasks(all);
   const byDate = useMemo(() => {
     const m = new Map<string, Task[]>();
@@ -159,40 +251,119 @@ export function UpcomingView() {
     }
     return m;
   }, [all]);
-  const overdue = roots(open.filter((x) => x.due && x.due.date < today), all);
+  const overdue = sortTasks(
+    roots(open.filter((x) => x.due && x.due.date < today), all),
+    pref,
+    (a, b) => a.due!.date.localeCompare(b.due!.date) || byTime(a, b),
+  );
 
-  // List from the selected week's start (not before today) for five weeks.
+  // From the shown week's start (never before today): five weeks as a list, two weeks as a board.
   const from = ymd(weekStart) < today ? today : ymd(weekStart);
-  const days = Array.from({ length: 35 }, (_, i) => ymd(addDays(parseYmd(from), i)));
+  const days = Array.from({ length: layout === 'board' ? 14 : 35 }, (_, i) => ymd(addDays(parseYmd(from), i)));
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   useEffect(() => {
-    document.getElementById('day-' + selected)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [selected]);
+    if (layout === 'board') {
+      // Today starts at the left edge, so the Overdue column stays in view.
+      const el = document.getElementById('col-' + selected);
+      if (el?.parentElement)
+        el.parentElement.scrollTo({ left: selected === today ? 0 : el.offsetLeft - el.parentElement.offsetLeft - 8, behavior: 'smooth' });
+    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selected, layout]);
 
   const month = cap(weekStart.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
+
+  const nav = (
+    <div className="week-nav">
+      <span className="m">{month}</span>
+      <button className="icon-btn sm" disabled={ymd(weekStart) <= ymd(startOfWeek(new Date()))} onClick={() => setWeekStart(addDays(weekStart, -7))}>
+        <Icon name="chevronLeft" size={18} />
+      </button>
+      <button
+        className="btn ghost"
+        onClick={() => {
+          setWeekStart(startOfWeek(new Date()));
+          setSelected(today);
+        }}
+      >
+        {t('today')}
+      </button>
+      <button className="icon-btn sm" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+        <Icon name="chevronRight" size={18} />
+      </button>
+    </div>
+  );
+
+  const header = (
+    <Header title={t('upcoming')} sub={pref.by !== 'manual' && <SortNote sortKey="upcoming" />}>
+      <ViewMenu sortKey="upcoming" layoutKey="upcoming" manualLabel="sortDefault" />
+    </Header>
+  );
+  const dayList = (d: string) => sortTasks(byDate.get(d) ?? [], pref, byTime);
+
+  if (layout === 'board') {
+    const drop = (date: string) => (e: React.DragEvent) => {
+      setDragOver(null);
+      const id = e.dataTransfer.getData('text/x-task');
+      const task = all.find((x) => x.id === id);
+      if (task && task.due?.date !== date) store.updateTask(id, { due: { ...(task.due ?? {}), date } });
+    };
+    const card = (x: Task) => (
+      <div key={x.id} className="card" draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
+        <TaskItem task={x} showProject nested={false} />
+      </div>
+    );
+    return (
+      <div className="view wide">
+        {header}
+        <div className="week-strip" style={{ border: 0, marginBottom: 8 }}>
+          {nav}
+        </div>
+        <div className="board">
+          {overdue.length > 0 && from === today && (
+            <div className="column">
+              <div className="section-h">
+                <span className="title tone-overdue">
+                  {t('overdue')} <span className="cnt">{overdue.length}</span>
+                </span>
+              </div>
+              {overdue.map(card)}
+            </div>
+          )}
+          {days.map((d) => {
+            const list = dayList(d);
+            return (
+              <div
+                key={d}
+                id={'col-' + d}
+                className={'column' + (dragOver === d ? ' drop' : '')}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(d);
+                }}
+                onDragLeave={() => setDragOver((cur) => (cur === d ? null : cur))}
+                onDrop={drop(d)}
+              >
+                <div className="section-h">
+                  <span className="title">
+                    {dayHeading(d)} <span className="cnt">{list.length || ''}</span>
+                  </span>
+                </div>
+                {list.map(card)}
+                <AddTaskRow defaults={{ due: { date: d } }} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="view">
-      <Header title={t('upcoming')} />
+      {header}
       <div className="week-strip">
-        <div className="week-nav">
-          <span className="m">{month}</span>
-          <button className="icon-btn sm" disabled={ymd(weekStart) <= ymd(startOfWeek(new Date()))} onClick={() => setWeekStart(addDays(weekStart, -7))}>
-            <Icon name="chevronLeft" size={18} />
-          </button>
-          <button
-            className="btn ghost"
-            onClick={() => {
-              setWeekStart(startOfWeek(new Date()));
-              setSelected(today);
-            }}
-          >
-            {t('today')}
-          </button>
-          <button className="icon-btn sm" onClick={() => setWeekStart(addDays(weekStart, 7))}>
-            <Icon name="chevronRight" size={18} />
-          </button>
-        </div>
+        {nav}
         <div className="week-days">
           {week.map((d) => {
             const s = ymd(d);
@@ -217,7 +388,7 @@ export function UpcomingView() {
         </div>
       )}
       {days.map((d) => {
-        const list = (byDate.get(d) ?? []).sort((a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b));
+        const list = dayList(d);
         return (
           <div className="section" key={d} id={'day-' + d} style={{ scrollMarginTop: 120 }}>
             <div className="section-h">
@@ -236,7 +407,7 @@ export function UpcomingView() {
 
 // ---------------------------------------------------------------- project
 
-function SectionBlock({ section, tasks, projectId }: { section: Section | null; tasks: Task[]; projectId: string }) {
+function SectionBlock({ section, tasks, projectId, manual }: { section: Section | null; tasks: Task[]; projectId: string; manual: boolean }) {
   const store = useStore();
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState<Anchor>(null);
@@ -292,7 +463,7 @@ function SectionBlock({ section, tasks, projectId }: { section: Section | null; 
       )}
       {!collapsed && (
         <>
-          <TaskList tasks={tasks} />
+          <TaskList tasks={tasks} reorder={manual ? { project_id: projectId, section_id: section?.id ?? null } : undefined} />
           <AddTaskRow defaults={{ project_id: projectId, section_id: section?.id ?? null }} />
         </>
       )}
@@ -338,16 +509,17 @@ function SectionAdder({ projectId, board }: { projectId: string; board?: boolean
 
 export function ProjectView({ id }: { id: string }) {
   const store = useStore();
-  const [viewMenu, setViewMenu] = useState<Anchor>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const project = store.projects.find((p) => p.id === id);
+  const pref = store.sortOf('project:' + id);
   if (!project) return <div className="view"><Empty title={t('noTasks')} /></div>;
   const layout = store.projectLayout[id] ?? 'list';
   const sections = store.sections.filter((s) => s.project_id === id).sort(byPos);
   const secIds = new Set(sections.map((s) => s.id));
   const open = roots(openTasks(store.tasks).filter((x) => x.project_id === id), store.tasks);
-  const inSection = (sid: string | null) => open.filter((x) => (sid ? x.section_id === sid : !x.section_id || !secIds.has(x.section_id)));
-  const done = store.tasks.filter((x) => x.project_id === id && x.completed_at && !x.skipped && !x.parent_id);
+  const inSection = (sid: string | null) =>
+    sortTasks(open.filter((x) => (sid ? x.section_id === sid : !x.section_id || !secIds.has(x.section_id))), pref);
+  const done = store.tasks.filter((x) => x.project_id === id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted);
   const path = projectPath(store.projects, id);
   const subs = store.projects.filter((p) => p.parent_id === id && !p.archived).sort(byPos);
 
@@ -355,38 +527,22 @@ export function ProjectView({ id }: { id: string }) {
     <Header
       title={project.name}
       sub={
-        path.length > 1 && (
+        (path.length > 1 || pref.by !== 'manual') && (
           <>
             {path.slice(0, -1).map((p) => (
               <button key={p.id} onClick={() => store.go({ kind: 'project', id: p.id })}>
                 {p.name} /
               </button>
             ))}
+            <SortNote sortKey={'project:' + id} />
           </>
         )
       }
     >
-      <button className="btn ghost" onClick={(e) => setViewMenu(anchorOf(e))}>
-        <Icon name={layout === 'board' ? 'board' : 'list'} size={16} /> {t('view')}
-      </button>
+      <ViewMenu sortKey={'project:' + id} layoutKey={id} completedKey={id} />
       <button className="icon-btn" onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
         <Icon name="edit" size={18} />
       </button>
-      <Menu
-        anchor={viewMenu}
-        align="right"
-        onClose={() => setViewMenu(null)}
-        items={[
-          { label: t('list'), icon: <Icon name="list" size={18} />, checked: layout === 'list', run: () => store.set({ projectLayout: { ...store.projectLayout, [id]: 'list' } }) },
-          { label: t('board'), icon: <Icon name="board" size={18} />, checked: layout === 'board', run: () => store.set({ projectLayout: { ...store.projectLayout, [id]: 'board' } }) },
-          { sep: true },
-          {
-            label: store.showCompleted[id] ? t('hideCompleted') : t('showCompleted'),
-            icon: <Icon name="checkCircle" size={18} />,
-            run: () => store.set({ showCompleted: { ...store.showCompleted, [id]: !store.showCompleted[id] } }),
-          },
-        ]}
-      />
     </Header>
   );
 
@@ -415,7 +571,7 @@ export function ProjectView({ id }: { id: string }) {
         <div className="board">
           {cols.map((s) => {
             const key = s?.id ?? '__none';
-            const list = inSection(s?.id ?? null).sort(byPos);
+            const list = inSection(s?.id ?? null);
             if (!s && !list.length && sections.length) return null;
             return (
               <div
@@ -458,15 +614,19 @@ export function ProjectView({ id }: { id: string }) {
     <div className="view">
       {header}
       {subList}
-      <SectionBlock section={null} tasks={inSection(null)} projectId={id} />
+      <SectionBlock section={null} tasks={inSection(null)} projectId={id} manual={pref.by === 'manual'} />
       {!open.length && !sections.length && <Empty title={t('projectEmpty')} hint={t('projectEmptyHint')} />}
       <SectionAdder projectId={id} />
       {sections.map((s) => (
         <div key={s.id}>
-          <SectionBlock section={s} tasks={inSection(s.id)} projectId={id} />
+          <SectionBlock section={s} tasks={inSection(s.id)} projectId={id} manual={pref.by === 'manual'} />
           <SectionAdder projectId={id} />
         </div>
       ))}
+      {/* Touch screens have no hover, so the in-between adders are hidden there and this one is shown. */}
+      <div className="touch-only" style={{ marginBottom: 16 }}>
+        <SectionAdder projectId={id} board />
+      </div>
       {store.showCompleted[id] && done.length > 0 && (
         <div className="section">
           <div className="section-h">
@@ -484,12 +644,15 @@ export function ProjectView({ id }: { id: string }) {
 export function LabelView({ id }: { id: string }) {
   const store = useStore();
   const label = store.labels.find((l) => l.id === id);
-  const list = openTasks(store.tasks)
-    .filter((x) => x.labels?.includes(id))
-    .sort(byPos);
+  const pref = store.sortOf('label:' + id);
+  const list = sortTasks(
+    openTasks(store.tasks).filter((x) => x.labels?.includes(id)),
+    pref,
+  );
   return (
     <div className="view">
-      <Header title={label ? label.name : t('labels')}>
+      <Header title={label ? label.name : t('labels')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
+        <ViewMenu sortKey={'label:' + id} />
         {label && (
           <button className="icon-btn" onClick={() => store.set({ labelDialog: { mode: 'edit', id } })}>
             <Icon name="edit" size={18} />

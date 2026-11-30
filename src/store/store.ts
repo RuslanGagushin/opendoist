@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { ApiError, OpenTodoClient, newKey } from '../api/client';
 import type { Label, Project, Section, Task, User } from '../api/types';
 import { t } from '../lib/i18n';
+import { DEFAULT_SORT, type SortPref } from '../lib/sort';
 
 export type View =
   | { kind: 'inbox' }
@@ -86,8 +87,11 @@ interface State {
   toasts: Toast[];
   projectLayout: Record<string, 'list' | 'board'>;
   showCompleted: Record<string, boolean>;
+  sortPrefs: Record<string, SortPref>; // per view, kept on this device
 
   client(): OpenTodoClient;
+  sortOf(key: string): SortPref;
+  setSort(key: string, pref: SortPref): void;
   signIn(server: string, token: string): Promise<void>;
   signOut(): void;
   refresh(): Promise<void>;
@@ -138,7 +142,7 @@ const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; la
   'ot.cache',
   null,
 );
-const prefs = load<{ theme?: Theme; projectLayout?: Record<string, 'list' | 'board'> }>('ot.prefs', {});
+const prefs = load<{ theme?: Theme; projectLayout?: Record<string, 'list' | 'board'>; sortPrefs?: Record<string, SortPref> }>('ot.prefs', {});
 const outbox: Outbox = load<Outbox>('ot.outbox', { server: null, userId: null, ops: [], idMap: {} });
 const saveOutbox = () => save('ot.outbox', outbox);
 
@@ -308,6 +312,16 @@ export const useStore = create<State>((set, get) => {
     toasts: [],
     projectLayout: prefs.projectLayout ?? {},
     showCompleted: {},
+    sortPrefs: prefs.sortPrefs ?? {},
+
+    sortOf(key) {
+      return get().sortPrefs[key] ?? DEFAULT_SORT;
+    },
+    setSort(key, pref) {
+      const sortPrefs = { ...get().sortPrefs, [key]: pref };
+      set({ sortPrefs });
+      save('ot.prefs', { ...load('ot.prefs', {}), sortPrefs });
+    },
 
     client() {
       const { server, token } = get();

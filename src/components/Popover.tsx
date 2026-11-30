@@ -74,6 +74,7 @@ export interface MenuEntry {
   checked?: boolean;
   danger?: boolean;
   sep?: boolean;
+  header?: boolean; // a small group title, not clickable
   run?: () => void;
 }
 
@@ -83,6 +84,10 @@ export function Menu({ anchor, onClose, items, align }: { anchor: Anchor; onClos
       {items.map((it, i) =>
         it.sep ? (
           <div key={i} className="menu-sep" />
+        ) : it.header ? (
+          <div key={i} className="menu-group">
+            {it.label}
+          </div>
         ) : (
           <button
             key={i}

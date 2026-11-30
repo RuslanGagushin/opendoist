@@ -52,5 +52,5 @@ function csp(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), otProxy(), csp()],
-  server: { port: 5180 },
+  server: { port: 5180, watch: { ignored: ['**/release/**', '**/android/**', '**/dist/**'] } },
 });

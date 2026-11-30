@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Task } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { byPos, childrenOf, useStore, type NewTask } from '../store/store';
+import { childrenOf, useStore, type NewTask } from '../store/store';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityFlag, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -286,12 +286,89 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
   );
 }
 
-export function TaskList({ tasks, showProject = false, nested = true }: { tasks: Task[]; showProject?: boolean; nested?: boolean }) {
+/**
+ * A list of tasks in the order given. With `reorder`, rows can be dragged to a
+ * new place (manual order): the moved task gets a position between its new
+ * neighbours and the list's project and section.
+ */
+export function TaskList({
+  tasks,
+  showProject = false,
+  nested = true,
+  reorder,
+}: {
+  tasks: Task[];
+  showProject?: boolean;
+  nested?: boolean;
+  reorder?: { project_id: string | null; section_id: string | null };
+}) {
+  const store = useStore();
+  const [over, setOver] = useState<string | null>(null); // a task id, or '__end'
+  const [dragging, setDragging] = useState<string | null>(null);
+
+  const moveTo = (id: string, before: string | null) => {
+    setOver(null);
+    setDragging(null);
+    const task = store.tasks.find((x) => x.id === id);
+    if (!task || !reorder || id === before) return;
+    const rest = tasks.filter((x) => x.id !== id);
+    const i = before ? rest.findIndex((x) => x.id === before) : rest.length;
+    const prev = rest[i - 1];
+    const next = rest[i];
+    // Midpoint between the new neighbours, as the server's manual-order contract asks.
+    const position = prev && next ? (prev.position + next.position) / 2 : next ? next.position - 1000 : prev ? prev.position + 1000 : Date.now();
+    const patch: Partial<Task> = { position };
+    if (task.project_id !== reorder.project_id) Object.assign(patch, { project_id: reorder.project_id, parent_id: null });
+    if ((task.section_id ?? null) !== reorder.section_id) patch.section_id = reorder.section_id;
+    store.updateTask(id, patch);
+  };
+
+  const dropProps = (target: string | null) =>
+    reorder
+      ? {
+          onDragOver: (e: React.DragEvent) => {
+            if (!e.dataTransfer.types.includes('text/x-task')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setOver(target ?? '__end');
+          },
+          onDragLeave: () => setOver((cur) => (cur === (target ?? '__end') ? null : cur)),
+          onDrop: (e: React.DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = e.dataTransfer.getData('text/x-task');
+            if (id) moveTo(id, target);
+          },
+        }
+      : {};
+
   return (
     <>
-      {[...tasks].sort(byPos).map((x) => (
-        <TaskItem key={x.id} task={x} showProject={showProject} nested={nested} />
+      {tasks.map((x) => (
+        <div
+          key={x.id}
+          className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
+          draggable={!!reorder}
+          onDragStart={
+            reorder
+              ? (e) => {
+                  e.stopPropagation();
+                  e.dataTransfer.setData('text/x-task', x.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  setDragging(x.id);
+                }
+              : undefined
+          }
+          onDragEnd={() => {
+            setDragging(null);
+            setOver(null);
+          }}
+          {...dropProps(x.id)}
+        >
+          <TaskItem task={x} showProject={showProject} nested={nested} />
+        </div>
       ))}
+      {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(null)} />}
     </>
   );
 }

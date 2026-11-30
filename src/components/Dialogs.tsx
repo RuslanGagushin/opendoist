@@ -1,0 +1,285 @@
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
+import { t } from '../lib/i18n';
+import { useStore } from '../store/store';
+import { Icon } from './Icon';
+import { projectTree } from './Pickers';
+
+// ---------------------------------------------------------------- confirm
+
+const useConfirm = create<{ q: { text: string; ok: string; resolve: (v: boolean) => void } | null }>(() => ({ q: null }));
+
+export function confirmAsk(text: string, ok: string): Promise<boolean> {
+  return new Promise((resolve) => useConfirm.setState({ q: { text, ok, resolve } }));
+}
+
+export function ConfirmHost() {
+  const q = useConfirm((s) => s.q);
+  if (!q) return null;
+  const done = (v: boolean) => {
+    useConfirm.setState({ q: null });
+    q.resolve(v);
+  };
+  return (
+    <div className="scrim center" onMouseDown={() => done(false)}>
+      <div className="modal" style={{ maxWidth: 420 }} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-b" style={{ fontSize: 15 }}>
+          {q.text}
+        </div>
+        <div className="modal-f">
+          <button className="btn secondary" onClick={() => done(false)}>
+            {t('cancel')}
+          </button>
+          <button className="btn primary" autoFocus onClick={() => done(true)}>
+            {q.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- shared
+
+function ColorField({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  return (
+    <div className="field">
+      <span>{t('color')}</span>
+      <div className="swatches">
+        {PALETTE.map((c) => (
+          <button
+            key={c.hex}
+            title={c.name}
+            className={value.toLowerCase() === c.hex ? 'sel' : ''}
+            style={{ background: c.hex }}
+            onClick={() => onChange(c.hex)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose]);
+  return (
+    <div className="scrim center" onMouseDown={onClose}>
+      <div className="modal" style={{ maxWidth: 460 }} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-h">
+          <span className="t">{title}</span>
+          <button className="icon-btn sm" onClick={onClose}>
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <div className="modal-b">{children}</div>
+        <div className="modal-f">{footer}</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- project
+
+export function ProjectDialogHost() {
+  const dlg = useStore((s) => s.projectDialog);
+  const store = useStore();
+  const editing = dlg?.mode === 'edit' ? store.projects.find((p) => p.id === dlg.id) : undefined;
+  const [name, setName] = useState('');
+  const [color, setColor] = useState(DEFAULT_COLOR);
+  const [parent, setParent] = useState<string>('');
+
+  useEffect(() => {
+    if (!dlg) return;
+    setName(editing?.name ?? '');
+    setColor(editing?.color ?? DEFAULT_COLOR);
+    setParent((dlg.mode === 'edit' ? editing?.parent_id : dlg.parentId) ?? '');
+  }, [dlg]);
+
+  if (!dlg) return null;
+  const close = () => store.set({ projectDialog: null });
+  const submit = async () => {
+    if (!name.trim()) return;
+    close();
+    if (editing) {
+      await store.updateProject(editing.id, { name: name.trim(), color, parent_id: parent || null });
+    } else {
+      const p = await store.addProject({ name: name.trim(), color, parent_id: parent || null });
+      if (p) store.go({ kind: 'project', id: p.id });
+    }
+  };
+  const options = projectTree(store.projects).filter(({ p }) => {
+    if (!editing) return true;
+    // a project cannot move under itself or its descendants
+    let cur: typeof p | undefined = p;
+    while (cur) {
+      if (cur.id === editing.id) return false;
+      cur = store.projects.find((x) => x.id === cur!.parent_id);
+    }
+    return true;
+  });
+
+  return (
+    <Modal
+      title={editing ? t('editProject') : t('addProject')}
+      onClose={close}
+      footer={
+        <>
+          <button className="btn secondary" onClick={close}>
+            {t('cancel')}
+          </button>
+          <button className="btn primary" disabled={!name.trim()} onClick={submit}>
+            {editing ? t('save') : t('add')}
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span>{t('name')}</span>
+        <input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
+      </label>
+      <ColorField value={color} onChange={setColor} />
+      <label className="field">
+        <span>{t('parentProject')}</span>
+        <select value={parent} onChange={(e) => setParent(e.target.value)}>
+          <option value="">{t('noParent')}</option>
+          {options.map(({ p, depth }) => (
+            <option key={p.id} value={p.id}>
+              {'  '.repeat(depth) + p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- label
+
+export function LabelDialogHost() {
+  const dlg = useStore((s) => s.labelDialog);
+  const store = useStore();
+  const editing = dlg?.mode === 'edit' ? store.labels.find((l) => l.id === dlg.id) : undefined;
+  const [name, setName] = useState('');
+  const [color, setColor] = useState(DEFAULT_COLOR);
+  useEffect(() => {
+    if (!dlg) return;
+    setName(editing?.name ?? '');
+    setColor(editing?.color ?? DEFAULT_COLOR);
+  }, [dlg]);
+  if (!dlg) return null;
+  const close = () => store.set({ labelDialog: null });
+  const submit = async () => {
+    if (!name.trim()) return;
+    close();
+    if (editing) await store.updateLabel(editing.id, { name: name.trim(), color });
+    else await store.addLabel(name.trim(), color);
+  };
+  return (
+    <Modal
+      title={editing ? t('editLabel') : t('addLabel')}
+      onClose={close}
+      footer={
+        <>
+          <button className="btn secondary" onClick={close}>
+            {t('cancel')}
+          </button>
+          <button className="btn primary" disabled={!name.trim()} onClick={submit}>
+            {editing ? t('save') : t('add')}
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span>{t('labelName')}</span>
+        <input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
+      </label>
+      <ColorField value={color} onChange={setColor} />
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- settings
+
+export function SettingsHost() {
+  const store = useStore();
+  if (!store.settingsOpen) return null;
+  const close = () => store.set({ settingsOpen: false });
+  return (
+    <Modal
+      title={t('settings')}
+      onClose={close}
+      footer={
+        <button className="btn primary" onClick={close}>
+          OK
+        </button>
+      }
+    >
+      <div className="field">
+        <span>{t('account')}</span>
+        <div>{store.user?.name || store.user?.email}</div>
+        <div className="hint">{store.user?.email}</div>
+      </div>
+      <div className="field">
+        <span>{t('server')}</span>
+        <div style={{ overflowWrap: 'anywhere' }}>{store.server}</div>
+        {store.serverVersion && (
+          <div className="hint">
+            {t('version')}: {store.serverVersion}
+          </div>
+        )}
+      </div>
+      <label className="field">
+        <span>{t('theme')}</span>
+        <select value={store.theme} onChange={(e) => store.setTheme(e.target.value as 'system')}>
+          <option value="system">{t('themeSystem')}</option>
+          <option value="light">{t('themeLight')}</option>
+          <option value="dark">{t('themeDark')}</option>
+        </select>
+      </label>
+      <button
+        className="btn secondary"
+        onClick={() => {
+          close();
+          store.signOut();
+        }}
+      >
+        <Icon name="logout" size={16} /> {t('signOut')}
+      </button>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- toasts
+
+export function Toasts() {
+  const toasts = useStore((s) => s.toasts);
+  const dismiss = useStore((s) => s.dismissToast);
+  return (
+    <div className="toasts">
+      {toasts.map((x) => (
+        <div className="toast" key={x.id}>
+          <span>{x.text}</span>
+          {x.action && (
+            <button
+              className="a"
+              onClick={() => {
+                dismiss(x.id);
+                x.action!.run();
+              }}
+            >
+              {x.action.label}
+            </button>
+          )}
+          <button className="icon-btn" onClick={() => dismiss(x.id)}>
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}

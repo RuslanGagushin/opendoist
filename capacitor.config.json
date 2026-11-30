@@ -1,0 +1,9 @@
+{
+  "appId": "app.opentodo.client",
+  "appName": "OpenTodo",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  },
+  "android": { "allowMixedContent": true }
+}

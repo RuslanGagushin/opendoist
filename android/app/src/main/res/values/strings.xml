@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OpenTodo</string>
+    <string name="title_activity_main">OpenTodo</string>
+    <string name="package_name">app.opentodo.client</string>
+    <string name="custom_url_scheme">app.opentodo.client</string>
+</resources>

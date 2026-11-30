@@ -1,0 +1,108 @@
+// Shapes of the OpenTodo /api/v1 resources this client uses.
+// The server only adds fields within 1.x, so every type keeps an index signature
+// and unknown fields are carried through untouched.
+
+export interface Due {
+  date: string; // YYYY-MM-DD
+  time?: string; // HH:MM
+  tz?: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  project_id: string | null;
+  section_id: string | null;
+  parent_id: string | null;
+  priority: 1 | 2 | 3 | 4; // 1 highest, 4 default
+  due: Due | null;
+  deadline: string | null;
+  labels: string[];
+  recurrence: string | null;
+  position: number;
+  completed_at: number | null;
+  deleted_at: number | null;
+  created_at: number;
+  assignee_id?: string | null;
+  estimate_minutes?: number | null;
+  skipped?: boolean;
+  [k: string]: unknown;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  color: string;
+  position: number;
+  archived: boolean;
+  parent_id: string | null;
+  description?: string;
+  icon?: string | null;
+  deleted_at: number | null;
+  created_at: number;
+  [k: string]: unknown;
+}
+
+export interface Section {
+  id: string;
+  name: string;
+  project_id: string;
+  position: number;
+  color: string | null;
+  deleted_at: number | null;
+  created_at: number;
+  [k: string]: unknown;
+}
+
+export interface Label {
+  id: string;
+  name: string;
+  color: string;
+  position: number;
+  deleted_at: number | null;
+  created_at: number;
+  [k: string]: unknown;
+}
+
+export interface Comment {
+  id: string;
+  task_id: string;
+  author_id: string;
+  body: string;
+  parent_id: string | null;
+  created_at: number;
+  edited_at: number | null;
+  deleted_at: number | null;
+  [k: string]: unknown;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name?: string;
+  [k: string]: unknown;
+}
+
+export interface QuickAddChip {
+  kind: string;
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface QuickAddResult {
+  title: string;
+  fields: {
+    due?: Due;
+    deadline?: string;
+    project_id?: string;
+    priority?: 1 | 2 | 3 | 4;
+    recurrence?: string;
+    estimate_minutes?: number;
+    labels?: { id?: string; name: string }[];
+    [k: string]: unknown;
+  };
+  chips: QuickAddChip[];
+  unmatched: string[];
+}

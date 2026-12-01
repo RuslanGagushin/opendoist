@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
@@ -169,11 +169,13 @@ export const TaskItem = memo(function TaskItem({
   showProject = false,
   depth = 0,
   nested = true,
+  dragHandle = false,
 }: {
   task: Task;
   showProject?: boolean;
   depth?: number;
   nested?: boolean;
+  dragHandle?: boolean;
 }) {
   // Actions only: they never change, so reading them does not subscribe the row to the store.
   const store = useStore.getState();
@@ -299,6 +301,16 @@ export const TaskItem = memo(function TaskItem({
             <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} size={16} />
           </button>
         )}
+        {dragHandle && (
+          <button
+            className="drag-grip"
+            tabIndex={-1} // touch-only lift point; the row body stays a normal tap/scroll target
+            aria-label={t('reorderTask', { name: task.title })}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Icon name="grip" size={20} />
+          </button>
+        )}
         <Checkbox task={task} inRow />
         <div className="body">
           {/* The title is the row's keyboard handle: Enter opens the task, like a click on the row;
@@ -355,7 +367,7 @@ export const TaskItem = memo(function TaskItem({
               <Icon name="comment" size={18} />
             </button>
             <button
-              className="icon-btn sm"
+              className="icon-btn sm row-more"
               tabIndex={-1}
               title={t('more')}
               aria-label={t('more')}
@@ -398,6 +410,8 @@ export const TaskItem = memo(function TaskItem({
           items={[
             { label: t('edit'), icon: <Icon name="edit" size={18} />, run: () => setEditing(true) },
             { label: t('openTask'), icon: <Icon name="arrowRight" size={18} />, run: () => store.set({ detailTaskId: task.id }) },
+            // On touch this menu is the row's only action surface, so it must reach the date too.
+            { label: t('date'), icon: <Icon name="calendar" size={18} />, run: () => setPop({ kind: 'date', a: pop.a }) },
             { sep: true },
             ...([1, 2, 3, 4] as const).map((p) => ({
               label: t('priorityN', { n: p }),
@@ -451,6 +465,35 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
       </span>
       {label ?? t('addTask')}
     </button>
+  );
+}
+
+/** One-time, dismissible touch hint. Each surface keeps its own seen flag. */
+export function ReorderHint({ id, children }: { id: string; children: ReactNode }) {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem('ot.reorderHint.' + id) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (seen) return null;
+  return (
+    <div className="reorder-hint" role="note">
+      <Icon name="grip" size={16} />
+      <span>{children}</span>
+      <button
+        className="reorder-hint-got"
+        onClick={() => {
+          try {
+            localStorage.setItem('ot.reorderHint.' + id, '1');
+          } catch {}
+          setSeen(true);
+        }}
+      >
+        {t('gotIt')}
+      </button>
+    </div>
   );
 }
 
@@ -508,6 +551,7 @@ export function TaskList({
     let id: string | null = null;
     let row: HTMLElement | null = null;
     let active = false;
+    let moved = false;
     let target: string | null = null;
     let startX = 0;
     let startY = 0;
@@ -554,18 +598,25 @@ export function TaskList({
       id = null;
       row = null;
       active = false;
+      moved = false;
       setOver(null);
     };
 
     const start = (e: TouchEvent) => {
       if (e.touches.length !== 1) return reset();
-      const r = (e.target as Element).closest<HTMLElement>('.dnd-row');
-      if (!r || r.parentElement !== root || (e.target as Element).closest('input, textarea, .editor')) return;
+      const el = e.target as Element;
+      const r = el.closest<HTMLElement>('.dnd-row');
+      if (!r || r.parentElement !== root || el.closest('input, textarea, .editor')) return;
+      // When a layout shows a grip, the row body is a tap/scroll surface only: a finger that
+      // pauses while scrolling must never lift the row. The grip is the explicit lift point.
+      const gripped = !!r.querySelector('.drag-grip');
+      if (gripped && !el.closest('.drag-grip')) return;
       id = r.dataset.id ?? null;
       row = r;
+      moved = false;
       startX = e.touches[0].clientX;
       startY = lastY = e.touches[0].clientY;
-      timer = window.setTimeout(() => {
+      const lift = () => {
         if (!row) return;
         active = true;
         startScroll = scroller?.scrollTop ?? 0;
@@ -574,27 +625,32 @@ export function TaskList({
         navigator.vibrate?.(8);
         place();
         raf = requestAnimationFrame(tick);
-      }, 380);
+      };
+      // The grip lifts on touch straight away (no hold-to-scroll race). Layouts without a
+      // grip keep the old 380 ms hold so touch reordering still works there.
+      if (gripped) lift();
+      else timer = window.setTimeout(lift, 380);
     };
     const move = (e: TouchEvent) => {
       if (!id) return;
       const t = e.touches[0];
       if (!active) {
-        // Moving before the press completes is a scroll, not a drag.
+        // Without a grip, moving before the hold completes is a scroll, not a drag.
         if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) reset();
         return;
       }
       e.preventDefault();
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > 4) moved = true;
       lastY = t.clientY;
       place();
     };
     const end = (e: TouchEvent) => {
       if (!active) return reset();
       e.preventDefault(); // no click (which would open the task) after a drop
-      const moved = id;
+      const dragId = moved ? id : null;
       const before = target;
       reset();
-      if (moved) moveRef.current(moved, before);
+      if (dragId) moveRef.current(dragId, before);
     };
     const menu = (e: Event) => id && e.preventDefault(); // the long press must not open the WebView's context menu
 
@@ -635,33 +691,36 @@ export function TaskList({
       : {};
 
   return (
-    <div ref={listRef} className="dnd-list">
-      {tasks.map((x) => (
-        <div
-          key={x.id}
-          data-id={x.id}
-          className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
-          draggable={!!reorder}
-          onDragStart={
-            reorder
-              ? (e) => {
-                  e.stopPropagation();
-                  e.dataTransfer.setData('text/x-task', x.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                  setDragging(x.id);
-                }
-              : undefined
-          }
-          onDragEnd={() => {
-            setDragging(null);
-            setOver(null);
-          }}
-          {...dropProps(x.id)}
-        >
-          <TaskItem task={x} showProject={showProject} nested={nested} />
-        </div>
-      ))}
-      {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(null)} />}
-    </div>
+    <>
+      {reorder && <ReorderHint id="list">{t('reorderHint')}</ReorderHint>}
+      <div ref={listRef} className="dnd-list">
+        {tasks.map((x) => (
+          <div
+            key={x.id}
+            data-id={x.id}
+            className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
+            draggable={!!reorder}
+            onDragStart={
+              reorder
+                ? (e) => {
+                    e.stopPropagation();
+                    e.dataTransfer.setData('text/x-task', x.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    setDragging(x.id);
+                  }
+                : undefined
+            }
+            onDragEnd={() => {
+              setDragging(null);
+              setOver(null);
+            }}
+            {...dropProps(x.id)}
+          >
+            <TaskItem task={x} showProject={showProject} nested={nested} dragHandle={!!reorder} />
+          </div>
+        ))}
+        {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(null)} />}
+      </div>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
-import { AddTaskRow, TaskItem, TaskList } from '../components/TaskItem';
+import { AddTaskRow, ReorderHint, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -445,6 +445,7 @@ export function UpcomingView() {
         <div className="week-strip" style={{ border: 0, marginBottom: 8 }}>
           {nav}
         </div>
+        {layout === 'board' && <ReorderHint id="board">{t('reorderBoardHint')}</ReorderHint>}
         <div className="board" ref={boardRef}>
           {overdue.length > 0 && from === today && (
             <div className="column" data-col="overdue">
@@ -739,6 +740,7 @@ export function ProjectView({ id }: { id: string }) {
         {header}
         {archivedNote}
         {subList}
+        {layoutNow === 'board' && <ReorderHint id="board">{t('reorderBoardHint')}</ReorderHint>}
         <div className="board" ref={boardRef}>
           {cols.map((s) => {
             const key = s?.id ?? '__none';

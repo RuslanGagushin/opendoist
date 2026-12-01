@@ -788,7 +788,8 @@ kbd,
   font-weight: 600;
   font-size: 0.75rem;
 }
-.section-adder:hover {
+.section-adder:hover,
+.section-adder:focus-visible {
   opacity: 1;
 }
 .section-adder::before,
@@ -2247,6 +2248,7 @@ kbd,
 }
 .login h1 {
   font-size: min(1.5rem, 36px) /* large titles grow less than body text */;
+  text-wrap: balance;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -2536,8 +2538,29 @@ kbd,
   .task .tree {
     display: none;
   }
+  /* Touch has no hover: keep one persistent, thumb-sized action instead of hiding them all. */
   .task .hover-acts {
-    display: none !important;
+    opacity: 1;
+    pointer-events: auto;
+    top: 2px;
+    right: 2px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .task .hover-acts .icon-btn:not(.row-more) {
+    display: none;
+  }
+  .task .hover-acts .row-more {
+    width: 44px;
+    height: 44px;
+  }
+  .card .task .hover-acts {
+    top: 2px;
+    right: 2px;
+  }
+  .task:not(.done) .body {
+    padding-right: 44px;
   }
   .fab {
     display: grid;
@@ -2700,6 +2723,9 @@ kbd,
     width: 44px;
     height: 44px;
   }
+  .reorder-hint-got {
+    min-height: 44px;
+  }
   /* long press lifts a row to reorder it: no text selection or callout in the way */
   .dnd-row {
     -webkit-user-select: none;
@@ -2764,6 +2790,57 @@ kbd,
 /* ---------- drag to reorder ---------- */
 .dnd-row {
   position: relative;
+}
+/* Touch-only lift point. Small on screen, 44px to the finger, and it never eats a scroll:
+   the row body stays an ordinary tap/scroll surface. */
+.task .drag-grip {
+  display: none;
+  width: 20px;
+  height: 32px;
+  margin-right: -6px;
+  flex: none;
+  place-items: center;
+  position: relative;
+  border-radius: var(--r-xs);
+  color: var(--text-2);
+  touch-action: none;
+}
+.task .drag-grip::after {
+  content: '';
+  position: absolute;
+  inset: -6px -12px;
+}
+.task .drag-grip:active {
+  color: var(--accent);
+}
+.reorder-hint {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border-radius: var(--r-s);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+}
+.reorder-hint span {
+  flex: 1;
+}
+.reorder-hint-got {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-xs);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+@media (max-width: 767px), (hover: none) {
+  .task .drag-grip {
+    display: grid;
+  }
+  .reorder-hint {
+    display: flex;
+  }
 }
 .dnd-row.dragging {
   opacity: 0.4;

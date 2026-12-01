@@ -68,7 +68,7 @@ export function Login() {
     <div className="login">
       <form className="login-card" onSubmit={submit}>
         <div className="logo">
-          <img src="./icon.svg" width={32} height={32} alt="" />
+          <img src="./icon.png" width={32} height={32} alt="" />
           {t('appName')}
         </div>
         <h2>{t('connectTitle')}</h2>

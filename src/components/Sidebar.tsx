@@ -228,7 +228,7 @@ export function Sidebar() {
       <div className={'sb-scrim' + (store.sidebarOpen ? ' on' : '')} onClick={() => store.set({ sidebarOpen: false })} />
       <aside ref={asideRef} className={'sidebar' + (store.sidebarOpen ? '' : ' closed')} aria-label={t('myProjects')}>
         <div className="sb-brand">
-          <img src="icon.svg" alt="" />
+          <img src="./icon.png" alt="" />
           <span className="name">{t('appName')}</span>
           <button className="icon-btn" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
             <Icon name="sidebar" size={18} />

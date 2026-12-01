@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
@@ -10,7 +10,7 @@ import { DatePicker, PriorityFlag, ProjectGlyph, ProjectPicker } from './Pickers
 import { anchorOf, Menu, type Anchor } from './Popover';
 import { TaskEditor } from './TaskEditor';
 
-export function Checkbox({ task, big }: { task: Task; big?: boolean }) {
+export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRow?: boolean }) {
   const toggle = useStore((s) => s.toggleTask);
   const [ticking, setTicking] = useState(false);
   const p = task.priority < 4 ? 'p' + task.priority : '';
@@ -18,6 +18,7 @@ export function Checkbox({ task, big }: { task: Task; big?: boolean }) {
     <button
       className={['check', p, (task.completed_at || ticking) && 'on', ticking && 'ticked', big && 'big'].filter(Boolean).join(' ')}
       role="checkbox"
+      tabIndex={inRow ? -1 : undefined} // in a list, Space or C on the row completes it
       aria-checked={!!(task.completed_at || ticking)}
       // Priority is otherwise shown only by the ring's colour: say it too.
       aria-label={t('completeTask', { name: task.title }) + (task.priority < 4 ? ', ' + t('priorityN', { n: task.priority }) : '')}
@@ -83,10 +84,17 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
   const section = useStore((s) => s.sections.find((x) => x.id === task.section_id));
   const tl = useStore(useShallow((s) => s.labels.filter((l) => task.labels?.includes(l.id))));
   const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === task.id && !r.deleted_at));
-  const has = kidCount || task.due || task.deadline || tl.length || showProject;
+  // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
+  const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
+  const has = unsynced || kidCount || task.due || task.deadline || tl.length || showProject;
   if (!has) return null;
   return (
     <div className="meta">
+      {unsynced && (
+        <span className="m unsynced" role="img" aria-label={t('notSynced')} title={t('notSynced')}>
+          <Icon name="cloudUp" size={14} />
+        </span>
+      )}
       {kidCount > 0 && (
         <span className="m">
           <Icon name="sub" size={12} /> {done}/{kidCount}
@@ -124,6 +132,38 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
   );
 }
 
+// ---- keyboard and selection helpers, shared by the rows and the bulk bar ----
+
+/** The task id of the row a title button belongs to. */
+const rowId = (title: Element) => (title.closest('.task') as HTMLElement | null)?.dataset.taskId ?? null;
+
+/** The next (1) or previous (-1) task title in the list on screen, in reading order. */
+export function siblingTitle(from: Element | null, dir: 1 | -1): HTMLButtonElement | null {
+  const all = [...document.querySelectorAll<HTMLButtonElement>('.content .task .title')];
+  if (!from) return dir === 1 ? (all[0] ?? null) : (all[all.length - 1] ?? null);
+  const i = all.indexOf(from as HTMLButtonElement);
+  return all[i + dir] ?? null;
+}
+
+export function toggleSelected(id: string) {
+  const s = useStore.getState();
+  const next = new Set(s.selected);
+  if (!next.delete(id)) next.add(id);
+  s.set({ selected: next });
+}
+
+/** Ask once, then delete; the keyboard moves on to the next row first. */
+export async function askDelete(ids: string[], from?: Element | null) {
+  const s = useStore.getState();
+  const one = ids.length === 1 ? s.tasks.find((x) => x.id === ids[0]) : null;
+  const q = one ? t('deleteTaskQ', { name: one.title }) : tn('deleteTasksQ', ids.length);
+  if (!(await confirmAsk(q, t('delete')))) return from && (from as HTMLElement).focus();
+  const next = from ? (siblingTitle(from, 1) ?? siblingTitle(from, -1)) : null;
+  for (const id of ids) await s.deleteTask(id);
+  s.set({ selected: new Set() });
+  next?.focus();
+}
+
 export const TaskItem = memo(function TaskItem({
   task,
   showProject = false,
@@ -141,16 +181,73 @@ export const TaskItem = memo(function TaskItem({
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
-  // With a mouse, a click opens the task a moment later so that a double click can edit it
-  // in place instead; touch and keyboard open it at once.
-  const openTimer = useRef(0);
-  useEffect(() => () => clearTimeout(openTimer.current), []);
+  const selected = useStore((s) => s.selected.has(task.id));
+  // A click opens the task at once, as in Todoist. Shift-, Ctrl- or Cmd-click picks it for a
+  // bulk action instead; with a selection under way, a plain click adds to it too.
   const open = (e: React.MouseEvent) => {
-    clearTimeout(openTimer.current);
-    if (e.detail > 1) return;
-    const mouse = e.detail === 1 && matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!mouse) return store.set({ detailTaskId: task.id });
-    openTimer.current = window.setTimeout(() => useStore.getState().set({ detailTaskId: task.id }), 250);
+    const s = useStore.getState();
+    if (e.shiftKey || e.ctrlKey || e.metaKey || s.selected.size) return toggleSelected(task.id);
+    s.set({ detailTaskId: task.id });
+  };
+
+  // The row's keys. The title button is the row's one tab stop; these act on it, or on the
+  // selection when there is one (see the shortcut sheet, "?").
+  const onKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const s = useStore.getState();
+    const many = s.selected.size > 0;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const take = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const el = e.currentTarget;
+    if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'j' || k === 'k') {
+      take();
+      const next = siblingTitle(el, k === 'ArrowDown' || k === 'j' ? 1 : -1);
+      if (e.shiftKey) {
+        const ids = new Set(s.selected).add(task.id);
+        const nid = next && rowId(next);
+        if (nid) ids.add(nid);
+        s.set({ selected: ids });
+      }
+      next?.focus();
+      next?.scrollIntoView({ block: 'nearest' });
+    } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      if (!kids.length) return;
+      take();
+      setCollapsed(k === 'ArrowLeft');
+    } else if (k === 'x') {
+      take();
+      toggleSelected(task.id);
+    } else if (k === 'Escape' && many) {
+      take();
+      s.set({ selected: new Set() });
+    } else if (k === ' ' || k === 'c') {
+      take();
+      if (many) return void s.completeTasks([...s.selected]);
+      // Focus moves on first, so the keyboard isn't left on a row that is leaving.
+      const next = siblingTitle(el, 1) ?? siblingTitle(el, -1);
+      el.closest('.task')?.querySelector<HTMLButtonElement>('.check')?.click();
+      if (!task.completed_at) next?.focus();
+    } else if (k === 'e' && !many && !task.completed_at) {
+      take();
+      setEditing(true);
+    } else if (k === 't') {
+      take();
+      if (many) s.set({ bulkPop: 'date' });
+      else setPop({ kind: 'date', a: el.getBoundingClientRect() });
+    } else if (['1', '2', '3', '4'].includes(k)) {
+      take();
+      const p = +k as 1 | 2 | 3 | 4;
+      for (const id of many ? s.selected : [task.id]) void s.updateTask(id, { priority: p });
+    } else if (k === 'Delete' || k === 'Backspace') {
+      take();
+      void askDelete(many ? [...s.selected] : [task.id], el);
+    } else if ((k === '.' || k === 'ContextMenu') && !many) {
+      take();
+      setPop({ kind: 'more', a: el.getBoundingClientRect() });
+    }
   };
 
   if (editing)
@@ -183,18 +280,15 @@ export const TaskItem = memo(function TaskItem({
   return (
     <div className="task-wrap">
       <div
-        className={'task' + (task.completed_at ? ' done' : '')}
+        className={'task' + (task.completed_at ? ' done' : '') + (selected ? ' selected' : '')}
+        data-task-id={task.id}
         style={{ marginLeft: depth * 28 }}
         onClick={open}
-        onDoubleClick={(e) => {
-          e.preventDefault();
-          clearTimeout(openTimer.current);
-          setEditing(true);
-        }}
       >
         {kids.length > 0 && (
           <button
             className="collapser tree"
+            tabIndex={-1} // ← and → on the title fold the sub-tasks
             aria-expanded={!collapsed}
             aria-label={collapsed ? t('expand') : t('collapse')}
             onClick={(e) => {
@@ -205,10 +299,18 @@ export const TaskItem = memo(function TaskItem({
             <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} size={16} />
           </button>
         )}
-        <Checkbox task={task} />
+        <Checkbox task={task} inRow />
         <div className="body">
-          {/* The title is the row's keyboard handle: Enter opens the task, like a click on the row. */}
-          <button className="title" dir="auto" aria-label={t('openTaskNamed', { name: task.title })}>
+          {/* The title is the row's keyboard handle: Enter opens the task, like a click on the row;
+              Space completes it (so its keyup must not "click" the button too). */}
+          <button
+            className="title"
+            dir="auto"
+            aria-label={t('openTaskNamed', { name: task.title }) + (selected ? ', ' + t('selectedState') : '')}
+            aria-keyshortcuts="Enter Space E T 1 2 3 4 Delete X"
+            onKeyDown={onKey}
+            onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
+          >
             {task.title}
           </button>
           {task.description && <div className="desc" dir="auto">{task.description.split('\n')[0]}</div>}
@@ -218,6 +320,7 @@ export const TaskItem = memo(function TaskItem({
           <div className="hover-acts">
             <button
               className="icon-btn sm"
+              tabIndex={-1}
               title={t('edit')}
               aria-label={t('edit')}
               onClick={(e) => {
@@ -229,6 +332,7 @@ export const TaskItem = memo(function TaskItem({
             </button>
             <button
               className="icon-btn sm"
+              tabIndex={-1}
               title={t('date')}
               aria-label={t('date')}
               onClick={(e) => {
@@ -240,6 +344,7 @@ export const TaskItem = memo(function TaskItem({
             </button>
             <button
               className="icon-btn sm"
+              tabIndex={-1}
               title={t('comment')}
               aria-label={t('comment')}
               onClick={(e) => {
@@ -251,6 +356,7 @@ export const TaskItem = memo(function TaskItem({
             </button>
             <button
               className="icon-btn sm"
+              tabIndex={-1}
               title={t('more')}
               aria-label={t('more')}
               aria-haspopup="menu"

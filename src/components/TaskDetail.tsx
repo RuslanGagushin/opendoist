@@ -354,10 +354,20 @@ export function TaskDetail() {
             <div className="prop-sep" />
             <div className="prop">
               <div className="k">{t('labels')}</div>
+              {/* Like Reminders below it: with none yet, the row says what it does. */}
               <button className="v" onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
-                <Icon name="tag" size={16} />
-                <span className="e">{tl.length ? tl.map((l) => l.name).join(', ') : '—'}</span>
-                <Icon name="plus" size={14} />
+                {tl.length ? (
+                  <>
+                    <Icon name="tag" size={16} />
+                    <span className="e">{tl.map((l) => l.name).join(', ')}</span>
+                    <Icon name="plus" size={14} />
+                  </>
+                ) : (
+                  <>
+                    <Icon name="plus" size={16} />
+                    <span className="e">{t('addLabel')}</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

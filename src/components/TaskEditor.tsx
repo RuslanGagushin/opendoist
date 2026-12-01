@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t } from '../lib/i18n';
+import { parseQuickAdd } from '../lib/quickadd';
 import { useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -25,7 +26,7 @@ export function TaskEditor({
   autoFocus?: boolean;
   keepOpen?: boolean;
 }) {
-  const store = useSlice('addLabel', 'client', 'labels', 'projects', 'sections');
+  const store = useSlice('addLabel', 'client', 'labels', 'offline', 'projects', 'sections');
   const [title, setTitle] = useState(initial.title ?? '');
   const [desc, setDesc] = useState(initial.description ?? '');
   const [due, setDue] = useState<Due | null>(initial.due ?? null);
@@ -42,9 +43,15 @@ export function TaskEditor({
   const inputRef = useRef<HTMLInputElement>(null);
   const hlRef = useRef<HTMLDivElement>(null);
 
-  // Natural-language parsing through the server, like the app's quick add.
+  // Natural-language parsing, like the app's quick add. The device parses every keystroke so the
+  // line means the same thing offline; the server's parser refines it when it can be reached.
+  const ctx = { projects: store.projects, sections: store.sections, labels: store.labels };
+  const local = useMemo(
+    () => (mode === 'new' && title.trim() ? parseQuickAdd(title, ctx) : null),
+    [title, mode, store.projects, store.sections, store.labels],
+  );
   useEffect(() => {
-    if (mode !== 'new' || !title.trim()) {
+    if (mode !== 'new' || !title.trim() || store.offline) {
       setParsed(null);
       return;
     }
@@ -53,18 +60,21 @@ export function TaskEditor({
       try {
         const r = await store.client().parse(line);
         setParsed((cur) => (inputRef.current?.value === line ? { line, r } : cur));
-      } catch {}
+      } catch {} // the local result stays in place
     }, 350);
     return () => clearTimeout(h);
-  }, [title, mode]);
+  }, [title, mode, store.offline]);
 
-  const pf = parsed?.line === title ? parsed.r.fields : {};
+  const result = (parsed?.line === title ? parsed.r : null) ?? local;
+  const pf = result?.fields ?? {};
+  const sectionFrom = (f: QuickAddResult['fields']) =>
+    touched.has('project') || !f.project_id ? sectionId : typeof f.section_id === 'string' ? f.section_id : null;
   const eff = {
     due: touched.has('due') ? due : (pf.due ?? due),
     recurrence: touched.has('due') ? recurrence : (pf.recurrence ?? recurrence),
     priority: touched.has('priority') ? priority : (pf.priority ?? priority),
     projectId: touched.has('project') ? projectId : (pf.project_id ?? projectId),
-    sectionId: touched.has('project') || !pf.project_id ? sectionId : null,
+    sectionId: sectionFrom(pf),
   };
   const touch = (f: Field) => setTouched((s) => new Set(s).add(f));
   // After a menu closes, typing and Enter go back to the task name, as in Todoist.
@@ -75,14 +85,20 @@ export function TaskEditor({
 
   const project = store.projects.find((p) => p.id === eff.projectId);
   const section = store.sections.find((s) => s.id === eff.sectionId);
-  const chips = parsed?.line === title ? parsed.r.chips.filter((c) => c.kind !== 'unmatched') : [];
+  const chips = result ? result.chips.filter((c) => c.kind !== 'unmatched') : [];
 
   const submit = async () => {
     if (!title.trim() || busy) return;
     setBusy(true);
     try {
       let r = parsed?.line === title ? parsed.r : null;
-      if (mode === 'new' && !r) r = await store.client().parse(title).catch(() => null);
+      if (mode === 'new' && !r) {
+        // Ask the server only briefly: a slow or missing connection must not hold the task back.
+        const ask = store.offline
+          ? Promise.reject()
+          : Promise.race([store.client().parse(title), new Promise<never>((_, no) => setTimeout(no, 1500))]);
+        r = await ask.catch(() => parseQuickAdd(title, ctx));
+      }
       const f = r?.fields ?? {};
       const labelIds = [...labels];
       // @labels typed in the line are added to the ones picked by hand; unknown ones are created.
@@ -99,7 +115,7 @@ export function TaskEditor({
         priority: touched.has('priority') ? priority : (f.priority ?? priority),
         labels: labelIds,
         project_id: touched.has('project') ? projectId : (f.project_id ?? projectId),
-        section_id: touched.has('project') || !f.project_id ? sectionId : null,
+        section_id: sectionFrom(f),
         parent_id: initial.parent_id ?? null,
         reminders,
       };

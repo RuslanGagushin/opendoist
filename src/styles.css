@@ -57,15 +57,18 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tabbar-h: 0px;
-  /* content colours: priorities and dates */
+  /* content colours: priorities and dates.
+     P3 is an indigo, not the accent's blue: a P3 ring must never read as focus or selection.
+     Dates: only overdue (red) and today (green) carry colour; tomorrow, this week and later
+     stay in the tag's grey so the two that need action stand out. */
   --p1: #c42f27;
   --p2: #c26a00;
-  --p3: #0061c2;
+  --p3: #4b50d2;
   --p4: #8a9099;
   --d-overdue: #c42f27;
   --d-today: #1b6a41;
-  --d-tomorrow: #94460a;
-  --d-week: #5a3db0;
+  --d-tomorrow: var(--d-later);
+  --d-week: var(--d-later);
   --d-later: #4b5563;
   --scrim: color-mix(in srgb, var(--shade) 28%, transparent);
   color-scheme: light;
@@ -102,12 +105,12 @@
   --due-fg: #ff9d94;
   --p1: #ff7c70;
   --p2: #f0b47a;
-  --p3: #4da1fe;
+  --p3: #9a9cff;
   --p4: #7d848c;
   --d-overdue: #ff9d94;
   --d-today: #8fd4a8;
-  --d-tomorrow: #f0b47a;
-  --d-week: #c6b2f5;
+  --d-tomorrow: var(--d-later);
+  --d-week: var(--d-later);
   --d-later: #b4bac1;
   color-scheme: dark;
 }
@@ -234,9 +237,12 @@ a {
 .sb-search .lbl {
   flex: 1;
 }
+/* on the Search page: marked like the current nav item, not with a field's focus ring, so it
+   doesn't read as a second search box next to the page's own */
 .sb-search.active {
-  border-color: var(--accent);
-  box-shadow: var(--ring);
+  background: var(--sel-nav);
+  border-color: transparent;
+  color: var(--ink);
 }
 @media (hover: hover) {
   .sb-search:hover {
@@ -318,6 +324,14 @@ kbd,
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.sb-user .n small .st {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-user .n small.host {
+  display: block;
 }
 .sb-user .chev {
   color: var(--text-3);
@@ -550,6 +564,7 @@ kbd,
   flex-direction: column;
   background: var(--lane);
   padding-top: env(safe-area-inset-top);
+  position: relative; /* the bulk bar centres on the list, not the window */
 }
 /* the top bar: 48px, white, a hairline under it; a breadcrumb of where the list is */
 .topbar {
@@ -607,13 +622,7 @@ kbd,
   max-width: none;
   padding-right: 24px;
 }
-/* the list's head: a faint kind, the title at 24px bold, then a line of counts */
-.view-kind {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-2);
-  margin-bottom: 2px;
-}
+/* the list's head: the title at 24px bold, then a line of facts (date, counts, the way up) */
 .view-h {
   display: flex;
   align-items: center;
@@ -636,8 +645,21 @@ kbd,
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
   margin: 0 0 20px;
   font-size: 0.875rem;
+}
+.view-sub .sep {
+  color: var(--text-3);
+}
+.view-sub .up {
+  color: var(--text-2);
+  border-radius: var(--r-xs);
+}
+.view-sub .up:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .view-h + :not(.view-sub) {
   margin-top: 20px;
@@ -651,7 +673,9 @@ kbd,
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  text-align: center;
 }
 .banner::before {
   content: '';
@@ -659,6 +683,49 @@ kbd,
   height: 6px;
   border-radius: 50%;
   background: var(--p2);
+}
+.banner .when {
+  color: var(--text-2);
+}
+.banner .when::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--text-3);
+}
+@media (max-width: 640px) {
+  /* on a phone the text wraps: flow it as one paragraph, the dot leading the first line */
+  .banner {
+    display: block;
+    text-wrap: balance;
+  }
+  .banner::before {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 6px 2px 0;
+  }
+  .banner .msg::after {
+    content: '\A';
+    white-space: pre;
+  }
+  .banner .when::before {
+    content: none;
+  }
+  .banner .when {
+    margin-right: 4px;
+  }
+}
+.banner .retry {
+  color: var(--accent);
+  font-weight: 500;
+  padding: 2px 6px;
+  margin: -2px 0;
+  border-radius: var(--r-xs);
+}
+.banner .retry:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.banner .retry:disabled {
+  color: var(--text-2);
 }
 
 /* ---------- sections ---------- */
@@ -682,7 +749,7 @@ kbd,
   cursor: default;
 }
 .section-h .cnt {
-  color: var(--text-3);
+  color: var(--text-2); /* --text-3 is 4.4:1 on this plate */
   font-weight: 500;
   font-size: 0.75rem;
   background: var(--panel-strong);
@@ -735,12 +802,12 @@ kbd,
 /* ---------- task row: a white card on the grey lane ---------- */
 .task-wrap {
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .task {
   display: flex;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 9px 12px; /* compact: about 9 tasks on a laptop screen instead of 6 */
   background: var(--bg);
   border-radius: var(--r-m);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
@@ -758,6 +825,95 @@ kbd,
 }
 .task:has(:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2);
+}
+/* picked for a bulk action: the accent's soft tint, with a hairline of the accent */
+.task.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line)), var(--shadow-1);
+}
+.task.selected:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2);
+}
+
+/* ---------- bulk bar: a floating toolbar while tasks are selected ---------- */
+.bulkbar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 32px);
+  overflow-x: auto;
+  padding: 6px;
+  border-radius: var(--r-m);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-lg);
+  animation: bulk-in 0.2s var(--ease);
+}
+/* in the dark theme the cards are the page colour: lift the bar a step so it reads as floating */
+:root[data-theme='dark'] .bulkbar {
+  background: var(--panel-strong);
+}
+:root[data-theme='dark'] .bulkbar .btn.ghost:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+@keyframes bulk-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.bulkbar .n {
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0 10px 0 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bulkbar .btn.del:hover {
+  color: var(--danger-strong);
+  background: var(--due-bg);
+}
+.bulkbar .icon-btn {
+  margin-left: 4px;
+}
+
+/* ---------- the "?" sheet ---------- */
+.shortcuts {
+  display: grid;
+  gap: 20px;
+}
+.shortcuts h3 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.shortcuts dl {
+  margin: 0;
+}
+.shortcuts dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts dl > div:last-child {
+  border-bottom: 0;
+}
+.shortcuts dt {
+  color: var(--text);
+}
+.shortcuts dd {
+  margin: 0;
+  display: flex;
+  gap: 4px;
+  flex: none;
 }
 .task.leaving {
   /* the tick lands first (check-pop), then the row leaves; TaskItem then closes the gap */
@@ -777,7 +933,7 @@ kbd,
 .task .tree {
   position: absolute;
   left: -26px;
-  top: 13px;
+  top: 10px;
 }
 .task .body {
   flex: 1;
@@ -809,7 +965,7 @@ kbd,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .task .meta {
   position: relative;
@@ -819,7 +975,7 @@ kbd,
   gap: 6px;
   font-size: 0.75rem;
   color: var(--text-2);
-  margin-top: 8px;
+  margin-top: 5px;
 }
 /* chips: one plate for dates, labels and counts; the colour is in the text or a dot */
 .task .meta .m,
@@ -834,6 +990,12 @@ kbd,
   color: var(--tag);
   font-weight: 500;
   white-space: nowrap;
+}
+/* still on this device only: the amber of the sync dot, no plate */
+.task .meta .m.unsynced {
+  background: none;
+  padding: 0;
+  color: var(--p2);
 }
 .task .meta .m.tone-overdue {
   background: var(--due-bg);
@@ -865,7 +1027,7 @@ kbd,
 .task .hover-acts {
   position: absolute;
   right: 8px;
-  top: 8px;
+  top: 5px;
   display: flex;
   gap: 0;
   padding: 2px;
@@ -980,6 +1142,12 @@ kbd,
   background: var(--p3);
   border-color: var(--p3);
 }
+/* finished tasks (Completed, "show completed"): a quiet grey disc whatever the priority, so a done
+   P1 reads as done rather than as an alarm; the pop at the moment of completion keeps its colour */
+.task.done .check.on:not(.ticked) {
+  background: var(--p4);
+  border-color: var(--p4);
+}
 .check.big {
   width: 22px;
   height: 22px;
@@ -1015,8 +1183,8 @@ kbd,
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 12px;
   width: 100%;
   color: var(--text-3);
   text-align: left;
@@ -2241,15 +2409,12 @@ kbd,
   .week-strip {
     top: 56px /* under the condensed top bar */;
   }
-  .view-kind {
-    font-size: 0.875rem;
-  }
   .view-h h1 {
     font-size: min(2rem, 48px) /* large titles grow less than body text */ !important;
     letter-spacing: -0.025em;
   }
   .task {
-    padding: 14px;
+    padding: 11px 14px;
     gap: 12px;
   }
   .task:active {

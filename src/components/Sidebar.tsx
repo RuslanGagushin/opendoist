@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
-import { todayYmd } from '../lib/dates';
+import { serverHost, todayYmd } from '../lib/dates';
 import { byPos, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
@@ -145,7 +145,7 @@ function ProjectsGroup() {
 
 /** The phone's "Browse" tab: everything the sidebar holds that the tab bar does not. */
 export function BrowseView() {
-  const store = useSlice('go', 'pending', 'refresh', 'set', 'tasks', 'user');
+  const store = useSlice('go', 'pending', 'refresh', 'server', 'set', 'tasks', 'user');
   const open = openTasks(store.tasks);
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const name = store.user?.name || store.user?.email || '';
@@ -184,6 +184,7 @@ export function BrowseView() {
           <span className="n">
             {store.user?.name || name}
             {store.user?.name && store.user.email && <small>{store.user.email}</small>}
+            {store.server && <small>{serverHost(store.server)}</small>}
           </span>
         </div>
       )}
@@ -200,7 +201,7 @@ export function BrowseView() {
 }
 
 export function Sidebar() {
-  const store = useSlice('go', 'offline', 'pending', 'projects', 'refresh', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
+  const store = useSlice('go', 'offline', 'pending', 'projects', 'refresh', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
   const asideRef = useRef<HTMLElement>(null);
   // A closed sidebar is off screen: take it out of the tab order and the accessibility tree.
   // (React 18 has no typed `inert` prop, so it is set on the element directly.)
@@ -208,6 +209,7 @@ export function Sidebar() {
     asideRef.current?.toggleAttribute('inert', !store.sidebarOpen);
   }, [store.sidebarOpen]);
   const [userMenu, setUserMenu] = useState<Anchor>(null);
+  const host = serverHost(store.server);
   const open = openTasks(store.tasks);
   const today = todayYmd();
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
@@ -262,8 +264,10 @@ export function Sidebar() {
               <b>{store.user?.name || name}</b>
               <small>
                 <span className={'sync-dot' + (store.pending || store.offline ? ' pending' : '')} />
-                {store.pending ? tn('pendingSync', store.pending) : store.offline ? t('offlineShort') : t('synced')}
+                <span className="st">{store.pending ? tn('pendingSync', store.pending) : store.offline ? t('offlineShort') : t('synced')}</span>
               </small>
+              {/* Which server this account lives on: with several self-hosted servers, the one fact to check. */}
+              {host && <small className="host">{host}</small>}
             </span>
             <Icon name="chevronsUpDown" size={16} className="chev" />
           </button>
@@ -275,6 +279,7 @@ export function Sidebar() {
         items={[
           { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
+          { label: t('shortcuts'), hint: '?', icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
           { sep: true },
           { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => void askSignOut() },
         ]}

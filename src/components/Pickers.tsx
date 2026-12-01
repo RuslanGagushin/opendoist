@@ -3,6 +3,7 @@ import type { Due, Project, Section } from '../api/types';
 import { isTouch } from '../lib/a11y';
 import { addDays, cap, monthDay, nextWeekday, parseYmd, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { t } from '../lib/i18n';
+import { parseQuickAdd } from '../lib/quickadd';
 import { byPos, useStore } from '../store/store';
 import { Icon } from './Icon';
 import { anchorOf, Menu, Popover, type Anchor } from './Popover';
@@ -84,8 +85,17 @@ export function DatePicker({
         onClose();
         return;
       }
-    } catch {}
-    setTypedErr(true); // not understood (or no connection): say so instead of doing nothing
+    } catch {
+      // No connection: the device's own parser knows the common forms.
+      const r = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
+      if (r.fields.due) {
+        setTime(r.fields.due.time ?? '');
+        onChange(r.fields.due, r.fields.recurrence ?? null);
+        onClose();
+        return;
+      }
+    }
+    setTypedErr(true); // not understood: say so instead of doing nothing
   };
 
   return (

@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { Icon, TodayIcon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
-import { todayYmd } from './lib/dates';
+import { lastSyncedLabel, todayYmd } from './lib/dates';
 import { useChrome } from './store/chrome';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
+import { BulkBar, ShortcutsHost } from './components/Keyboard';
+import { siblingTitle } from './components/TaskItem';
 import { t, tn } from './lib/i18n';
 import { navDepth, todayCount, useStore, viewFromHash, type View } from './store/store';
 import { setSystemBars } from './lib/widget';
@@ -57,6 +59,10 @@ function useShortcuts() {
       if (e.key === 'q' || e.key === 'a') {
         e.preventDefault();
         s.set({ quickAdd: { open: true } });
+      } else if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+        // "?" (Shift+/ on most layouts, reported as "/" by some keyboards)
+        e.preventDefault();
+        s.set({ shortcutsOpen: true });
       } else if (e.key === '/' || e.key === 'f') {
         e.preventDefault();
         s.go({ kind: 'search', q: '' });
@@ -65,6 +71,20 @@ function useShortcuts() {
       } else if (e.key === 'g') {
         g = true;
         setTimeout(() => (g = false), 1500);
+      } else if (e.key === 'Escape' && s.selected.size) {
+        s.set({ selected: new Set() });
+      } else if (!el.closest('.task')) {
+        // Into the list from anywhere outside it: J or ↓ takes the first task, K or ↑ the last.
+        // The arrows only when nothing else has focus, so they still scroll and work in menus.
+        const free = el === document.body;
+        const down = e.key === 'j' || (e.key === 'ArrowDown' && free);
+        const up = e.key === 'k' || (e.key === 'ArrowUp' && free);
+        if (!down && !up) return;
+        const first = siblingTitle(null, down ? 1 : -1);
+        if (!first) return;
+        e.preventDefault();
+        first.focus();
+        first.scrollIntoView({ block: 'nearest' });
       }
     };
     window.addEventListener('keydown', h);
@@ -101,7 +121,7 @@ function useSync() {
     const vis = () => !document.hidden && useStore.getState().refresh();
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('online', vis);
-    const pop = () => useStore.setState({ view: viewFromHash() });
+    const pop = () => useStore.setState({ view: viewFromHash(), selected: new Set() });
     window.addEventListener('popstate', pop);
     return () => {
       clearInterval(iv);
@@ -230,14 +250,43 @@ function TopBar() {
   );
 }
 
+/** While the server can't be reached: what that means for your changes, how fresh the data is, and a way to retry now. */
+function OfflineBanner() {
+  const offline = useStore((s) => s.offline);
+  const pending = useStore((s) => s.pending);
+  const syncedAt = useStore((s) => s.syncedAt);
+  const refresh = useStore((s) => s.refresh);
+  const [trying, setTrying] = useState(false);
+  const retry = async () => {
+    setTrying(true);
+    try {
+      await refresh();
+    } finally {
+      setTrying(false);
+    }
+  };
+  // The status text stays mounted so screen readers hear it when it changes.
+  return (
+    <div className="banner" hidden={!offline}>
+      <span className="msg" role="status">
+        {offline ? (pending ? tn('offlinePending', pending) : t('offline')) : null}
+      </span>
+      {offline && syncedAt && <span className="when">{lastSyncedLabel(syncedAt)}</span>}
+      {offline && (
+        <button className="retry" onClick={retry} disabled={trying}>
+          {trying ? t('connecting') : t('tryAgain')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function App() {
   useTheme();
   useShortcuts();
   useSync();
   useResponsiveSidebar();
   const token = useStore((s) => s.token);
-  const offline = useStore((s) => s.offline);
-  const pending = useStore((s) => s.pending);
   const set = useStore((s) => s.set);
 
   if (!token)
@@ -252,13 +301,12 @@ export function App() {
     <div className="app">
       <Sidebar />
       <main className="main">
-        <div className="banner" role="status" hidden={!offline}>
-          {offline ? (pending ? tn('offlinePending', pending) : t('offline')) : null}
-        </div>
+        <OfflineBanner />
         <TopBar />
         <div className="content">
           <CurrentView />
         </div>
+        <BulkBar />
       </main>
       <TabBar />
       <button className="fab" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
@@ -269,6 +317,7 @@ export function App() {
       <ProjectDialogHost />
       <LabelDialogHost />
       <SettingsHost />
+      <ShortcutsHost />
       <ConfirmHost />
       <Toasts />
     </div>

@@ -94,7 +94,7 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
   );
 }
 
-function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref);
   // One listener for the dialog's life, reading the latest onClose: re-adding it on every

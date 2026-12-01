@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { ApiError, OpenDoistClient, newKey } from '../api/client';
 import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 import { DEFAULT_SORT, type SortPref } from '../lib/sort';
 
 export type View =
@@ -80,6 +80,8 @@ interface State {
   loaded: boolean;
   offline: boolean;
   pending: number; // ops waiting in the outbox
+  pendingTasks: Set<string>; // tasks with a change still on this device
+  syncedAt: number | null; // when the server last confirmed a change or sent its data
   view: View;
   theme: Theme;
   sidebarOpen: boolean;
@@ -88,6 +90,9 @@ interface State {
   projectDialog: ProjectDialog;
   labelDialog: LabelDialog;
   settingsOpen: boolean;
+  shortcutsOpen: boolean;
+  bulkPop: 'date' | 'priority' | 'move' | null; // the bulk bar's open menu
+  selected: Set<string>; // tasks picked for a bulk action (Shift+click, X, Shift+arrows)
   toasts: Toast[];
   projectLayout: Record<string, 'list' | 'board'>;
   showCompleted: Record<string, boolean>;
@@ -108,7 +113,8 @@ interface State {
 
   addTask(f: NewTask): Promise<Task | null>;
   updateTask(id: string, patch: Partial<Task>): Promise<void>;
-  toggleTask(id: string): Promise<void>;
+  toggleTask(id: string, quiet?: boolean): Promise<(() => Promise<void>) | undefined>;
+  completeTasks(ids: string[]): Promise<void>;
   deleteTask(id: string): Promise<void>;
   duplicateTask(id: string): Promise<void>;
 
@@ -147,13 +153,23 @@ function save(key: string, v: unknown) {
 }
 
 const session = load<{ server: string; token: string } | null>('ot.session', null);
-const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders?: Reminder[]; user: User | null } | null>(
+const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders?: Reminder[]; user: User | null; syncedAt?: number } | null>(
   'ot.cache',
   null,
 );
 const prefs = load<{ theme?: Theme; projectLayout?: Record<string, 'list' | 'board'>; sortPrefs?: Record<string, SortPref> }>('ot.prefs', {});
 const outbox: Outbox = load<Outbox>('ot.outbox', { server: null, userId: null, ops: [], idMap: {} });
 const saveOutbox = () => save('ot.outbox', outbox);
+
+/** The outbox as the UI shows it: how many changes wait, and which tasks they touch. */
+function queued(): { pending: number; pendingTasks: Set<string> } {
+  const ids = new Set<string>();
+  for (const op of outbox.ops) {
+    if (op.coll === 'tasks') ids.add(op.kind === 'create' ? op.local.id : op.target);
+    else if (op.coll === 'reminders' && op.kind === 'create') ids.add((op.local as Reminder).task_id);
+  }
+  return { pending: outbox.ops.length, pendingTasks: ids };
+}
 
 export function viewFromHash(): View {
   const h = location.hash.replace(/^#\/?/, '');
@@ -239,14 +255,14 @@ export const useStore = create<State>((set, get) => {
 
   const persist = () => {
     const s = get();
-    save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders, user: s.user });
+    save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders, user: s.user, syncedAt: s.syncedAt ?? undefined });
   };
 
   /** Record a change: apply it locally, keep it in the outbox, try to send it. */
   const enqueue = (op: Op) => {
     outbox.ops.push(op);
     saveOutbox();
-    set({ ...applyOp(lists(), op), pending: outbox.ops.length });
+    set({ ...applyOp(lists(), op), ...queued() });
     persist();
     void get().flush();
   };
@@ -278,6 +294,7 @@ export const useStore = create<State>((set, get) => {
       reminders: fix(s.reminders),
       view,
       detailTaskId: s.detailTaskId ? (m[s.detailTaskId] ?? s.detailTaskId) : null,
+      ...queued(),
     });
   };
 
@@ -323,7 +340,8 @@ export const useStore = create<State>((set, get) => {
     reminders: cache?.reminders ?? [],
     loaded: !!cache,
     offline: false,
-    pending: outbox.ops.length,
+    ...queued(),
+    syncedAt: cache?.syncedAt ?? null,
     view: viewFromHash(),
     theme: prefs.theme ?? 'system',
     sidebarOpen: window.innerWidth >= 768,
@@ -332,6 +350,9 @@ export const useStore = create<State>((set, get) => {
     projectDialog: null,
     labelDialog: null,
     settingsOpen: false,
+    shortcutsOpen: false,
+    selected: new Set(),
+    bulkPop: null,
     toasts: [],
     projectLayout: prefs.projectLayout ?? {},
     showCompleted: {},
@@ -366,14 +387,14 @@ export const useStore = create<State>((set, get) => {
         outbox.idMap = {};
         saveOutbox();
       }
-      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], pending: outbox.ops.length });
+      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
       await get().refresh();
     },
 
     signOut() {
       save('ot.session', null);
       save('ot.cache', null);
-      set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false });
+      set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
     },
 
     async flush() {
@@ -404,12 +425,12 @@ export const useStore = create<State>((set, get) => {
           outbox.ops = outbox.ops.filter((x) => x.id !== op.id);
           saveOutbox();
           backoff = 0;
-          set({ pending: outbox.ops.length, offline: false });
+          set({ ...queued(), offline: false, syncedAt: Date.now() });
           persist();
         }
       } finally {
         flushing = false;
-        set({ pending: outbox.ops.length });
+        set({ ...queued() });
       }
       if (refused) void get().refresh();
     },
@@ -436,7 +457,7 @@ export const useStore = create<State>((set, get) => {
           reminders: reminders.filter((x) => !x.deleted_at),
         };
         for (const op of outbox.ops) l = applyOp(l, op);
-        set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null });
+        set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
         persist();
         if (!zoneReported) {
           zoneReported = true;
@@ -452,7 +473,7 @@ export const useStore = create<State>((set, get) => {
       if (location.hash !== hashOf(v)) {
         history.pushState({ otDepth: navDepth() + 1 }, '', hashOf(v));
       }
-      set({ view: v, sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
+      set({ view: v, selected: new Set(), sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
     },
 
     setTheme(theme) {
@@ -511,10 +532,30 @@ export const useStore = create<State>((set, get) => {
       enqueue({ id: newKey(), kind: 'patch', coll: 'tasks', target: id, body: patch });
     },
 
-    async toggleTask(id) {
+    async completeTasks(ids) {
+      // One toast for the lot, whose Undo brings every one of them back.
+      const undos: (() => Promise<void>)[] = [];
+      for (const id of ids) {
+        const u = await get().toggleTask(id, true);
+        if (u) undos.push(u);
+      }
+      set({ selected: new Set() });
+      if (undos.length)
+        get().toast(tn('tasksCompleted', undos.length), {
+          label: t('undo'),
+          run: async () => {
+            for (const u of undos) await u();
+          },
+        });
+    },
+
+    async toggleTask(id, quiet = false) {
       const task = get().tasks.find((x) => x.id === id);
       if (!task) return;
-      if (task.completed_at) return get().updateTask(id, { completed_at: null });
+      if (task.completed_at) {
+        await get().updateTask(id, { completed_at: null });
+        return;
+      }
       const now = Date.now();
       const all = get().tasks;
       // Completing a parent completes its open sub-tasks too, as the app does.
@@ -526,21 +567,20 @@ export const useStore = create<State>((set, get) => {
       const oldDue = task.due;
       await get().updateTask(id, { completed_at: now });
       for (const d of descendants) await get().updateTask(d.id, { completed_at: now });
-      get().toast(t('taskCompleted'), {
-        label: t('undo'),
-        run: async () => {
-          const cur = outbox.idMap[id] ?? id;
-          if (task.recurrence) {
-            await get().updateTask(cur, { due: oldDue, completed_at: null });
-            await get().refresh();
-            const rec = get().tasks.find((x) => x.series_id === cur && x.occurrence_date === oldDue?.date && x.completed_at);
-            if (rec) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: rec.id });
-          } else {
-            await get().updateTask(cur, { completed_at: null });
-            for (const d of descendants) await get().updateTask(outbox.idMap[d.id] ?? d.id, { completed_at: null });
-          }
-        },
-      });
+      const undo = async () => {
+        const cur = outbox.idMap[id] ?? id;
+        if (task.recurrence) {
+          await get().updateTask(cur, { due: oldDue, completed_at: null });
+          await get().refresh();
+          const rec = get().tasks.find((x) => x.series_id === cur && x.occurrence_date === oldDue?.date && x.completed_at);
+          if (rec) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: rec.id });
+        } else {
+          await get().updateTask(cur, { completed_at: null });
+          for (const d of descendants) await get().updateTask(outbox.idMap[d.id] ?? d.id, { completed_at: null });
+        }
+      };
+      if (!quiet) get().toast(t('taskCompleted'), { label: t('undo'), run: undo });
+      return undo;
     },
 
     async duplicateTask(id) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Section, Task } from '../api/types';
 import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
@@ -34,7 +34,8 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-function Header({ title, kind = t('smartList'), children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
+// `kind` goes to the top bar's breadcrumb only; the page itself leads with its title.
+function Header({ title, kind = '', children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const plain = typeof title === 'string' ? title : '';
   // When the large title scrolls away, the top bar takes it over (as on iOS and in Todoist).
@@ -55,7 +56,6 @@ function Header({ title, kind = t('smartList'), children, sub }: { title: React.
   }, [plain, kind]);
   return (
     <>
-      {kind && <div className="view-kind">{kind}</div>}
       <div className="view-h">
         <h1 ref={h1}>{title}</h1>
         {children}
@@ -198,14 +198,18 @@ export function TodayView() {
     <div className="view">
       <Header
         title={t('today')}
-        kind={cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}
+        // The date is said once, here; the list below needs only "Overdue" and "Today".
         sub={
-          total > 0 && (
-            <>
-              <Icon name="checkCircle" size={16} /> {tn('tasksCount', total)}
-              <SortNote sortKey="today" />
-            </>
-          )
+          <>
+            <span>{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
+            {total > 0 && (
+              <>
+                <span className="sep" aria-hidden="true">·</span>
+                <Icon name="checkCircle" size={16} /> {tn('tasksCount', total)}
+                <SortNote sortKey="today" />
+              </>
+            )}
+          </>
         }
       >
         <ViewMenu sortKey="today" manualLabel="sortDefault" />
@@ -226,7 +230,7 @@ export function TodayView() {
       <div className="section">
         {overdue.length > 0 && (
           <div className="section-h">
-            <span className="title">{dayHeading(today)}</span>
+            <span className="title">{t('today')}</span>
           </div>
         )}
         {todays.map((x) => (
@@ -675,10 +679,15 @@ export function ProjectView({ id }: { id: string }) {
       sub={
         (path.length > 1 || pref.by !== 'manual') && (
           <>
-            {path.slice(0, -1).map((p) => (
-              <button key={p.id} onClick={() => store.go({ kind: 'project', id: p.id })}>
-                {p.name} /
-              </button>
+            {/* the parent projects, as a way up: "‹ Work" or "‹ Work / Website" */}
+            {path.length > 1 && <Icon name="chevronLeft" size={14} />}
+            {path.slice(0, -1).map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && <span aria-hidden="true">/</span>}
+                <button className="up" onClick={() => store.go({ kind: 'project', id: p.id })}>
+                  {p.name}
+                </button>
+              </Fragment>
             ))}
             <SortNote sortKey={'project:' + id} />
           </>
@@ -778,7 +787,11 @@ export function ProjectView({ id }: { id: string }) {
       {header}
       {archivedNote}
       {subList}
-      <SectionBlock section={null} tasks={inSection(null)} projectId={id} manual={pref.by === 'manual'} />
+      {/* Tasks outside any section get their block (and its "Add task") only when there are some,
+          or when there are no sections at all; otherwise each section's own row is the way in. */}
+      {(inSection(null).length > 0 || !sections.length) && (
+        <SectionBlock section={null} tasks={inSection(null)} projectId={id} manual={pref.by === 'manual'} />
+      )}
       {!open.length && !sections.length && <Empty title={t('projectEmpty')} hint={t('projectEmptyHint')} />}
       <SectionAdder projectId={id} />
       {sections.map((s) => (

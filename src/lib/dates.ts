@@ -86,6 +86,26 @@ export function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
+/** "Last synced 10:42", "… yesterday at 18:05" or "… Nov 29": how fresh the saved data is. */
+export function lastSyncedLabel(ts: number): string {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  const diff = dayDiff(todayYmd(), ymd(d));
+  if (diff === 0) return t('lastSynced', { when: time });
+  if (diff === 1) return t('lastSyncedYesterday', { time });
+  return t('lastSynced', { when: d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) });
+}
+
+/** The server's host and port, for showing which server an account lives on. */
+export function serverHost(server: string | null): string {
+  if (!server) return '';
+  try {
+    return new URL(server).host;
+  } catch {
+    return server;
+  }
+}
+
 export function dayHeading(date: string): string {
   const d = parseYmd(date);
   const diff = dayDiff(date, todayYmd());

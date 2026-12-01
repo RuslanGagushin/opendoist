@@ -260,12 +260,20 @@ export function UpcomingView() {
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
+  // The list's first day (never before today), the week the strip shows, and the day it marks.
+  // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
+  const [base, setBase] = useState(today);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  const [selected, setSelected] = useState(today);
+  const [active, setActive] = useState(today);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  // Bumped by the Today button, so it scrolls back even when today is already selected.
+  // Bumped by the Today button, so it scrolls back even when today is already shown.
   const [jump, setJump] = useState(0);
   const boardRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  // A day to scroll to once the list has been rebuilt from a new first day.
+  const pending = useRef<string | null>(null);
+  // While the list scrolls to a picked day, the strip keeps that day instead of following.
+  const lockUntil = useRef(0);
   const pref = store.sortOf('upcoming');
   const open = liveTasks(all, store.projects);
   const byDate = useMemo(() => {
@@ -283,25 +291,89 @@ export function UpcomingView() {
     (a, b) => a.due!.date.localeCompare(b.due!.date) || byTime(a, b),
   );
 
-  // From the shown week's start (never before today): five weeks as a list, two weeks as a board.
-  const from = ymd(weekStart) < today ? today : ymd(weekStart);
+  // From the first day: five weeks as a list, two weeks as a board.
+  const from = base < today ? today : base;
   const days = Array.from({ length: layout === 'board' ? 14 : 35 }, (_, i) => ymd(addDays(parseYmd(from), i)));
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
+  /** Where a day's heading sits once scrolled to: just under the stuck week strip. */
+  const stuckBottom = (content: Element) => {
+    const strip = stripRef.current;
+    if (!strip) return content.getBoundingClientRect().top;
+    return content.getBoundingClientRect().top + (parseFloat(getComputedStyle(strip).top) || 0) + strip.offsetHeight + 8;
+  };
+
+  const scrollToDay = (d: string, smooth = true) => {
+    const content = document.querySelector('.content');
+    if (!content) return;
+    const behavior = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto';
+    lockUntil.current = Date.now() + 800;
+    // The first day starts at the top, so the Overdue block above it stays in view.
+    if (d === days[0]) return content.scrollTo({ top: 0, behavior });
+    const sec = document.getElementById('day-' + d);
+    if (sec) content.scrollTo({ top: content.scrollTop + sec.getBoundingClientRect().top - stuckBottom(content), behavior });
+  };
+
+  /** Shows a day: scrolls to it, or starts the list at it when it lies outside. */
+  const goTo = (d: string) => {
+    setActive(d);
+    setWeekStart(startOfWeek(parseYmd(d)));
+    if (days.includes(d)) scrollToDay(d);
+    else {
+      pending.current = d;
+      setBase(d);
+    }
+  };
+
   useEffect(() => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (selected === today && layout !== 'board') {
-      // Today starts at the top, so the Overdue block above it stays in view.
-      document.querySelector('.content')?.scrollTo({ top: 0, behavior: jump && !reduce ? 'smooth' : 'auto' });
+    if (layout === 'board') {
+      // The first day starts at the left edge, so the Overdue column stays in view.
+      boardRef.current?.scrollTo({ left: 0, behavior: jump ? 'smooth' : 'auto' });
       return;
     }
-    if (layout === 'board') {
-      // Today starts at the left edge, so the Overdue column stays in view.
-      const el = document.getElementById('col-' + selected);
-      if (el?.parentElement)
-        el.parentElement.scrollTo({ left: selected === today ? 0 : el.offsetLeft - el.parentElement.offsetLeft - 8, behavior: 'smooth' });
-    } else document.getElementById('day-' + selected)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }, [selected, layout, jump]);
+    const d = pending.current;
+    pending.current = null;
+    if (d) scrollToDay(d, false);
+    else if (jump) scrollToDay(days[0]);
+  }, [base, layout, jump]);
+
+  // The strip follows the list: it marks the day whose heading is at the top, and turns to its week.
+  useEffect(() => {
+    if (layout === 'board') return;
+    const content = document.querySelector('.content');
+    if (!content) return;
+    let frame = 0;
+    const follow = () => {
+      frame = 0;
+      if (Date.now() < lockUntil.current) return;
+      const line = stuckBottom(content) + 4;
+      let top = days[0];
+      for (const d of days) {
+        const sec = document.getElementById('day-' + d);
+        if (!sec || sec.getBoundingClientRect().top > line) break;
+        top = d;
+      }
+      const monday = startOfWeek(parseYmd(top));
+      setActive(top);
+      setWeekStart((w) => (ymd(w) === ymd(monday) ? w : monday));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(follow);
+    };
+    // A touch or the wheel hands the strip back to the list at once.
+    const release = () => {
+      lockUntil.current = 0;
+    };
+    content.addEventListener('scroll', onScroll, { passive: true });
+    content.addEventListener('wheel', release, { passive: true });
+    content.addEventListener('touchstart', release, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      content.removeEventListener('scroll', onScroll);
+      content.removeEventListener('wheel', release);
+      content.removeEventListener('touchstart', release);
+    };
+  }, [layout, from]);
 
   const moveToDay = (id: string, date: string) => {
     const task = all.find((x) => x.id === id);
@@ -309,25 +381,38 @@ export function UpcomingView() {
   };
   useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveToDay(id, col), layout === 'board');
 
-  const month = cap(weekStart.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
+  // The month of the marked day, or of the week's first day still ahead.
+  const thisWeek = week.map(ymd);
+  const monthDay = thisWeek.includes(active) ? active : (thisWeek.find((d) => d >= today) ?? thisWeek[0]);
+  const month = cap(parseYmd(monthDay).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
+  const thisMonday = ymd(startOfWeek(new Date()));
+  // A week arrow scrolls a list to that week; a board starts at it.
+  const toWeek = (monday: Date) => {
+    const d = ymd(monday) < today ? today : ymd(monday);
+    if (layout !== 'board') return goTo(d);
+    setWeekStart(monday);
+    setActive(d);
+    setBase(d);
+  };
 
   const nav = (
     <div className="week-nav">
       <span className="m">{month}</span>
-      <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= ymd(startOfWeek(new Date()))} onClick={() => setWeekStart(addDays(weekStart, -7))}>
+      <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= thisMonday} onClick={() => toWeek(addDays(weekStart, -7))}>
         <Icon name="chevronLeft" size={18} />
       </button>
       <button
         className="btn ghost"
         onClick={() => {
           setWeekStart(startOfWeek(new Date()));
-          setSelected(today);
+          setActive(today);
+          setBase(today);
           setJump((n) => n + 1);
         }}
       >
         {t('today')}
       </button>
-      <button className="icon-btn sm" aria-label={t('nextWeek2')} onClick={() => setWeekStart(addDays(weekStart, 7))}>
+      <button className="icon-btn sm" aria-label={t('nextWeek2')} onClick={() => toWeek(addDays(weekStart, 7))}>
         <Icon name="chevronRight" size={18} />
       </button>
     </div>
@@ -400,13 +485,13 @@ export function UpcomingView() {
   return (
     <div className="view">
       {header}
-      <div className="week-strip">
+      <div className="week-strip" ref={stripRef}>
         {nav}
         <div className="week-days">
           {week.map((d) => {
             const s = ymd(d);
             return (
-              <button key={s} className={(s === selected ? 'sel ' : '') + (s < today ? 'past' : '')} disabled={s < today} onClick={() => setSelected(s)}>
+              <button key={s} className={(s === active ? 'sel ' : '') + (s < today ? 'past' : '')} disabled={s < today} aria-current={s === active ? 'date' : undefined} onClick={() => goTo(s)}>
                 <span>{weekdayName(d, 'short')}</span>
                 <b>{d.getDate()}</b>
                 <span className="dot" style={{ visibility: byDate.get(s)?.length ? 'visible' : 'hidden' }} />
@@ -428,7 +513,7 @@ export function UpcomingView() {
       {days.map((d) => {
         const list = dayList(d);
         return (
-          <div className="section" key={d} id={'day-' + d} style={{ scrollMarginTop: 120 }}>
+          <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
               <span className="title">{dayHeading(d)}</span>
             </div>

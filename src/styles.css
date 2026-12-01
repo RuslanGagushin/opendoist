@@ -1850,6 +1850,16 @@ kbd,
   flex: 1;
   padding-left: 6px;
 }
+/* fills the gap above the stuck strip, so the list does not show through it */
+.week-strip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 8px;
+  background: var(--lane);
+}
 .week-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -2214,6 +2224,22 @@ kbd,
   .topbar.condensed .ttl {
     opacity: 1;
     transform: translate(-50%, -50%);
+  }
+  /* nothing but the condensed title: no room taken, the list scrolls under it */
+  .topbar.float {
+    z-index: 3;
+    margin-bottom: -49px;
+    background: transparent;
+    border-bottom-color: transparent;
+    pointer-events: none;
+    transition: background-color 0.18s, border-color 0.18s;
+  }
+  .topbar.float.condensed {
+    background: var(--bg);
+    border-bottom-color: var(--line);
+  }
+  .week-strip {
+    top: 56px /* under the condensed top bar */;
   }
   .view-kind {
     font-size: 0.875rem;

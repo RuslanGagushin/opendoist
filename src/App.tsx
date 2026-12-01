@@ -190,7 +190,9 @@ function TopBar() {
   // On a phone, a list opened from Browse gets a way back to it.
   const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed');
   return (
-    <div className={'topbar' + (condensed ? ' condensed' : '')}>
+    // On a phone with nothing to go back to, the bar holds only the condensed title: it floats over
+    // the list, invisible until the large title scrolls away, instead of taking a blank strip.
+    <div className={'topbar' + (condensed ? ' condensed' : '') + (phone && !back ? ' float' : '')}>
       {back ? (
         <button className="icon-btn" onClick={goBack} aria-label={t('back')}>
           <Icon name="chevronLeft" size={22} />

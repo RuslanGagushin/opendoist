@@ -1,42 +1,47 @@
-// Renders the platform icons from the transparent mark in public/icon.png.
+// Renders the platform icons from the full-bleed artwork in build/icon-master.png
+// (1024 px, check at ~50% so it stays inside Android's adaptive safe zone).
 // Run with Electron: npm run icons
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { pathToFileURL } = require('node:url');
 
 const root = path.join(__dirname, '..');
 const res = path.join(root, 'android', 'app', 'src', 'main', 'res');
-const mark = fs.readFileSync(path.join(root, 'public/icon.png')).toString('base64');
+const art = pathToFileURL(path.join(root, 'build/icon-master.png')).href;
+// The page is loaded from a file: the artwork is too large for a data: URL.
+const page = path.join(os.tmpdir(), 'opendoist-icon.html');
 
+// shape: 'tile' rounded square, 'round' circle, 'adaptive' full square for Android's own mask.
+// zoom enlarges the artwork past the canvas so the check fills more of the smaller masks.
 const jobs = [
+  // Web favicon, sidebar and login logo
+  { out: 'public/icon.png', size: 512, shape: 'tile', zoom: 1.3 },
   // Windows / macOS installer and window icon
-  { out: 'build/icon.png', size: 512, shape: 'tile' },
+  { out: 'build/icon.png', size: 512, shape: 'tile', zoom: 1.3 },
   // Desktop window and tray icon, packaged with the Electron files
-  { out: 'electron/icon.png', size: 256, shape: 'tile' },
-  { out: path.join(res, 'drawable-nodpi', 'widget_ic_logo.png'), size: 144 },
+  { out: 'electron/icon.png', size: 256, shape: 'tile', zoom: 1.3 },
+  { out: path.join(res, 'drawable-nodpi', 'widget_ic_logo.png'), size: 144, shape: 'tile', zoom: 1.3 },
 ];
 // Android launcher: legacy square and round icons, and the adaptive foreground (108dp canvas)
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 for (const [d, k] of Object.entries(densities)) {
   const dir = path.join(res, `mipmap-${d}`);
-  jobs.push({ out: path.join(dir, 'ic_launcher.png'), size: 48 * k, shape: 'tile' });
-  jobs.push({ out: path.join(dir, 'ic_launcher_round.png'), size: 48 * k, shape: 'round' });
-  jobs.push({ out: path.join(dir, 'ic_launcher_foreground.png'), size: 108 * k, shape: 'adaptive' });
+  jobs.push({ out: path.join(dir, 'ic_launcher.png'), size: 48 * k, shape: 'tile', zoom: 1.3 });
+  jobs.push({ out: path.join(dir, 'ic_launcher_round.png'), size: 48 * k, shape: 'round', zoom: 1.2 });
+  jobs.push({ out: path.join(dir, 'ic_launcher_foreground.png'), size: 108 * k, shape: 'adaptive', zoom: 1 });
 }
 
-async function render(win, { size, shape }) {
-  const background = shape === 'tile' || shape === 'round' ? '#fff' : 'transparent';
-  const radius = shape === 'round' ? '50%' : '22%';
-  // A 58dp source canvas keeps the visible mark within the adaptive icon's 66dp safe zone.
-  const markSize = shape === 'adaptive' ? `${100 * 58 / 108}%` : shape ? '86%' : '100%';
-  const html = `<!doctype html><html><body style="margin:0">
-    <div style="width:${size}px;height:${size}px;display:grid;place-items:center;
-      background:${background};border-radius:${radius}">
-      <img style="display:block;width:${markSize}" src="data:image/png;base64,${mark}" alt="">
-    </div>
+async function render(win, { size, shape, zoom }) {
+  const radius = shape === 'round' ? '50%' : shape === 'tile' ? '22%' : '0';
+  const html = `<!doctype html><html><body style="margin:0;background:transparent">
+    <div style="width:${size}px;height:${size}px;border-radius:${radius};overflow:hidden;
+      background:url('${art}') center / ${zoom * 100}% no-repeat"></div>
   </body></html>`;
   win.setContentSize(size, size);
-  await win.loadURL('data:text/html,' + encodeURIComponent(html));
+  fs.writeFileSync(page, html);
+  await win.loadFile(page);
   await new Promise((r) => setTimeout(r, 150));
   const img = await win.webContents.capturePage({ x: 0, y: 0, width: size, height: size });
   return img.resize({ width: size, height: size, quality: 'best' }).toPNG();

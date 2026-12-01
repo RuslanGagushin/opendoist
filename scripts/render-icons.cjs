@@ -1,5 +1,5 @@
 // Renders the platform icons from the full-bleed artwork in build/icon-master.png
-// (1024 px, check at ~50% so it stays inside Android's adaptive safe zone).
+// (1024 px, checklist at ~45% so it stays inside Android's adaptive safe zone).
 // Run with Electron: npm run icons
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
@@ -14,22 +14,22 @@ const art = pathToFileURL(path.join(root, 'build/icon-master.png')).href;
 const page = path.join(os.tmpdir(), 'opendoist-icon.html');
 
 // shape: 'tile' rounded square, 'round' circle, 'adaptive' full square for Android's own mask.
-// zoom enlarges the artwork past the canvas so the check fills more of the smaller masks.
+// zoom enlarges the artwork past the canvas so the checklist fills more of the smaller masks.
 const jobs = [
   // Web favicon, sidebar and login logo
-  { out: 'public/icon.png', size: 512, shape: 'tile', zoom: 1.3 },
+  { out: 'public/icon.png', size: 512, shape: 'tile', zoom: 1.5 },
   // Windows / macOS installer and window icon
-  { out: 'build/icon.png', size: 512, shape: 'tile', zoom: 1.3 },
+  { out: 'build/icon.png', size: 512, shape: 'tile', zoom: 1.5 },
   // Desktop window and tray icon, packaged with the Electron files
-  { out: 'electron/icon.png', size: 256, shape: 'tile', zoom: 1.3 },
-  { out: path.join(res, 'drawable-nodpi', 'widget_ic_logo.png'), size: 144, shape: 'tile', zoom: 1.3 },
+  { out: 'electron/icon.png', size: 256, shape: 'tile', zoom: 1.5 },
+  { out: path.join(res, 'drawable-nodpi', 'widget_ic_logo.png'), size: 144, shape: 'tile', zoom: 1.5 },
 ];
 // Android launcher: legacy square and round icons, and the adaptive foreground (108dp canvas)
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 for (const [d, k] of Object.entries(densities)) {
   const dir = path.join(res, `mipmap-${d}`);
-  jobs.push({ out: path.join(dir, 'ic_launcher.png'), size: 48 * k, shape: 'tile', zoom: 1.3 });
-  jobs.push({ out: path.join(dir, 'ic_launcher_round.png'), size: 48 * k, shape: 'round', zoom: 1.2 });
+  jobs.push({ out: path.join(dir, 'ic_launcher.png'), size: 48 * k, shape: 'tile', zoom: 1.5 });
+  jobs.push({ out: path.join(dir, 'ic_launcher_round.png'), size: 48 * k, shape: 'round', zoom: 1.38 });
   jobs.push({ out: path.join(dir, 'ic_launcher_foreground.png'), size: 108 * k, shape: 'adaptive', zoom: 1 });
 }
 

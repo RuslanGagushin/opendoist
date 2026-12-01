@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { initWidget } from './lib/widget';
+import { applyFontScale, initWidget } from './lib/widget';
 import { initDesktopNotifications } from './lib/notify';
 import '@fontsource-variable/inter';
 import './styles.css';
@@ -9,8 +9,11 @@ import './styles.css';
 initWidget();
 initDesktopNotifications();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// The text size comes first, so the first frame is already at the size the user chose.
+void applyFontScale().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

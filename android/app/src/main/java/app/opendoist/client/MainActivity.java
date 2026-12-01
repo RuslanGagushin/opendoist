@@ -20,6 +20,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OpenDoistWidgetPlugin.class);
         super.onCreate(savedInstanceState);
 
+        // The app scales its own text from the system font size (see fontScale() in the
+        // widget plugin); a WebView text zoom on top would scale it twice.
+        if (getBridge() != null) getBridge().getWebView().getSettings().setTextZoom(100);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && getBridge() != null) {
             // Android 15+ lays out edge-to-edge. Resize the WebView above the IME
             // as well as keeping it clear of the system bars and display cutout.

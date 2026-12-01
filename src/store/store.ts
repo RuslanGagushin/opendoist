@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { ApiError, OpenDoistClient, newKey } from '../api/client';
 import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
 import { t } from '../lib/i18n';
@@ -756,3 +757,19 @@ export function projectPath(projects: Project[], id: string | null): Project[] {
 }
 
 if (import.meta.env.DEV) (window as unknown as { __ot: typeof useStore }).__ot = useStore;
+
+/**
+ * The named fields of the store, re-rendering only when one of them changes.
+ * `useStore()` with no selector re-renders on every change: a toast, a sync tick, the open task.
+ * Actions never change, so naming them costs nothing; a component calling sortOf() also names
+ * sortPrefs, which sortOf() reads.
+ */
+export function useSlice<K extends keyof State>(...keys: K[]): Pick<State, K> {
+  return useStore(
+    useShallow((s) => {
+      const out = {} as Pick<State, K>;
+      for (const k of keys) out[k] = s[k];
+      return out;
+    }),
+  );
+}

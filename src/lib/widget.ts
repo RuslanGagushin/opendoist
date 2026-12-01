@@ -22,6 +22,7 @@ interface WidgetPlugin {
   takePendingCompletions(): Promise<{ ids: string[] }>;
   getLaunchAction(): Promise<LaunchAction>;
   setSystemBars(o: { dark: boolean; color: string }): Promise<void>;
+  fontScale(): Promise<{ scale: number }>;
   exitApp(): Promise<void>;
   addListener(event: 'widgetAction', cb: (a: LaunchAction) => void): Promise<PluginListenerHandle>;
   addListener(event: 'backButton', cb: () => void): Promise<PluginListenerHandle>;
@@ -91,6 +92,24 @@ export const androidNotifications = {
   request: () => Widget.requestNotifications(),
   openExactAlarmSettings: () => Widget.openExactAlarmSettings(),
 };
+
+/**
+ * On Android, makes the app's text follow the system font size: the root font size becomes
+ * that factor, and every text size is in rem. Icons and touch areas are in px and keep
+ * their size, as dp-sized ones do in native apps. Resolves within 300 ms whatever happens,
+ * so a slow or missing plugin never holds up the first render.
+ */
+export function applyFontScale(): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android') return Promise.resolve();
+  const apply = Widget.fontScale()
+    .then(({ scale }) => {
+      if (!Number.isFinite(scale) || Math.abs(scale - 1) < 0.01) return;
+      const s = Math.min(Math.max(scale, 0.8), 2);
+      document.documentElement.style.fontSize = `${s * 100}%`;
+    })
+    .catch(() => {});
+  return Promise.race([apply, new Promise<void>((r) => setTimeout(r, 300))]);
+}
 
 export function initWidget() {
   if (Capacitor.getPlatform() !== 'android') return;

@@ -69,6 +69,19 @@ public class OpenDoistWidgetPlugin extends Plugin {
     }
 
     /**
+     * The system font size (Settings → Display → Font size) as a factor, 1 by default.
+     * The app sets its root font size from it, so its text follows the setting as native
+     * text does, while icons and touch areas keep their size. A change of the setting
+     * recreates the activity (fontScale is not in configChanges), which reloads the app.
+     */
+    @PluginMethod
+    public void fontScale(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("scale", getContext().getResources().getConfiguration().fontScale);
+        call.resolve(r);
+    }
+
+    /**
      * Status and navigation bars in the app's theme (light or dark, chosen in the app, not
      * only the system's). On Android 15+ the WebView sits between the bars, so the window
      * behind them takes the colour; on older versions the bars themselves do.

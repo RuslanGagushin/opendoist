@@ -3,7 +3,7 @@ import type { Reminder, Task } from '../api/types';
 import { addDays, cap, monthDay, parseYmd, weekdayName, ymd } from '../lib/dates';
 import { t } from '../lib/i18n';
 import { fireAt, fmtWhen, offsetLabel, RELATIVE_CHOICES, reminderLabel } from '../lib/reminders';
-import { useStore } from '../store/store';
+import { useSlice } from '../store/store';
 import { Icon } from './Icon';
 import { anchorOf, Popover, type Anchor } from './Popover';
 import { DayPicker, TimePicker } from './TimePicker';
@@ -78,7 +78,7 @@ export function ReminderPicker({
 
 /** The reminders of a task in its detail panel: each with a remove button, and "+ Add". */
 export function TaskReminders({ task }: { task: Task }) {
-  const store = useStore();
+  const store = useSlice('addReminder', 'deleteReminder', 'reminders');
   const [anchor, setAnchor] = useState<Anchor>(null);
   const list = store.reminders.filter((r) => r.task_id === task.id && !r.deleted_at);
   return (

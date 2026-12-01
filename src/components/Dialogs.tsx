@@ -3,7 +3,7 @@ import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t, tn } from '../lib/i18n';
-import { useStore } from '../store/store';
+import { useStore, useSlice } from '../store/store';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
 import { androidNotifications } from '../lib/widget';
@@ -54,7 +54,7 @@ function ConfirmDialog({ q }: { q: Ask }) {
           if (e.key === 'Escape') done(false);
         }}
       >
-        <div className="modal-b" id="confirm-text" style={{ fontSize: 15 }}>
+        <div className="modal-b" id="confirm-text" style={{ fontSize: '0.9375rem' }}>
           {q.text}
         </div>
         <div className="modal-f">
@@ -139,7 +139,7 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
 
 export function ProjectDialogHost() {
   const dlg = useStore((s) => s.projectDialog);
-  const store = useStore();
+  const store = useSlice('addProject', 'go', 'projects', 'set', 'updateProject');
   const editing = dlg?.mode === 'edit' ? store.projects.find((p) => p.id === dlg.id) : undefined;
   const [name, setName] = useState('');
   const [color, setColor] = useState(DEFAULT_COLOR);
@@ -214,7 +214,7 @@ export function ProjectDialogHost() {
 
 export function LabelDialogHost() {
   const dlg = useStore((s) => s.labelDialog);
-  const store = useStore();
+  const store = useSlice('addLabel', 'labels', 'set', 'updateLabel');
   const editing = dlg?.mode === 'edit' ? store.labels.find((l) => l.id === dlg.id) : undefined;
   const [name, setName] = useState('');
   const [color, setColor] = useState(DEFAULT_COLOR);
@@ -322,7 +322,7 @@ function NotificationSettings() {
 }
 
 export function SettingsHost() {
-  const store = useStore();
+  const store = useSlice('server', 'serverVersion', 'set', 'setTheme', 'settingsOpen', 'theme', 'user');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
   return (

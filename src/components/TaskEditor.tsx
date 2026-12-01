@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { useStore, type NewTask } from '../store/store';
+import { useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, type Anchor } from './Popover';
@@ -25,7 +25,7 @@ export function TaskEditor({
   autoFocus?: boolean;
   keepOpen?: boolean;
 }) {
-  const store = useStore();
+  const store = useSlice('addLabel', 'client', 'labels', 'projects', 'sections');
   const [title, setTitle] = useState(initial.title ?? '');
   const [desc, setDesc] = useState(initial.description ?? '');
   const [due, setDue] = useState<Due | null>(initial.due ?? null);

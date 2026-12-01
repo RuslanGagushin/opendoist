@@ -3,7 +3,7 @@ import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { todayYmd } from '../lib/dates';
-import { byPos, openTasks, todayCount, useStore } from '../store/store';
+import { byPos, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
@@ -28,7 +28,7 @@ function useCollapsed(key: string): [boolean, () => void] {
 }
 
 function ProjectRow({ p, depth }: { p: Project; depth: number }) {
-  const store = useStore();
+  const store = useSlice('archiveProject', 'deleteProject', 'go', 'projects', 'set', 'tasks', 'view');
   const [collapsed, toggle] = useCollapsed('p.' + p.id);
   const [menu, setMenu] = useState<Anchor>(null);
   const kids = store.projects.filter((x) => x.parent_id === p.id && !x.archived).sort(byPos);
@@ -51,7 +51,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
           ) : (
             <span className="ico proj-dot" style={{ color: p.color || '#808080' }} />
           )}
-          <span className="lbl">{p.name}</span>
+          <bdi className="lbl">{p.name}</bdi>
         </button>
         {kids.length > 0 && (
           <button
@@ -107,7 +107,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
 }
 
 function ProjectsGroup() {
-  const store = useStore();
+  const store = useSlice('projects', 'set');
   const [projCollapsed, toggleProj] = useCollapsed('projects');
   const [archCollapsed, toggleArch] = useCollapsed('archived');
   const live = new Set(store.projects.filter((p) => !p.archived).map((p) => p.id));
@@ -145,7 +145,7 @@ function ProjectsGroup() {
 
 /** The phone's "Browse" tab: everything the sidebar holds that the tab bar does not. */
 export function BrowseView() {
-  const store = useStore();
+  const store = useSlice('go', 'pending', 'refresh', 'set', 'tasks', 'user');
   const open = openTasks(store.tasks);
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const name = store.user?.name || store.user?.email || '';
@@ -200,7 +200,7 @@ export function BrowseView() {
 }
 
 export function Sidebar() {
-  const store = useStore();
+  const store = useSlice('go', 'offline', 'pending', 'projects', 'refresh', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
   const asideRef = useRef<HTMLElement>(null);
   // A closed sidebar is off screen: take it out of the tab order and the accessibility tree.
   // (React 18 has no typed `inert` prop, so it is set on the element directly.)

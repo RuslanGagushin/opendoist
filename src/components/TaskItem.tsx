@@ -115,8 +115,9 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
       {showProject && (
         <span className="proj">
           <ProjectGlyph project={project} size={14} />
-          {project ? project.name : t('inbox')}
-          {section ? ' / ' + section.name : ''}
+          <bdi>{project ? project.name : t('inbox')}</bdi>
+          {section ? ' / ' : ''}
+          {section && <bdi>{section.name}</bdi>}
         </span>
       )}
     </div>
@@ -207,10 +208,10 @@ export const TaskItem = memo(function TaskItem({
         <Checkbox task={task} />
         <div className="body">
           {/* The title is the row's keyboard handle: Enter opens the task, like a click on the row. */}
-          <button className="title" aria-label={t('openTaskNamed', { name: task.title })}>
+          <button className="title" dir="auto" aria-label={t('openTaskNamed', { name: task.title })}>
             {task.title}
           </button>
-          {task.description && <div className="desc">{task.description.split('\n')[0]}</div>}
+          {task.description && <div className="desc" dir="auto">{task.description.split('\n')[0]}</div>}
           <TaskMeta task={task} showProject={showProject} />
         </div>
         {!task.completed_at && (

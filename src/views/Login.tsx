@@ -38,7 +38,10 @@ export function Login() {
       await fn(c, url);
     } catch (e) {
       if (e instanceof ApiError) {
-        if (challenge && (e.status === 400 || e.status === 401 || e.status === 403 || e.code.includes('code'))) setErr(t('errMfaCode'));
+        if (e.code === 'network') setErr(t('errNetwork'));
+        else if (e.status === 429) setErr(t('errRateLimit'));
+        else if (e.status >= 500) setErr(t('errServerFailed'));
+        else if (challenge && (e.status === 400 || e.status === 401 || e.status === 403 || e.code.includes('code'))) setErr(t('errMfaCode'));
         else if (e.code === 'invalid_credentials' || (e.status === 401 && mode === 'password')) setErr(t('errCredentials'));
         else if (e.code === 'no_session') setErr(t('errNoSession'));
         else if (e.status === 401) setErr(t('errToken'));
@@ -65,13 +68,13 @@ export function Login() {
   };
 
   return (
-    <div className="login">
-      <form className="login-card" onSubmit={submit}>
+    <main className="login">
+      <form className="login-card" onSubmit={submit} aria-labelledby="login-title">
         <div className="logo">
           <img src="./icon.png" width={32} height={32} alt="" />
           {t('appName')}
         </div>
-        <h2>{t('connectTitle')}</h2>
+        <h1 id="login-title">{t('connectTitle')}</h1>
         <label className="field">
           <span>{t('serverUrl')}</span>
           <input
@@ -103,12 +106,28 @@ export function Login() {
           </>
         ) : (
           <label className="field">
-            <span>{t('apiToken')}</span>
-            <input required type="password" placeholder="ot_…" value={token} onChange={(e) => setToken(e.target.value)} />
-            <div className="hint">{t('tokenHint')}</div>
+            <span id="token-label">{t('apiToken')}</span>
+            <input
+              required
+              type="password"
+              placeholder="ot_…"
+              value={token}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-labelledby="token-label"
+              aria-describedby="token-hint"
+              onChange={(e) => setToken(e.target.value)}
+            />
+            <div className="hint" id="token-hint">
+              {t('tokenHint')}
+            </div>
           </label>
         )}
-        {err && <div className="err">{err}</div>}
+        {/* Always rendered, so screen readers announce a message that appears in it. */}
+        <div className="err" role="alert" hidden={!err}>
+          {err}
+        </div>
         <button className="btn primary" disabled={busy}>
           {busy ? t('checking') : challenge ? t('verify') : t('signIn')}
         </button>
@@ -134,6 +153,6 @@ export function Login() {
           </div>
         )}
       </form>
-    </div>
+    </main>
   );
 }

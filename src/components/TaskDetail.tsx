@@ -3,7 +3,7 @@ import type { Comment } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
-import { byPos, childrenOf, projectPath, useStore } from '../store/store';
+import { byPos, childrenOf, projectPath, useStore, useSlice } from '../store/store';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -20,7 +20,7 @@ function autosize(el: HTMLTextAreaElement | null) {
 }
 
 export function TaskDetail() {
-  const store = useStore();
+  const store = useSlice('client', 'deleteTask', 'detailTaskId', 'duplicateTask', 'labels', 'projects', 'sections', 'set', 'tasks', 'toast', 'updateTask', 'user');
   const id = store.detailTaskId;
   const task = store.tasks.find((x) => x.id === id);
   const [title, setTitle] = useState('');
@@ -35,10 +35,11 @@ export function TaskDetail() {
 
   // Size the title and description to their text after layout, and again whenever the width changes
   // (on a phone the modal's width is only known once it is on screen).
+  // Only when the text changes: autosize forces a layout of the whole page, list included.
   useLayoutEffect(() => {
     autosize(titleRef.current);
     autosize(descRef.current);
-  });
+  }, [id, title, desc]);
   useEffect(() => {
     const el = titleRef.current?.parentElement;
     if (!el) return;
@@ -187,6 +188,7 @@ export function TaskDetail() {
               <div style={{ flex: 1 }}>
                 <textarea
                   className="ttitle"
+                  dir="auto"
                   rows={1}
                   ref={titleRef}
                   value={title}
@@ -199,6 +201,7 @@ export function TaskDetail() {
                 />
                 <textarea
                   className="tdesc"
+                  dir="auto"
                   rows={1}
                   ref={descRef}
                   placeholder={t('description')}
@@ -409,7 +412,7 @@ export function TaskDetail() {
 }
 
 export function QuickAdd() {
-  const store = useStore();
+  const store = useSlice('quickAdd', 'set');
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref, store.quickAdd.open);
   if (!store.quickAdd.open) return null;
@@ -432,7 +435,7 @@ export function QuickAdd() {
 }
 
 function QuickAddEditor({ onClose }: { onClose: () => void }) {
-  const store = useStore();
+  const store = useSlice('addTask', 'quickAdd');
   return (
     <TaskEditor
       mode="new"

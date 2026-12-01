@@ -250,7 +250,9 @@ export function App() {
     <div className="app">
       <Sidebar />
       <main className="main">
-        {offline && <div className="banner">{pending ? tn('offlinePending', pending) : t('offline')}</div>}
+        <div className="banner" role="status" hidden={!offline}>
+          {offline ? (pending ? tn('offlinePending', pending) : t('offline')) : null}
+        </div>
         <TopBar />
         <div className="content">
           <CurrentView />

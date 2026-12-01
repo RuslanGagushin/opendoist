@@ -10,7 +10,7 @@ import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
 import { useChrome } from '../store/chrome';
-import { byPos, liveTasks, openTasks, projectPath, roots, useStore } from '../store/store';
+import { byPos, liveTasks, openTasks, projectPath, roots, useStore, useSlice } from '../store/store';
 
 // ---------------------------------------------------------------- shared
 
@@ -88,7 +88,7 @@ function ViewMenu({
   completedKey?: string;
   manualLabel?: Key;
 }) {
-  const store = useStore();
+  const store = useSlice('projectLayout', 'set', 'setSort', 'showCompleted', 'sortOf', 'sortPrefs');
   const [anchor, setAnchor] = useState<Anchor>(null);
   const pref = store.sortOf(sortKey);
   const layout = layoutKey ? (store.projectLayout[layoutKey] ?? 'list') : null;
@@ -133,7 +133,7 @@ function ViewMenu({
 
 /** "Sorted by Priority" under the title, with a reset, when a view is not in its default order. */
 function SortNote({ sortKey }: { sortKey: string }) {
-  const store = useStore();
+  const store = useSlice('setSort', 'sortOf', 'sortPrefs');
   const pref = store.sortOf(sortKey);
   if (pref.by === 'manual') return null;
   const name = t(SORTS.find((o) => o.by === pref.by)!.key);
@@ -256,7 +256,7 @@ export function TodayView() {
 const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
 
 export function UpcomingView() {
-  const store = useStore();
+  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTask');
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
@@ -446,7 +446,7 @@ export function UpcomingView() {
 // ---------------------------------------------------------------- project
 
 function SectionBlock({ section, tasks, projectId, manual }: { section: Section | null; tasks: Task[]; projectId: string; manual: boolean }) {
-  const store = useStore();
+  const store = useSlice('deleteSection', 'tasks', 'updateSection');
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState<Anchor>(null);
   const [renaming, setRenaming] = useState(false);
@@ -485,7 +485,7 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
             />
           ) : (
             <span className="title" onDoubleClick={startRename}>
-              {section.name} <span className="cnt">{tasks.length || ''}</span>
+              <bdi>{section.name}</bdi> <span className="cnt">{tasks.length || ''}</span>
             </span>
           )}
           <span className="acts">
@@ -560,7 +560,7 @@ function SectionAdder({ projectId, board }: { projectId: string; board?: boolean
 }
 
 export function ProjectView({ id }: { id: string }) {
-  const store = useStore();
+  const store = useSlice('archiveProject', 'go', 'projectLayout', 'projects', 'sections', 'set', 'showCompleted', 'sortOf', 'sortPrefs', 'tasks', 'updateTask');
   const [dragOver, setDragOver] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const project = store.projects.find((p) => p.id === id);
@@ -630,7 +630,7 @@ export function ProjectView({ id }: { id: string }) {
           <span className="n" style={{ textAlign: 'left' }}>
             {p.name}
           </span>
-          <span className="cnt" style={{ color: 'var(--text-3)', fontSize: 12 }}>
+          <span className="cnt" style={{ color: 'var(--text-3)', fontSize: '0.75rem' }}>
             {openTasks(store.tasks).filter((x) => x.project_id === p.id && !x.parent_id).length || ''}
           </span>
         </button>
@@ -668,7 +668,7 @@ export function ProjectView({ id }: { id: string }) {
               >
                 <div className="section-h">
                   <span className="title">
-                    {s ? s.name : t('noSection')} <span className="cnt">{list.length || ''}</span>
+                    <bdi>{s ? s.name : t('noSection')}</bdi> <span className="cnt">{list.length || ''}</span>
                   </span>
                 </div>
                 {list.map((x) => (
@@ -721,7 +721,7 @@ export function ProjectView({ id }: { id: string }) {
 // ---------------------------------------------------------------- labels
 
 export function LabelView({ id }: { id: string }) {
-  const store = useStore();
+  const store = useSlice('labels', 'projects', 'set', 'sortOf', 'sortPrefs', 'tasks');
   const label = store.labels.find((l) => l.id === id);
   const pref = store.sortOf('label:' + id);
   const list = sortTasks(
@@ -748,7 +748,7 @@ export function LabelView({ id }: { id: string }) {
 }
 
 export function FiltersView() {
-  const store = useStore();
+  const store = useSlice('deleteLabel', 'go', 'labels', 'projects', 'set', 'tasks');
   const [menu, setMenu] = useState<{ a: Anchor; id: string } | null>(null);
   const open = liveTasks(store.tasks, store.projects);
   const labels = [...store.labels].sort(byPos);
@@ -768,7 +768,7 @@ export function FiltersView() {
               <Icon name="tag" size={18} />
             </span>
             <button className="n">{l.name}</button>
-            <span style={{ color: 'var(--text-3)', fontSize: 12 }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
+            <span style={{ color: 'var(--text-3)', fontSize: '0.75rem' }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
             <span className="acts">
               <button
                 className="icon-btn sm"
@@ -840,7 +840,7 @@ export function CompletedView() {
 // ---------------------------------------------------------------- search
 
 export function SearchView({ q }: { q: string }) {
-  const store = useStore();
+  const store = useSlice('go', 'projects', 'tasks');
   const [text, setText] = useState(q);
   const needle = text.trim().toLowerCase();
   const results = needle

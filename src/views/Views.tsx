@@ -269,6 +269,10 @@ export function UpcomingView() {
   const [base, setBase] = useState(today);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [active, setActive] = useState(today);
+  useEffect(() => {
+    useChrome.setState({ day: active });
+    return () => useChrome.setState({ day: '' });
+  }, [active]);
   const [dragOver, setDragOver] = useState<string | null>(null);
   // Bumped by the Today button, so it scrolls back even when today is already shown.
   const [jump, setJump] = useState(0);

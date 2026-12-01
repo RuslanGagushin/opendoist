@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
-import { dueLabel, dueTone } from '../lib/dates';
+import { dueLabel, dueTone, todayYmd } from '../lib/dates';
+import { useChrome } from '../store/chrome';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
 import { byPos, childrenOf, projectPath, useStore, useSlice } from '../store/store';
@@ -464,10 +465,7 @@ export function defaultsForView() {
   const v = useStore.getState().view;
   if (v.kind === 'project') return { project_id: v.id };
   if (v.kind === 'label') return { labels: [v.id] };
-  if (v.kind === 'today') {
-    const d = new Date();
-    const p = (n: number) => String(n).padStart(2, '0');
-    return { due: { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` } };
-  }
+  if (v.kind === 'today') return { due: { date: todayYmd() } };
+  if (v.kind === 'upcoming') return { due: { date: useChrome.getState().day || todayYmd() } };
   return {};
 }

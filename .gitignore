@@ -9,4 +9,8 @@ android/.gradle
 *.jks
 *.keystore
 *.p8
-.impeccable
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/design.json
+!.impeccable/surfaces/
+!.impeccable/critique/

@@ -18,6 +18,16 @@ export interface RawResponse {
   body: string;
 }
 
+/** Where the desktop app stands with an update from the GitHub releases. */
+export type UpdateStatus = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'current' | 'error' | 'unsupported';
+export interface UpdateState {
+  status: UpdateStatus;
+  currentVersion: string;
+  version: string | null;
+  percent: number;
+  error: string | null;
+}
+
 declare global {
   interface Window {
     otNative?: {
@@ -27,6 +37,11 @@ declare global {
       onNotifyAction?(cb: (a: { action: 'open' | 'done'; taskId: string }) => void): () => void;
       getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: boolean; platform: string }>;
       setSettings?(patch: { background?: boolean; openAtLogin?: boolean }): Promise<boolean>;
+      getUpdateState?(): Promise<UpdateState>;
+      checkForUpdates?(): Promise<UpdateState>;
+      downloadUpdate?(): Promise<void>;
+      installUpdate?(): Promise<void>;
+      onUpdate?(cb: (s: UpdateState) => void): () => void;
     };
   }
 }

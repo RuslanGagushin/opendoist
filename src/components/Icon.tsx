@@ -32,6 +32,7 @@ const P: Record<string, string> = {
   keyboard: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8',
   cloudUp:'M7 19h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 10.1 4.5 4.5 0 0 0 7 19zM12 16.5v-5M9.75 13.5 12 11.25l2.25 2.25',
   refresh: 'M20 11a8 8 0 0 0-14.7-4.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14.7 4.3L20 16M20 20v-4h-4',
+  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14',
   archive: 'M4 5h16v4H4zM5 9v10h14V9M10 13h4',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   board: 'M4 5h4v14H4zM10 5h4v10h-4zM16 5h4v7h-4z',

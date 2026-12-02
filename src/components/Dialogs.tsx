@@ -7,6 +7,7 @@ import { useStore, useSlice } from '../store/store';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
 import { androidNotifications } from '../lib/widget';
+import type { UpdateState } from '../api/transport';
 
 // ---------------------------------------------------------------- confirm
 
@@ -321,6 +322,61 @@ function NotificationSettings() {
   return null;
 }
 
+/** App version and in-app updates from the project's GitHub releases (desktop). */
+function UpdateSettings() {
+  const native = window.otNative;
+  const [state, setState] = useState<UpdateState | null>(null);
+
+  useEffect(() => {
+    if (!native?.getUpdateState) return;
+    let live = true;
+    void native.getUpdateState().then((s) => live && setState(s)).catch(() => {});
+    const off = native.onUpdate?.((s) => setState(s));
+    return () => {
+      live = false;
+      off?.();
+    };
+  }, []);
+
+  if (!state) return null;
+  const { status } = state;
+  const check = () => void native?.checkForUpdates?.().then(setState);
+
+  let text: string | null = null;
+  if (status === 'checking') text = t('updateChecking');
+  if (status === 'available' && state.version) text = t('updateAvailable', { version: state.version });
+  if (status === 'downloading') text = t('updateDownloading', { percent: state.percent });
+  if (status === 'ready' && state.version) text = t('updateReady', { version: state.version });
+  if (status === 'current') text = t('updateCurrent');
+  if (status === 'error') text = t('updateError', { msg: state.error || '—' });
+
+  return (
+    <div className="field">
+      <span>{t('updates')}</span>
+      <div className="hint" style={{ marginBottom: 8 }}>
+        {t('appVersion', { version: state.currentVersion })}
+      </div>
+      {text && <div style={{ marginBottom: 8 }}>{text}</div>}
+      {status === 'unsupported' && <div className="hint">{t('updateInstalledOnly')}</div>}
+      {(status === 'idle' || status === 'current' || status === 'error') && (
+        <button className="btn secondary" onClick={check}>
+          <Icon name="refresh" size={16} /> {t('checkForUpdates')}
+        </button>
+      )}
+      {status === 'available' && (
+        <button className="btn secondary" onClick={() => void native?.downloadUpdate?.()}>
+          <Icon name="download" size={16} /> {t('updateDownload')}
+        </button>
+      )}
+      {status === 'ready' && (
+        <button className="btn primary" onClick={() => void native?.installUpdate?.()}>
+          <Icon name="refresh" size={16} /> {t('updateInstall')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function SettingsHost() {
   const store = useSlice('server', 'serverVersion', 'set', 'setTheme', 'settingsOpen', 'theme', 'user');
   if (!store.settingsOpen) return null;
@@ -358,6 +414,7 @@ export function SettingsHost() {
           <option value="dark">{t('themeDark')}</option>
         </select>
       </label>
+      <UpdateSettings />
       <button className="btn secondary" onClick={() => void askSignOut()}>
         <Icon name="logout" size={16} /> {t('signOut')}
       </button>

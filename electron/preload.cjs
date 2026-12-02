@@ -11,4 +11,14 @@ contextBridge.exposeInMainWorld('otNative', {
   },
   getSettings: () => ipcRenderer.invoke('ot:settings'),
   setSettings: (patch) => ipcRenderer.invoke('ot:settings:set', patch),
+  // Updates from the GitHub releases of the project (installed app only).
+  getUpdateState: () => ipcRenderer.invoke('ot:update:state'),
+  checkForUpdates: () => ipcRenderer.invoke('ot:update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('ot:update:download'),
+  installUpdate: () => ipcRenderer.invoke('ot:update:install'),
+  onUpdate: (cb) => {
+    const h = (_e, s) => cb(s);
+    ipcRenderer.on('ot:update', h);
+    return () => ipcRenderer.removeListener('ot:update', h);
+  },
 });

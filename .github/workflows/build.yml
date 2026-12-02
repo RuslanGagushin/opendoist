@@ -67,7 +67,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: OpenDoist-windows-${{ steps.package.outputs.signing }}-${{ github.sha }}
-          path: release/*.exe
+          # The installer, its differential-update data and the update feed (latest.yml).
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
           if-no-files-found: error
           retention-days: 30
 
@@ -123,7 +127,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: OpenDoist-macos-${{ steps.package.outputs.signing }}-${{ github.sha }}
-          path: release/OpenDoist-*-arm64.dmg
+          # The disk image, the zip the updater installs from, and its update feed.
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
           if-no-files-found: error
           retention-days: 30
 

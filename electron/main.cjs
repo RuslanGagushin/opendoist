@@ -201,6 +201,84 @@ function checkReminders() {
   }
 }
 
+// ---- updates ----------------------------------------------------------------
+//
+// Updates come from the project's GitHub releases: electron-builder writes
+// latest.yml (Windows) and latest-mac.yml (macOS) next to the installers, and the
+// updater compares their version with the running app. Downloading and restarting
+// are separate steps, so the user decides when to spend the traffic and when to
+// close the app. Only the installed app can update itself; a browser or a dev run
+// reports "unsupported".
+
+const update = {
+  status: 'idle', // idle | checking | available | downloading | ready | current | error | unsupported
+  currentVersion: app.getVersion(),
+  version: null,
+  percent: 0,
+  error: null,
+};
+let updaterBound = false;
+
+function setUpdate(patch) {
+  Object.assign(update, patch);
+  send('ot:update', update);
+  return update;
+}
+
+function updateSupported() {
+  return app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin');
+}
+
+function updater() {
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = false;
+  // An update fetched but not installed restarts into the new version on the next quit.
+  autoUpdater.autoInstallOnAppQuit = true;
+  if (!updaterBound) {
+    updaterBound = true;
+    autoUpdater.on('checking-for-update', () => setUpdate({ status: 'checking', error: null }));
+    autoUpdater.on('update-available', (info) => setUpdate({ status: 'available', version: info.version, percent: 0, error: null }));
+    autoUpdater.on('update-not-available', () => setUpdate({ status: 'current', percent: 0, error: null }));
+    autoUpdater.on('download-progress', (p) => setUpdate({ status: 'downloading', percent: Math.round(p.percent) }));
+    autoUpdater.on('update-downloaded', (info) => setUpdate({ status: 'ready', version: info.version, percent: 100 }));
+    autoUpdater.on('error', (e) => setUpdate({ status: 'error', error: String(e?.message || e) }));
+  }
+  return autoUpdater;
+}
+
+ipcMain.handle('ot:update:state', () => (updateSupported() ? update : setUpdate({ status: 'unsupported' })));
+
+ipcMain.handle('ot:update:check', async () => {
+  if (!updateSupported()) return setUpdate({ status: 'unsupported' });
+  try {
+    await updater().checkForUpdates();
+  } catch (e) {
+    setUpdate({ status: 'error', error: String(e?.message || e) });
+  }
+  return update;
+});
+
+ipcMain.handle('ot:update:download', async () => {
+  if (!updateSupported()) return;
+  try {
+    await updater().downloadUpdate();
+  } catch (e) {
+    setUpdate({ status: 'error', error: String(e?.message || e) });
+  }
+});
+
+ipcMain.handle('ot:update:install', () => {
+  if (!updateSupported()) return;
+  quitting = true;
+  updater().quitAndInstall(false, true);
+});
+
+function checkForUpdatesOnStart() {
+  if (!updateSupported()) return;
+  // Not during the first seconds: opening the window matters more than a check.
+  setTimeout(() => updater().checkForUpdates().catch((e) => debug('update check failed', e)), 20_000);
+}
+
 // ---- start ------------------------------------------------------------------
 
 if (!app.requestSingleInstanceLock()) {
@@ -215,6 +293,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow(!hidden);
     createTray();
     setInterval(checkReminders, 15_000);
+    checkForUpdatesOnStart();
     app.on('activate', showWindow);
   });
   app.on('before-quit', () => (quitting = true));

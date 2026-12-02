@@ -32,10 +32,12 @@ function useTheme() {
 }
 
 function useShortcuts() {
+  const characterShortcuts = useStore((s) => s.characterShortcuts);
   useEffect(() => {
-    let g = false;
+    let goUntil = 0;
     const h = (e: KeyboardEvent) => {
       const s = useStore.getState();
+      if (!s.token || e.defaultPrevented || e.isComposing) return;
       const el = e.target as HTMLElement;
       const typing = el.closest('input, textarea, select, [contenteditable]');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
@@ -45,8 +47,13 @@ function useShortcuts() {
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.scrim, .pop')) return;
-      if (g) {
-        g = false;
+      if (e.key === 'Escape' && s.selected.size) {
+        s.set({ selected: new Set() });
+        return;
+      }
+      if (!characterShortcuts && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (Date.now() < goUntil) {
+        goUntil = 0;
         const map: Record<string, Parameters<typeof s.go>[0]> = {
           i: { kind: 'inbox' },
           t: { kind: 'today' },
@@ -69,10 +76,7 @@ function useShortcuts() {
       } else if (e.key === 'm') {
         s.set({ sidebarOpen: !s.sidebarOpen });
       } else if (e.key === 'g') {
-        g = true;
-        setTimeout(() => (g = false), 1500);
-      } else if (e.key === 'Escape' && s.selected.size) {
-        s.set({ selected: new Set() });
+        goUntil = Date.now() + 1500;
       } else if (!el.closest('.task')) {
         // Into the list from anywhere outside it: J or ↓ takes the first task, K or ↑ the last.
         // The arrows only when nothing else has focus, so they still scroll and work in menus.
@@ -89,7 +93,7 @@ function useShortcuts() {
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, []);
+  }, [characterShortcuts]);
 }
 
 function useResponsiveSidebar() {
@@ -199,6 +203,7 @@ function goBack() {
 
 function TopBar() {
   const set = useStore((s) => s.set);
+  const characterShortcuts = useStore((s) => s.characterShortcuts);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const { title, kind, condensed } = useChrome();
@@ -242,7 +247,7 @@ function TopBar() {
       )}
       <span className="sp" />
       {!phone && (
-        <button className="icon-btn" title={t('search') + ' (/)'} aria-label={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+        <button className="icon-btn" title={t('search') + (characterShortcuts ? ' (/)' : '')} aria-label={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
           <Icon name="search" size={18} />
         </button>
       )}

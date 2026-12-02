@@ -67,23 +67,24 @@ export function BulkBar() {
   );
 }
 
-const SHEET: { group: Key; rows: [string[], Key][] }[] = [
+const SHEET: { group: Key; rows: [string[], Key, boolean?][] }[] = [
   {
     group: 'scGroupGeneral',
     rows: [
-      [['Q'], 'scAdd'],
-      [['/'], 'scSearch'],
-      [['M'], 'scSidebar'],
-      [['?'], 'scHelp'],
+      [['Q'], 'scAdd', true],
+      [['/'], 'scSearch', true],
+      [['M'], 'scSidebar', true],
+      [['?'], 'scHelp', true],
+      [['Ctrl/⌘', 'B'], 'scSidebar'],
     ],
   },
   {
     group: 'scGroupNav',
     rows: [
-      [['G', 'I'], 'scGoInbox'],
-      [['G', 'T'], 'scGoToday'],
-      [['G', 'U'], 'scGoUpcoming'],
-      [['G', 'V'], 'scGoLabels'],
+      [['G', 'I'], 'scGoInbox', true],
+      [['G', 'T'], 'scGoToday', true],
+      [['G', 'U'], 'scGoUpcoming', true],
+      [['G', 'V'], 'scGoLabels', true],
     ],
   },
   {
@@ -112,6 +113,7 @@ const SHEET: { group: Key; rows: [string[], Key][] }[] = [
 
 export function ShortcutsHost() {
   const open = useStore((s) => s.shortcutsOpen);
+  const characterShortcuts = useStore((s) => s.characterShortcuts);
   const set = useStore((s) => s.set);
   if (!open) return null;
   const close = () => set({ shortcutsOpen: false });
@@ -126,25 +128,28 @@ export function ShortcutsHost() {
       }
     >
       <div className="shortcuts">
-        {SHEET.map((g) => (
-          <section key={g.group}>
-            <h3>{t(g.group)}</h3>
-            <dl>
-              {g.rows.map(([keys, label]) => (
-                <div key={label}>
-                  <dt>{t(label)}</dt>
-                  <dd>
-                    {keys.map((k, i) => (
-                      <kbd key={i}>{k}</kbd>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
+        {SHEET.map(({ group, rows }) => {
+          const available = rows.filter(([, , globalCharacter]) => characterShortcuts || !globalCharacter);
+          if (!available.length) return null;
+          return (
+            <section key={group}>
+              <h3>{t(group)}</h3>
+              <dl>
+                {available.map(([keys, label]) => (
+                  <div key={keys.join(' ')}>
+                    <dt>{t(label)}</dt>
+                    <dd>
+                      {keys.map((k, i) => (
+                        <kbd key={i}>{k}</kbd>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          );
+        })}
       </div>
     </Modal>
   );
 }
-

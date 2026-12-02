@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
+import { version as appVersion } from '../../package.json';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t, tn } from '../lib/i18n';
 import { useStore, useSlice } from '../store/store';
@@ -322,7 +323,7 @@ function NotificationSettings() {
   return null;
 }
 
-/** App version and in-app updates from the project's GitHub releases (desktop). */
+/** In-app updates from the project's GitHub releases (desktop). */
 function UpdateSettings() {
   const native = window.otNative;
   const [state, setState] = useState<UpdateState | null>(null);
@@ -353,9 +354,6 @@ function UpdateSettings() {
   return (
     <div className="field">
       <span>{t('updates')}</span>
-      <div className="hint" style={{ marginBottom: 8 }}>
-        {t('appVersion', { version: state.currentVersion })}
-      </div>
       {text && <div style={{ marginBottom: 8 }}>{text}</div>}
       {status === 'unsupported' && <div className="hint">{t('updateInstalledOnly')}</div>}
       {(status === 'idle' || status === 'current' || status === 'error') && (
@@ -378,7 +376,7 @@ function UpdateSettings() {
 }
 
 export function SettingsHost() {
-  const store = useSlice('server', 'serverVersion', 'set', 'setTheme', 'settingsOpen', 'theme', 'user');
+  const store = useSlice('characterShortcuts', 'server', 'serverVersion', 'set', 'setCharacterShortcuts', 'setTheme', 'settingsOpen', 'theme', 'user');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
   return (
@@ -405,7 +403,10 @@ export function SettingsHost() {
           </div>
         )}
       </div>
-      <NotificationSettings />
+      <div className="field">
+        <span>{t('appVersion')}</span>
+        <div>{appVersion}</div>
+      </div>
       <label className="field">
         <span>{t('theme')}</span>
         <select value={store.theme} onChange={(e) => store.setTheme(e.target.value as 'system')}>
@@ -414,6 +415,19 @@ export function SettingsHost() {
           <option value="dark">{t('themeDark')}</option>
         </select>
       </label>
+      <div className="field">
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={store.characterShortcuts}
+            aria-describedby="character-shortcuts-hint"
+            onChange={(e) => store.setCharacterShortcuts(e.target.checked)}
+          />
+          {t('characterShortcuts')}
+        </label>
+        <div className="hint" id="character-shortcuts-hint">{t('characterShortcutsHint')}</div>
+      </div>
+      <NotificationSettings />
       <UpdateSettings />
       <button className="btn secondary" onClick={() => void askSignOut()}>
         <Icon name="logout" size={16} /> {t('signOut')}

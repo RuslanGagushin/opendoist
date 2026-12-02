@@ -22,89 +22,101 @@ export function useTouchCardDrag(
     let timer = 0;
     let raf = 0;
     let card: HTMLElement | null = null;
-    let active = false;
+    let layer: HTMLDivElement | null = null;
+    let preview: HTMLElement | null = null;
     let startX = 0;
     let startY = 0;
     let x = 0;
     let y = 0;
-    let startScroll = 0;
     let col: string | null = null;
 
     const colAt = () => {
-      if (!card) return null;
-      card.style.visibility = 'hidden'; // look under the lifted card
-      const el = document.elementFromPoint(x, y);
-      card.style.visibility = '';
-      return (el?.closest('[data-col]') as HTMLElement | null)?.dataset.col ?? null;
+      const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-col]');
+      return target && board.contains(target) ? target.dataset.col ?? null : null;
     };
-    const place = () => {
-      if (!card) return;
-      const dx = x - startX + (board.scrollLeft - startScroll);
-      card.style.transform = `translate(${dx}px, ${y - startY}px) rotate(2deg) scale(1.03)`;
+    const highlight = () => {
       const c = colAt();
       if (c !== col) cb.current.onOver((col = c));
-    };
-    const tick = () => {
-      if (!active) return;
-      const b = board.getBoundingClientRect();
-      const edge = 48;
-      const dx = x < b.left + edge ? -(b.left + edge - x) / 4 : x > b.right - edge ? (x - (b.right - edge)) / 4 : 0;
-      if (dx) {
-        board.scrollLeft += dx;
-        place();
-      }
-      raf = requestAnimationFrame(tick);
     };
     const reset = () => {
       clearTimeout(timer);
       cancelAnimationFrame(raf);
-      if (card) {
-        card.style.transform = '';
-        card.classList.remove('lifted-card');
+      card?.classList.remove('drag-source');
+      if (layer) {
+        layer.remove();
+        document.body.classList.remove('reordering');
       }
-      document.body.classList.remove('reordering');
       card = null;
-      active = false;
+      layer = null;
+      preview = null;
       if (col !== null) cb.current.onOver((col = null));
+    };
+    const tick = () => {
+      if (!card?.isConnected) return reset();
+      const b = board.getBoundingClientRect();
+      const edge = Math.min(48, b.width / 2);
+      const left = Math.min(edge, Math.max(0, b.left + edge - x));
+      const right = Math.min(edge, Math.max(0, x - (b.right - edge)));
+      const dx = (right - left) / 4;
+      if (dx && y >= b.top && y <= b.bottom) {
+        const before = board.scrollLeft;
+        board.scrollLeft = Math.max(0, Math.min(board.scrollWidth - board.clientWidth, before + dx));
+        if (board.scrollLeft !== before) highlight();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const lift = () => {
+      if (!card?.isConnected) return reset();
+      const bounds = card.getBoundingClientRect();
+      // The preview must not contribute to the board's scrollable width.
+      layer = document.createElement('div');
+      layer.className = 'card-drag-layer';
+      layer.setAttribute('inert', '');
+      layer.setAttribute('aria-hidden', 'true');
+      preview = card.cloneNode(true) as HTMLElement;
+      preview.classList.add('lifted-card');
+      preview.removeAttribute('data-id');
+      Object.assign(preview.style, { left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px` });
+      layer.append(preview);
+      document.body.append(layer);
+      card.classList.add('drag-source');
+      document.body.classList.add('reordering');
+      navigator.vibrate?.(8);
+      highlight();
+      raf = requestAnimationFrame(tick);
     };
 
     const start = (e: TouchEvent) => {
       if (e.touches.length !== 1) return reset();
       const c = (e.target as Element).closest<HTMLElement>('.card[data-id]');
-      if (!c || !board.contains(c) || (e.target as Element).closest('input, textarea, .editor, .check')) return;
+      if (!c || !board.contains(c) || (e.target as Element).closest('input, textarea, .editor, .check, .hover-acts')) return;
       card = c;
       startX = x = e.touches[0].clientX;
       startY = y = e.touches[0].clientY;
-      timer = window.setTimeout(() => {
-        if (!card) return;
-        active = true;
-        startScroll = board.scrollLeft;
-        card.classList.add('lifted-card');
-        document.body.classList.add('reordering');
-        navigator.vibrate?.(8);
-        place();
-        raf = requestAnimationFrame(tick);
-      }, 380);
+      timer = window.setTimeout(lift, 380);
     };
     const move = (e: TouchEvent) => {
       if (!card) return;
+      if (e.touches.length !== 1) return reset();
       const t = e.touches[0];
-      if (!active) {
+      if (!preview) {
         if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) reset(); // a scroll, not a drag
         return;
       }
       e.preventDefault();
       x = t.clientX;
       y = t.clientY;
-      place();
+      preview.style.transform = `translate(${x - startX}px, ${y - startY}px)`;
+      highlight();
     };
     const end = (e: TouchEvent) => {
-      if (!active) return reset();
+      if (!preview) return reset();
       e.preventDefault(); // no click (which would open the task) after a drop
       const id = card?.dataset.id;
+      const source = card?.closest<HTMLElement>('[data-col]')?.dataset.col;
       const target = colAt();
       reset();
-      if (id && target) cb.current.onDrop(id, target);
+      if (id && target && target !== source) cb.current.onDrop(id, target);
     };
     const menu = (e: Event) => card && e.preventDefault();
 

@@ -25,7 +25,7 @@
   /* lines */
   --line: #e3e5e7;
   --line-2: #d5d9de;
-  --line-input: #d5d9de;
+  --line-input: #808b98; /* visible control edges, distinct from decorative separators */
   --line-hover: color-mix(in srgb, var(--text-3) 55%, var(--line));
   /* the accent: links, focus, the chosen item; --cta for filled buttons */
   --accent: #0061c2;
@@ -94,7 +94,7 @@
   --tag: #c9ced4;
   --line: #2a2e34;
   --line-2: #353a42;
-  --line-input: #353a42;
+  --line-input: #667688;
   --accent: #4da1fe;
   --accent-strong: #0061c2;
   --accent-strong-hover: #0054a8;
@@ -121,6 +121,15 @@
 /* live regions stay in the DOM while empty; their display rules must not show them */
 [hidden] {
   display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 html,
 body,
@@ -605,6 +614,7 @@ kbd,
 .content {
   flex: 1;
   overflow-y: auto;
+  position: relative; /* keep off-screen status regions inside the list's scrollport */
 }
 .view {
   max-width: 800px;
@@ -1497,7 +1507,7 @@ kbd,
   margin: 2px 2px 6px;
   padding: 6px 8px;
   width: calc(100% - 4px);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-s);
   background: var(--bg-input);
   outline: none;
@@ -1506,6 +1516,7 @@ kbd,
 .menu-search:focus {
   border-color: var(--accent);
   box-shadow: var(--ring);
+  outline: 2px solid transparent;
 }
 .menu-group {
   font-size: 0.75rem;
@@ -1767,22 +1778,23 @@ kbd,
   color: var(--text);
   margin-bottom: 6px;
 }
-.field input,
+.field input:not([type='checkbox'], [type='radio']),
 .field select,
 .field textarea {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-s);
   padding: 7px 10px;
   background: var(--bg-input);
   outline: none;
   transition: border-color 0.12s, box-shadow 0.12s;
 }
-.field input:focus,
+.field input:not([type='checkbox'], [type='radio']):focus,
 .field select:focus,
 .field textarea:focus {
   border-color: var(--accent);
   box-shadow: var(--ring);
+  outline: 2px solid transparent;
 }
 .swatches {
   display: grid;
@@ -1971,7 +1983,7 @@ kbd,
 }
 .comment-box .inp {
   flex: 1;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-input);
   border-radius: var(--r-m);
   overflow: hidden;
   transition: border-color 0.12s, box-shadow 0.12s;
@@ -1979,6 +1991,7 @@ kbd,
 .comment-box .inp:focus-within {
   border-color: var(--accent);
   box-shadow: var(--ring);
+  outline: 2px solid transparent;
 }
 .comment-box textarea {
   width: 100%;
@@ -2086,7 +2099,7 @@ kbd,
   border-radius: var(--r-m);
   padding: 4px 8px 8px;
 }
-:root[data-theme='dark'] .column {
+:root[data-theme='dark'] .column:not(.drop) {
   background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 .column .section-h {
@@ -2276,6 +2289,18 @@ kbd,
 .login .alt button:hover {
   text-decoration: underline;
 }
+@media (forced-colors: active) {
+  .login .btn.primary {
+    border: 1px solid ButtonText;
+  }
+  .login .btn.primary:disabled {
+    border-color: GrayText;
+    opacity: 1;
+  }
+  .login .alt button {
+    text-decoration: underline;
+  }
+}
 .err {
   color: var(--p1);
   font-size: 0.875rem;
@@ -2311,7 +2336,6 @@ kbd,
 .tabbar {
   display: none;
 }
-.sheet-grab,
 .send-btn {
   display: none;
 }
@@ -2583,16 +2607,8 @@ kbd,
     padding-bottom: env(safe-area-inset-bottom);
     animation: sheet-in 0.34s var(--ease-sheet);
   }
-  .scrim.sheet .sheet-grab {
-    display: block;
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-2);
-    margin: 8px auto 0;
-  }
   .scrim.sheet .editor .fields {
-    padding: 10px 16px 0;
+    padding: 16px 16px 0;
   }
   .scrim.sheet .editor .chips {
     flex-wrap: nowrap;
@@ -2620,14 +2636,18 @@ kbd,
     padding: 8px 12px 8px 8px;
     border-top: 0;
   }
-  .scrim.sheet .editor .foot .btn {
+  .scrim.sheet .editor .foot .btn.primary {
     display: none;
+  }
+  .scrim.sheet .editor .foot .btn.secondary,
+  .scrim.sheet .editor .foot .proj-pick {
+    min-height: 44px;
   }
   .scrim.sheet .send-btn {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    flex: 0 0 44px;
+    height: 44px;
     border-radius: var(--r-m);
     background: var(--accent-strong);
     color: var(--on-accent);
@@ -2791,6 +2811,21 @@ kbd,
   }
 }
 
+/* ---------- task lists ---------- */
+.task-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-block: 8px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.task-pages span {
+  margin-inline-end: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- drag to reorder ---------- */
 .dnd-row {
   position: relative;
@@ -2881,11 +2916,20 @@ kbd,
 .dnd-row.lifted .task::before {
   display: none;
 }
-.card.lifted-card {
-  position: relative;
-  z-index: 20;
+.card-drag-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+.card-drag-layer .lifted-card {
+  position: absolute;
   box-shadow: var(--shadow);
   will-change: transform;
+}
+.card.drag-source {
+  opacity: 0.4;
 }
 @media (pointer: coarse) {
   .card {
@@ -2946,7 +2990,7 @@ body.reordering {
   border-radius: var(--r-m);
   background: var(--bg);
   color: var(--text-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-input);
   box-shadow: var(--shadow-1);
   transition: border-color 0.15s, background 0.15s;
 }
@@ -2958,6 +3002,7 @@ body.reordering {
 .search-field:focus-within {
   border-color: var(--accent);
   box-shadow: var(--ring);
+  outline: 2px solid transparent;
 }
 .search-field input {
   flex: 1;

@@ -156,17 +156,17 @@ export function InboxView() {
   const all = useStore((s) => s.tasks);
   const showDone = useStore((s) => !!s.showCompleted.inbox);
   const pref = useStore((s) => s.sortOf('inbox'));
-  const open = sortTasks(roots(openTasks(all).filter((x) => !x.project_id), all), pref);
-  const done = all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted);
+  const open = useMemo(() => sortTasks(roots(openTasks(all).filter((x) => !x.project_id), all), pref), [all, pref]);
+  const done = useMemo(() => showDone ? all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted) : [], [all, showDone]);
   return (
     <div className="view">
       <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
         <ViewMenu sortKey="inbox" completedKey="inbox" />
       </Header>
-      <TaskList tasks={open} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined} />
+      <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined} />
       <AddTaskRow defaults={{ project_id: null }} />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
-      {showDone && <TaskList tasks={done} nested={false} />}
+      {showDone && <TaskList tasks={done} pageLabel={t('completed')} nested={false} />}
     </div>
   );
 }

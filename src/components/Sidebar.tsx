@@ -201,7 +201,7 @@ export function BrowseView() {
 }
 
 export function Sidebar() {
-  const store = useSlice('go', 'offline', 'pending', 'projects', 'refresh', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
+  const store = useSlice('characterShortcuts', 'go', 'offline', 'pending', 'projects', 'refresh', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
   const asideRef = useRef<HTMLElement>(null);
   // A closed sidebar is off screen: take it out of the tab order and the accessibility tree.
   // (React 18 has no typed `inert` prop, so it is set on the element directly.)
@@ -240,12 +240,12 @@ export function Sidebar() {
           <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
             <Icon name="search" size={16} />
             <span className="lbl">{t('search')}…</span>
-            <kbd>/</kbd>
+            {store.characterShortcuts && <kbd aria-hidden="true">/</kbd>}
           </button>
           <button className="sb-new" onClick={() => store.set({ quickAdd: { open: true } })}>
             <Icon name="plus" size={16} />
             <span className="lbl">{t('addTask')}</span>
-            <kbd>Q</kbd>
+            {store.characterShortcuts && <kbd aria-hidden="true">Q</kbd>}
           </button>
         </div>
         <div className="sb-scroll">
@@ -279,7 +279,7 @@ export function Sidebar() {
         items={[
           { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
-          { label: t('shortcuts'), hint: '?', icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
+          { label: t('shortcuts'), hint: store.characterShortcuts ? '?' : undefined, icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
           { sep: true },
           { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => void askSignOut() },
         ]}

@@ -12,6 +12,17 @@ export function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
 }
 
+/** Inline editors replace their trigger; restore focus when it is rendered again. */
+export function useInlineEditorTrigger(open: boolean) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (wasOpen.current && !open && document.activeElement === document.body) ref.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  return ref;
+}
+
 /**
  * Focus handling for a dialog or popover while it is open: focus moves into it
  * (unless a field inside already took it with autoFocus), Tab cycles inside it,

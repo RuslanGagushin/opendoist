@@ -174,6 +174,7 @@ export function TaskEditor({
           <input
             ref={inputRef}
             autoFocus={autoFocus}
+            aria-label={t('taskName')}
             placeholder={mode === 'new' ? t('taskName') : ''}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -184,6 +185,7 @@ export function TaskEditor({
         <textarea
           className="desc-input"
           rows={1}
+          aria-label={t('description')}
           placeholder={t('description')}
           value={desc}
           onChange={(e) => {

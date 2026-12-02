@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
+import { useInlineEditorTrigger } from '../lib/a11y';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
@@ -28,7 +29,8 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
         // In a list, completing shows the tick, the row slides away, and the list closes the gap
         // before the task actually goes (as in Things). With reduced motion the row only fades.
         const row = e.currentTarget.closest<HTMLElement>('.task');
-        if (task.completed_at || !row || ticking) return toggle(task.id);
+        if (ticking) return;
+        if (task.completed_at || !row) return toggle(task.id);
         setTicking(true);
         row.classList.add('leaving');
         const finish = () => {
@@ -55,6 +57,15 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
         // Once the row has left, collapse it (with its sub-tasks) so the rows below move up
         // instead of jumping. Scheduled now, with a delay, so the whole sequence starts on the click.
         const h = block.offsetHeight;
+        let done = false;
+        const once = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(fallback);
+          finish();
+        };
+        // A backgrounded renderer may suspend the animation before its promise settles.
+        const fallback = window.setTimeout(once, 900);
         block
           .animate([{ height: h + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], {
             delay: 480,
@@ -62,7 +73,7 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
             easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
           })
           .finished.catch(() => {})
-          .finally(finish);
+          .finally(once);
       }}
     >
       <Icon name="check" />
@@ -170,18 +181,29 @@ export const TaskItem = memo(function TaskItem({
   depth = 0,
   nested = true,
   dragHandle = false,
+  moveBefore,
+  moveUpBefore,
+  moveDownBefore,
 }: {
   task: Task;
   showProject?: boolean;
   depth?: number;
   nested?: boolean;
   dragHandle?: boolean;
+  moveBefore?: (id: string, before: string | null) => void;
+  moveUpBefore?: string;
+  moveDownBefore?: string | null;
 }) {
   // Actions only: they never change, so reading them does not subscribe the row to the store.
   const store = useStore.getState();
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
+  const titleRef = useInlineEditorTrigger(editing);
+  const move = (before: string | null) => {
+    moveBefore?.(task.id, before);
+    requestAnimationFrame(() => titleRef.current?.focus());
+  };
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
   const selected = useStore((s) => s.selected.has(task.id));
   // A click opens the task at once, as in Todoist. Shift-, Ctrl- or Cmd-click picks it for a
@@ -192,7 +214,7 @@ export const TaskItem = memo(function TaskItem({
     s.set({ detailTaskId: task.id });
   };
 
-  // The row's keys. The title button is the row's one tab stop; these act on it, or on the
+  // The row's keys. These act on the focused task, or on the
   // selection when there is one (see the shortcut sheet, "?").
   const onKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -316,6 +338,7 @@ export const TaskItem = memo(function TaskItem({
           {/* The title is the row's keyboard handle: Enter opens the task, like a click on the row;
               Space completes it (so its keyup must not "click" the button too). */}
           <button
+            ref={titleRef}
             className="title"
             dir="auto"
             aria-label={t('openTaskNamed', { name: task.title }) + (selected ? ', ' + t('selectedState') : '')}
@@ -368,7 +391,7 @@ export const TaskItem = memo(function TaskItem({
             </button>
             <button
               className="icon-btn sm row-more"
-              tabIndex={-1}
+              tabIndex={moveBefore ? undefined : -1}
               title={t('more')}
               aria-label={t('more')}
               aria-haspopup="menu"
@@ -421,6 +444,16 @@ export const TaskItem = memo(function TaskItem({
             })),
             { sep: true },
             { label: t('moveTo'), icon: <Icon name="arrowRight" size={18} />, run: () => setPop({ kind: 'move', a: pop.a }) },
+            ...(moveBefore && moveUpBefore !== undefined ? [{
+              label: t('moveUp'),
+              icon: <Icon name="chevronUp" size={18} />,
+              run: () => move(moveUpBefore),
+            }] : []),
+            ...(moveBefore && moveDownBefore !== undefined ? [{
+              label: t('moveDown'),
+              icon: <Icon name="chevronDown" size={18} />,
+              run: () => move(moveDownBefore),
+            }] : []),
             {
               label: t('duplicate'),
               icon: <Icon name="list" size={18} />,
@@ -446,6 +479,7 @@ export const TaskItem = memo(function TaskItem({
 export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; label?: string }) {
   const [open, setOpen] = useState(false);
   const addTask = useStore((s) => s.addTask);
+  const buttonRef = useInlineEditorTrigger(open);
   if (open)
     return (
       <TaskEditor
@@ -459,7 +493,7 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
       />
     );
   return (
-    <button className="add-task-row" onClick={() => setOpen(true)}>
+    <button ref={buttonRef} className="add-task-row" onClick={() => setOpen(true)}>
       <span className="plus">
         <Icon name="plus" size={16} />
       </span>
@@ -497,25 +531,95 @@ export function ReorderHint({ id, children }: { id: string; children: ReactNode 
   );
 }
 
-/**
- * A list of tasks in the order given. With `reorder`, rows can be dragged to a
- * new place (manual order): the moved task gets a position between its new
- * neighbours and the list's project and section.
- */
+const TASK_PAGE_SIZE = 60;
+type PageFocus = { edge: 'first' | 'last'; extendFrom?: string } | { id: string };
+
+/** A sorted list. Manual moves use the full list even when only one page is mounted. */
 export function TaskList({
   tasks,
   showProject = false,
   nested = true,
   reorder,
+  pageLabel,
 }: {
   tasks: Task[];
   showProject?: boolean;
   nested?: boolean;
   reorder?: { project_id: string | null; section_id: string | null };
+  pageLabel?: string;
 }) {
   const [over, setOver] = useState<string | null>(null); // a task id, or '__end'
   const [dragging, setDragging] = useState<string | null>(null);
+  const [moveStatus, setMoveStatus] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
+
+  const [requestedPage, setPage] = useState(0);
+  const lastPage = pageLabel ? Math.max(0, Math.ceil(tasks.length / TASK_PAGE_SIZE) - 1) : 0;
+  const page = Math.min(requestedPage, lastPage);
+  const startIndex = page * TASK_PAGE_SIZE;
+  const endIndex = lastPage ? Math.min(startIndex + TASK_PAGE_SIZE, tasks.length) : tasks.length;
+  const visibleTasks = lastPage ? tasks.slice(startIndex, endIndex) : tasks;
+  const nextPageTask = tasks[endIndex]?.id ?? null;
+  const pageFocus = useRef<PageFocus | null>(null);
+
+  useLayoutEffect(() => {
+    const pageDisappeared = requestedPage !== page;
+    if (pageDisappeared) setPage(page);
+    const fallback = pageDisappeared && document.activeElement === document.body ? { edge: 'last' } as const : null;
+    const request = pageFocus.current ?? fallback;
+    const root = listRef.current;
+    if (!request || !root) return;
+    pageFocus.current = null;
+    const titles = root.querySelectorAll<HTMLButtonElement>('.task .title');
+    const next = 'id' in request
+      ? root.querySelector<HTMLButtonElement>(`.dnd-row[data-id="${CSS.escape(request.id)}"] .task .title`)
+      : titles[request.edge === 'first' ? 0 : titles.length - 1];
+    if (!next) return;
+    if ('extendFrom' in request && request.extendFrom) {
+      const store = useStore.getState();
+      const selected = new Set(store.selected).add(request.extendFrom);
+      const nextId = rowId(next);
+      if (nextId) selected.add(nextId);
+      store.set({ selected });
+    }
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'center' });
+  });
+
+  const onBoundaryKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!lastPage || e.altKey || e.ctrlKey || e.metaKey) return;
+    const title = e.target as HTMLElement;
+    if (!title.matches('.task .title')) return;
+    const key = e.key.toLowerCase();
+    const forward = key === 'arrowdown' || key === 'j';
+    const backward = key === 'arrowup' || key === 'k';
+    if (!(forward && page < lastPage) && !(backward && page > 0)) return;
+    const titles = e.currentTarget.querySelectorAll('.task .title');
+    if (title !== titles[forward ? titles.length - 1 : 0]) return;
+    e.preventDefault();
+    e.stopPropagation();
+    pageFocus.current = { edge: forward ? 'first' : 'last', extendFrom: e.shiftKey ? rowId(title) ?? undefined : undefined };
+    setPage(page + (forward ? 1 : -1));
+  };
+
+  const pageControls = (announce = false) => {
+    if (!lastPage) return null;
+    const change = (direction: -1 | 1) => {
+      pageFocus.current = { edge: 'first' };
+      setPage(page + direction);
+    };
+    return (
+      <nav className="task-pages" aria-label={t('taskPages', { list: pageLabel ?? '' })}>
+        <span aria-live={announce ? 'polite' : undefined}>{t('taskPageRange', { first: startIndex + 1, last: endIndex, total: tasks.length })}</span>
+        <button className="icon-btn" aria-label={t('previousPage')} title={t('previousPage')} disabled={page === 0} onClick={() => change(-1)}>
+          <Icon name="chevronLeft" size={18} />
+        </button>
+        <button className="icon-btn" aria-label={t('nextPage')} title={t('nextPage')} disabled={page === lastPage} onClick={() => change(1)}>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      </nav>
+    );
+  };
 
   const moveTo = (id: string, before: string | null) => {
     setOver(null);
@@ -525,6 +629,7 @@ export function TaskList({
     if (!task || !reorder || id === before) return;
     const rest = tasks.filter((x) => x.id !== id);
     const i = before ? rest.findIndex((x) => x.id === before) : rest.length;
+    if (i < 0 || tasks[i]?.id === id) return;
     const prev = rest[i - 1];
     const next = rest[i];
     // Midpoint between the new neighbours, as the server's manual-order contract asks.
@@ -532,11 +637,32 @@ export function TaskList({
     const patch: Partial<Task> = { position };
     if (task.project_id !== reorder.project_id) Object.assign(patch, { project_id: reorder.project_id, parent_id: null });
     if ((task.section_id ?? null) !== reorder.section_id) patch.section_id = reorder.section_id;
-    store.updateTask(id, patch);
+    if ((prev && position <= prev.position) || (next && position >= next.position)) {
+      // Equal positions (or a rounded midpoint) leave no room to insert.
+      rest.splice(i, 0, task);
+      rest.forEach((row, index) => {
+        const newPosition = (index + 1) * 1000;
+        if (row.id === id) void store.updateTask(id, { ...patch, position: newPosition });
+        else if (row.position !== newPosition) void store.updateTask(row.id, { position: newPosition });
+      });
+      return { name: task.title, position: i + 1, total: rest.length };
+    }
+    void store.updateTask(id, patch);
+    return { name: task.title, position: i + 1, total: rest.length + 1 };
   };
 
   const moveRef = useRef(moveTo);
   moveRef.current = moveTo;
+  const moveBefore = useCallback((id: string, before: string | null) => {
+    const result = moveRef.current(id, before);
+    if (!result) return;
+    setMoveStatus(t('taskMoved', result));
+    const movedPage = pageLabel ? Math.floor((result.position - 1) / TASK_PAGE_SIZE) : 0;
+    if (movedPage !== page) {
+      pageFocus.current = { id };
+      setPage(movedPage);
+    }
+  }, [page, pageLabel]);
   const canReorder = !!reorder;
 
   // Touch: HTML5 drag events never fire on phones, so a long press lifts the row and it
@@ -648,7 +774,7 @@ export function TaskList({
       if (!active) return reset();
       e.preventDefault(); // no click (which would open the task) after a drop
       const dragId = moved ? id : null;
-      const before = target;
+      const before = target ?? root.dataset.nextTask ?? null;
       reset();
       if (dragId) moveRef.current(dragId, before);
     };
@@ -671,16 +797,16 @@ export function TaskList({
     };
   }, [canReorder]);
 
-  const dropProps = (target: string | null) =>
+  const dropProps = (target: string | null, highlight = target ?? '__end') =>
     reorder
       ? {
           onDragOver: (e: React.DragEvent) => {
             if (!e.dataTransfer.types.includes('text/x-task')) return;
             e.preventDefault();
             e.stopPropagation();
-            setOver(target ?? '__end');
+            setOver(highlight);
           },
-          onDragLeave: () => setOver((cur) => (cur === (target ?? '__end') ? null : cur)),
+          onDragLeave: () => setOver((cur) => (cur === highlight ? null : cur)),
           onDrop: (e: React.DragEvent) => {
             e.preventDefault();
             e.stopPropagation();
@@ -693,34 +819,48 @@ export function TaskList({
   return (
     <>
       {reorder && <ReorderHint id="list">{t('reorderHint')}</ReorderHint>}
-      <div ref={listRef} className="dnd-list">
-        {tasks.map((x) => (
-          <div
-            key={x.id}
-            data-id={x.id}
-            className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
-            draggable={!!reorder}
-            onDragStart={
-              reorder
-                ? (e) => {
-                    e.stopPropagation();
-                    e.dataTransfer.setData('text/x-task', x.id);
-                    e.dataTransfer.effectAllowed = 'move';
-                    setDragging(x.id);
-                  }
-                : undefined
-            }
-            onDragEnd={() => {
-              setDragging(null);
-              setOver(null);
-            }}
-            {...dropProps(x.id)}
-          >
-            <TaskItem task={x} showProject={showProject} nested={nested} dragHandle={!!reorder} />
-          </div>
-        ))}
-        {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(null)} />}
+      {pageControls(true)}
+      <div ref={listRef} className="dnd-list" data-next-task={nextPageTask ?? undefined} onKeyDownCapture={onBoundaryKey}>
+        {visibleTasks.map((x, indexOnPage) => {
+          const index = startIndex + indexOnPage;
+          return (
+            <div
+              key={x.id}
+              data-id={x.id}
+              className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
+              draggable={!!reorder}
+              onDragStart={
+                reorder
+                  ? (e) => {
+                      e.stopPropagation();
+                      e.dataTransfer.setData('text/x-task', x.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      setDragging(x.id);
+                    }
+                  : undefined
+              }
+              onDragEnd={() => {
+                setDragging(null);
+                setOver(null);
+              }}
+              {...dropProps(x.id)}
+            >
+              <TaskItem
+                task={x}
+                showProject={showProject}
+                nested={nested}
+                dragHandle={!!reorder}
+                moveBefore={reorder && tasks.length > 1 ? moveBefore : undefined}
+                moveUpBefore={reorder ? tasks[index - 1]?.id : undefined}
+                moveDownBefore={reorder && index + 1 < tasks.length ? tasks[index + 2]?.id ?? null : undefined}
+              />
+            </div>
+          );
+        })}
+        {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(nextPageTask, '__end')} />}
       </div>
+      {pageControls()}
+      {reorder && <div className="sr-only" role="status">{moveStatus}</div>}
     </>
   );
 }

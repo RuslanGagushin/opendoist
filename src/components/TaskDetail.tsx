@@ -192,6 +192,7 @@ export function TaskDetail() {
                   dir="auto"
                   rows={1}
                   ref={titleRef}
+                  aria-label={t('taskName')}
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value.replace(/\n/g, ''));
@@ -205,6 +206,7 @@ export function TaskDetail() {
                   dir="auto"
                   rows={1}
                   ref={descRef}
+                  aria-label={t('description')}
                   placeholder={t('description')}
                   value={desc}
                   onChange={(e) => {
@@ -438,7 +440,6 @@ export function QuickAdd() {
           if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pop')) close();
         }}
       >
-        <div className="sheet-grab" />
         <QuickAddEditor onClose={close} />
       </div>
     </div>

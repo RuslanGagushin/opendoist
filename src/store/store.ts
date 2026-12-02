@@ -84,6 +84,7 @@ interface State {
   syncedAt: number | null; // when the server last confirmed a change or sent its data
   view: View;
   theme: Theme;
+  characterShortcuts: boolean;
   sidebarOpen: boolean;
   quickAdd: { open: boolean; defaults?: Partial<NewTask> };
   detailTaskId: string | null;
@@ -107,6 +108,7 @@ interface State {
   flush(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
+  setCharacterShortcuts(enabled: boolean): void;
   set(p: Partial<State>): void;
   toast(text: string, action?: Toast['action']): void;
   dismissToast(id: number): void;
@@ -157,7 +159,12 @@ const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; la
   'ot.cache',
   null,
 );
-const prefs = load<{ theme?: Theme; projectLayout?: Record<string, 'list' | 'board'>; sortPrefs?: Record<string, SortPref> }>('ot.prefs', {});
+const prefs = load<{
+  theme?: Theme;
+  characterShortcuts?: boolean;
+  projectLayout?: Record<string, 'list' | 'board'>;
+  sortPrefs?: Record<string, SortPref>;
+}>('ot.prefs', {});
 const outbox: Outbox = load<Outbox>('ot.outbox', { server: null, userId: null, ops: [], idMap: {} });
 const saveOutbox = () => save('ot.outbox', outbox);
 
@@ -344,6 +351,7 @@ export const useStore = create<State>((set, get) => {
     syncedAt: cache?.syncedAt ?? null,
     view: viewFromHash(),
     theme: prefs.theme ?? 'system',
+    characterShortcuts: prefs.characterShortcuts ?? true,
     sidebarOpen: window.innerWidth >= 768,
     quickAdd: { open: false },
     detailTaskId: null,
@@ -479,6 +487,11 @@ export const useStore = create<State>((set, get) => {
     setTheme(theme) {
       set({ theme });
       save('ot.prefs', { ...load('ot.prefs', {}), theme });
+    },
+
+    setCharacterShortcuts(characterShortcuts) {
+      set({ characterShortcuts });
+      save('ot.prefs', { ...load('ot.prefs', {}), characterShortcuts });
     },
 
     set(p) {

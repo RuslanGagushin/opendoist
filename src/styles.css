@@ -821,7 +821,8 @@ kbd,
   padding: 9px 12px; /* compact: about 9 tasks on a laptop screen instead of 6 */
   background: var(--bg);
   border-radius: var(--r-m);
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
+  /* at rest a hairline on the grey lane; the shadow is kept for hover (the State Lift Rule) */
+  box-shadow: inset 0 0 0 1px var(--line);
   position: relative;
   cursor: pointer;
   transition: box-shadow 0.12s;
@@ -840,7 +841,7 @@ kbd,
 /* picked for a bulk action: the accent's soft tint, with a hairline of the accent */
 .task.selected {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line)), var(--shadow-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 .task.selected:has(:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2);
@@ -1020,7 +1021,7 @@ kbd,
   flex: none;
 }
 .task .proj {
-  margin-left: auto;
+  margin-left: 4px; /* follows the chips, a little apart since it has no plate */
   font-size: 0.75rem;
   color: var(--text-2);
   display: inline-flex;
@@ -2111,7 +2112,7 @@ kbd,
   border-radius: var(--r-m);
   padding: 12px;
   margin-bottom: 8px;
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
+  box-shadow: inset 0 0 0 1px var(--line);
   transition: box-shadow 0.12s;
 }
 .card .task {

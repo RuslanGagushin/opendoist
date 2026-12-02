@@ -219,7 +219,7 @@ Breakpoints: **767px** switches to the phone layout (sidebar becomes a fixed ove
 A hybrid of tonal layering and hairlines, with shadow reserved for things that genuinely float. At rest, a card, a row, a menu or a dialog is defined by a 1px line plus a tonal step against its backdrop; a task row on the grey lane reads as a white plate. Shadow appears in three situations: a floating overlay (menu, dialog, toast, bulk bar), a hovered row or card (one step up), and a focused element (the 2px ring). Whenever a shadow is used, a hairline goes with it — the composed shadow tokens are `0 0 0 1px var(--line)` plus an ambient layer. In dark mode the same recipe uses pure black at 2.5× strength, since tonal contrast alone is too weak.
 
 ### Shadow Vocabulary
-- **Shadow 1** (`0 1px 3px …, 0 1px 2px -1px …` at 10% shade): at rest under primary buttons, filled controls, task rows and the search field.
+- **Shadow 1** (`0 1px 3px …, 0 1px 2px -1px …` at 10% shade): at rest under primary buttons, filled controls and the search field (task rows and cards rest on a hairline only).
 - **Shadow 2** (`0 4px 6px -1px …, 0 2px 4px -2px …`): hover on a task row or card, or the login card.
 - **Shadow 3** (`0 10px 15px -3px …, 0 4px 6px -4px …`): popovers, menus, toasts and the bulk bar, always paired with a 1px line.
 - **Shadow 4** (`0 20px 25px -5px …, 0 8px 10px -6px …`): dialogs and the full task sheet.
@@ -258,7 +258,7 @@ Icons are a hand-drawn line set on a 24px grid with 1.6px strokes, round caps an
 ### Cards / Containers
 - **Corner Style:** 12px for task rows, board cards and grouped panels.
 - **Background:** white on the grey lane; in dark mode the card is page-coloured (`#15181e`) and the lane is darker, so the hairline does the separating.
-- **Shadow Strategy:** 1px inset Hairline + Shadow 1 at rest; hover tints the line 30% toward the accent and raises to Shadow 2. Board cards carry 12px padding; task rows carry 9px/12px.
+- **Shadow Strategy:** 1px inset Hairline only at rest (no shadow); hover tints the line 30% toward the accent and raises to Shadow 2. Board cards carry 12px padding; task rows carry 9px/12px.
 - **Internal Padding:** 8–12px in plates, 20px in modal bodies, 32px in the login card.
 
 ### Inputs / Fields

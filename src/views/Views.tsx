@@ -234,7 +234,7 @@ export function TodayView() {
           </div>
         )}
         {todays.map((x) => (
-          <TaskItem key={x.id} task={x} showProject nested={false} />
+          <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
         ))}
         <AddTaskRow defaults={{ due: { date: today } }} />
       </div>
@@ -438,9 +438,9 @@ export function UpcomingView() {
       setDragOver(null);
       moveToDay(e.dataTransfer.getData('text/x-task'), date);
     };
-    const card = (x: Task) => (
+    const card = (x: Task, day?: string) => (
       <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
-        <TaskItem task={x} showProject nested={false} />
+        <TaskItem task={x} showProject day={day} nested={false} />
       </div>
     );
     return (
@@ -458,7 +458,7 @@ export function UpcomingView() {
                   {t('overdue')} <span className="cnt">{overdue.length}</span>
                 </span>
               </div>
-              {overdue.map(card)}
+              {overdue.map((x) => card(x))}
             </div>
           )}
           {days.map((d) => {
@@ -481,7 +481,7 @@ export function UpcomingView() {
                     {dayHeading(d)} <span className="cnt">{list.length || ''}</span>
                   </span>
                 </div>
-                {list.map(card)}
+                {list.map((x) => card(x, d))}
                 <AddTaskRow defaults={{ due: { date: d } }} />
               </div>
             );
@@ -527,7 +527,7 @@ export function UpcomingView() {
               <span className="title">{dayHeading(d)}</span>
             </div>
             {list.map((x) => (
-              <TaskItem key={x.id} task={x} showProject nested={false} />
+              <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
             ))}
             <AddTaskRow defaults={{ due: { date: d } }} />
           </div>

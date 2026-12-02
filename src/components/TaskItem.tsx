@@ -81,7 +81,11 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
   );
 }
 
-export function TaskMeta({ task, showProject }: { task: Task; showProject: boolean }) {
+/**
+ * `sameDay`: the row sits under a heading that already names its date (a day in Upcoming,
+ * Today), so the chip says only the time, the repeat and the reminder, and goes if none is set.
+ */
+export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProject: boolean; sameDay?: boolean }) {
   // Each selector returns only what this row shows, so a change elsewhere in the store
   // (another task, the sidebar, a dialog) does not re-render it.
   const [kidCount, done] = useStore(
@@ -97,7 +101,9 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
   const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === task.id && !r.deleted_at));
   // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
   const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
-  const has = unsynced || kidCount || task.due || task.deadline || tl.length || showProject;
+  const dueText = task.due ? (sameDay ? (task.due.time ?? '') : dueLabel(task.due)) : '';
+  const showDue = !!task.due && (!sameDay || !!dueText || !!task.recurrence || hasReminder);
+  const has = unsynced || kidCount || showDue || task.deadline || tl.length || showProject;
   if (!has) return null;
   return (
     <div className="meta">
@@ -111,10 +117,10 @@ export function TaskMeta({ task, showProject }: { task: Task; showProject: boole
           <Icon name="sub" size={12} /> {done}/{kidCount}
         </span>
       )}
-      {task.due && (
-        <span className={'m tone-' + tone}>
+      {showDue && (
+        <span className={'m tone-' + tone} title={sameDay ? dueLabel(task.due) : undefined}>
           <Icon name="calendar" size={12} />
-          {dueLabel(task.due)}
+          {dueText}
           {task.recurrence && <Icon name="repeat" size={12} />}
           {hasReminder && <Icon name="alarm" size={12} />}
         </span>
@@ -178,6 +184,7 @@ export async function askDelete(ids: string[], from?: Element | null) {
 export const TaskItem = memo(function TaskItem({
   task,
   showProject = false,
+  day,
   depth = 0,
   nested = true,
   dragHandle = false,
@@ -187,6 +194,8 @@ export const TaskItem = memo(function TaskItem({
 }: {
   task: Task;
   showProject?: boolean;
+  /** The date (YYYY-MM-DD) named by the heading the row is listed under, if any; see TaskMeta. */
+  day?: string;
   depth?: number;
   nested?: boolean;
   dragHandle?: boolean;
@@ -349,7 +358,7 @@ export const TaskItem = memo(function TaskItem({
             {task.title}
           </button>
           {task.description && <div className="desc" dir="auto">{task.description.split('\n')[0]}</div>}
-          <TaskMeta task={task} showProject={showProject} />
+          <TaskMeta task={task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
         </div>
         {!task.completed_at && (
           <div className="hover-acts">

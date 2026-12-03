@@ -1220,6 +1220,117 @@ kbd,
   color: var(--accent);
 }
 
+/* ---------- task group: one card per list (a day, a section), its rows split by hairlines ---------- */
+.task-group {
+  --group-r: calc(var(--r-m) - 1px); /* a row's corner inside the card's 1px border */
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m); /* at rest a hairline only, like the board's cards */
+  transition: border-color 0.12s;
+}
+.task-group:not(:has(.task, .editor, .add-task-row)) {
+  display: none;
+}
+.task-group .task-wrap {
+  margin: 0;
+}
+.task-group .task {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* the hairline over every row but the first; a sub-task's starts at its indent */
+.task-group .task::before {
+  display: block;
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .task-group .task:hover {
+    background: var(--bg-hover);
+    box-shadow: none;
+  }
+}
+.task-group .task.selected {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.task-group .task:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.task-group > .task-wrap:first-child > .task,
+.task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task {
+  border-top-left-radius: var(--group-r);
+  border-top-right-radius: var(--group-r);
+}
+.task-group > .task-wrap:first-child > .task::before,
+.task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task::before {
+  display: none;
+}
+/* the last row takes the card's lower corners: "Add task" when the list has one */
+.task-group:not(:has(> .add-task-row, > .editor)) > .task-wrap:last-child > .task:last-child,
+.task-group:not(:has(> .add-task-row, > .editor)) > .dnd-list:last-child > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child,
+.task-group > .add-task-row:last-child {
+  border-bottom-left-radius: var(--group-r);
+  border-bottom-right-radius: var(--group-r);
+}
+.task-group > .add-task-row {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.task-group > .add-task-row:hover {
+  background: var(--bg-hover);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.task-group > .add-task-row:first-child {
+  box-shadow: none;
+  border-top-left-radius: var(--group-r);
+  border-top-right-radius: var(--group-r);
+}
+.task-group .editor {
+  margin: 6px;
+}
+/* dragging a task: the target card takes the accent, the drop line sits on the hairline */
+.task-group:has(.dnd-row.drop-before, .drop-end.on) {
+  border-color: var(--accent);
+}
+.task-group .dnd-row.drop-before::before,
+.task-group .drop-end.on::before {
+  left: 14px;
+  right: 10px;
+  top: -0.5px;
+}
+.task-group .dnd-row.drop-before::after,
+.task-group .drop-end.on::after {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  left: 4px;
+  top: -4.5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  z-index: 2;
+}
+.task-group .drop-end {
+  height: 0;
+}
+/* while a task is dragged, the end zone lies over the top of "Add task" so it can be dropped last */
+body.task-dragging .task-group .drop-end {
+  height: 12px;
+  margin-bottom: -12px;
+  z-index: 2;
+}
+
 /* ---------- editor ---------- */
 .editor {
   border: 1px solid var(--line);
@@ -2455,6 +2566,15 @@ kbd,
   /* the plus button is the one way to add a task on a phone; inline rows only inside a task */
   .content .add-task-row {
     display: none;
+  }
+  /* without its "Add task", an empty day's card goes, and the last task takes the lower corners */
+  .content .task-group:not(:has(.task, .editor)) {
+    display: none;
+  }
+  .content .task-group > .task-wrap:nth-last-child(1 of .task-wrap) > .task:last-child,
+  .content .task-group > .dnd-list:last-of-type > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
+    border-bottom-left-radius: var(--group-r);
+    border-bottom-right-radius: var(--group-r);
   }
   .task .title {
     font-size: 1rem;

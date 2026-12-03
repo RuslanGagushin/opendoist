@@ -285,7 +285,7 @@ export const TaskItem = memo(function TaskItem({
 
   if (editing)
     return (
-      <div style={{ marginLeft: depth * 28 }}>
+      <div className="task-wrap editing" style={{ marginLeft: depth * 28 }}>
         <TaskEditor
           mode="edit"
           initial={task as Partial<NewTask>}
@@ -511,6 +511,11 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
   );
 }
 
+/** One card for a list's rows (a day, a section), split by hairlines. */
+export function TaskGroup({ children }: { children: ReactNode }) {
+  return <div className="task-group">{children}</div>;
+}
+
 /** One-time, dismissible touch hint. Each surface keeps its own seen flag. */
 export function ReorderHint({ id, children }: { id: string; children: ReactNode }) {
   const [seen, setSeen] = useState(() => {
@@ -550,12 +555,15 @@ export function TaskList({
   nested = true,
   reorder,
   pageLabel,
+  footer,
 }: {
   tasks: Task[];
   showProject?: boolean;
   nested?: boolean;
   reorder?: { project_id: string | null; section_id: string | null };
   pageLabel?: string;
+  /** The last row of the list's card, usually its "Add task". */
+  footer?: ReactNode;
 }) {
   const [over, setOver] = useState<string | null>(null); // a task id, or '__end'
   const [dragging, setDragging] = useState<string | null>(null);
@@ -829,6 +837,7 @@ export function TaskList({
     <>
       {reorder && <ReorderHint id="list">{t('reorderHint')}</ReorderHint>}
       {pageControls(true)}
+      <TaskGroup>
       <div ref={listRef} className="dnd-list" data-next-task={nextPageTask ?? undefined} onKeyDownCapture={onBoundaryKey}>
         {visibleTasks.map((x, indexOnPage) => {
           const index = startIndex + indexOnPage;
@@ -845,10 +854,13 @@ export function TaskList({
                       e.dataTransfer.setData('text/x-task', x.id);
                       e.dataTransfer.effectAllowed = 'move';
                       setDragging(x.id);
+                      // Opens the end-of-list drop zone, which otherwise would cover the "Add task" row.
+                      document.body.classList.add('task-dragging');
                     }
                   : undefined
               }
               onDragEnd={() => {
+                document.body.classList.remove('task-dragging');
                 setDragging(null);
                 setOver(null);
               }}
@@ -868,6 +880,8 @@ export function TaskList({
         })}
         {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(nextPageTask, '__end')} />}
       </div>
+      {footer}
+      </TaskGroup>
       {pageControls()}
       {reorder && <div className="sr-only" role="status">{moveStatus}</div>}
     </>

@@ -4,7 +4,7 @@ import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
-import { AddTaskRow, ReorderHint, TaskItem, TaskList } from '../components/TaskItem';
+import { AddTaskRow, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -163,8 +163,9 @@ export function InboxView() {
       <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
         <ViewMenu sortKey="inbox" completedKey="inbox" />
       </Header>
-      <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined} />
-      <AddTaskRow defaults={{ project_id: null }} />
+      <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
+        footer={<AddTaskRow defaults={{ project_id: null }} />}
+      />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
       {showDone && <TaskList tasks={done} pageLabel={t('completed')} nested={false} />}
     </div>
@@ -222,9 +223,11 @@ export function TodayView() {
               {t('reschedule')}
             </button>
           </div>
-          {overdue.map((x) => (
-            <TaskItem key={x.id} task={x} showProject nested={false} />
-          ))}
+          <TaskGroup>
+            {overdue.map((x) => (
+              <TaskItem key={x.id} task={x} showProject nested={false} />
+            ))}
+          </TaskGroup>
         </div>
       )}
       <div className="section">
@@ -233,10 +236,12 @@ export function TodayView() {
             <span className="title">{t('today')}</span>
           </div>
         )}
-        {todays.map((x) => (
-          <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
-        ))}
-        <AddTaskRow defaults={{ due: { date: today } }} />
+        <TaskGroup>
+          {todays.map((x) => (
+            <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
+          ))}
+          <AddTaskRow defaults={{ due: { date: today } }} />
+        </TaskGroup>
       </div>
       {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
       {resched && (
@@ -514,9 +519,11 @@ export function UpcomingView() {
           <div className="section-h">
             <span className="title">{t('overdue')}</span>
           </div>
-          {overdue.map((x) => (
-            <TaskItem key={x.id} task={x} showProject nested={false} />
-          ))}
+          <TaskGroup>
+            {overdue.map((x) => (
+              <TaskItem key={x.id} task={x} showProject nested={false} />
+            ))}
+          </TaskGroup>
         </div>
       )}
       {days.map((d) => {
@@ -526,10 +533,12 @@ export function UpcomingView() {
             <div className="section-h">
               <span className="title">{dayHeading(d)}</span>
             </div>
-            {list.map((x) => (
-              <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
-            ))}
-            <AddTaskRow defaults={{ due: { date: d } }} />
+            <TaskGroup>
+              {list.map((x) => (
+                <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
+              ))}
+              <AddTaskRow defaults={{ due: { date: d } }} />
+            </TaskGroup>
           </div>
         );
       })}
@@ -608,10 +617,11 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
         </div>
       )}
       {!collapsed && (
-        <>
-          <TaskList tasks={tasks} reorder={manual ? { project_id: projectId, section_id: section?.id ?? null } : undefined} />
-          <AddTaskRow defaults={{ project_id: projectId, section_id: section?.id ?? null }} />
-        </>
+        <TaskList
+          tasks={tasks}
+          reorder={manual ? { project_id: projectId, section_id: section?.id ?? null } : undefined}
+          footer={<AddTaskRow defaults={{ project_id: projectId, section_id: section?.id ?? null }} />}
+        />
       )}
     </div>
   );
@@ -842,10 +852,12 @@ export function LabelView({ id }: { id: string }) {
           </button>
         )}
       </Header>
-      {list.map((x) => (
-        <TaskItem key={x.id} task={x} showProject nested={false} />
-      ))}
-      <AddTaskRow defaults={{ labels: [id] }} />
+      <TaskGroup>
+        {list.map((x) => (
+          <TaskItem key={x.id} task={x} showProject nested={false} />
+        ))}
+        <AddTaskRow defaults={{ labels: [id] }} />
+      </TaskGroup>
       {!list.length && <Empty title={t('noTasks')} />}
     </div>
   );
@@ -931,9 +943,11 @@ export function CompletedView() {
           <div className="section-h" style={{ marginLeft: 0 }}>
             <span className="title">{dayHeading(d)}</span>
           </div>
-          {list.map((x) => (
-            <TaskItem key={x.id} task={x} showProject nested={false} />
-          ))}
+          <TaskGroup>
+            {list.map((x) => (
+              <TaskItem key={x.id} task={x} showProject nested={false} />
+            ))}
+          </TaskGroup>
         </div>
       ))}
       {!done.length && <Empty title={t('noTasks')} />}
@@ -978,9 +992,13 @@ export function SearchView({ q }: { q: string }) {
           </span>
         </button>
       ))}
-      {results.map((x) => (
-        <TaskItem key={x.id} task={x} showProject nested={false} />
-      ))}
+      {results.length > 0 && (
+        <TaskGroup>
+          {results.map((x) => (
+            <TaskItem key={x.id} task={x} showProject nested={false} />
+          ))}
+        </TaskGroup>
+      )}
       {!needle && <p className="search-hint">{t('searchHint')}</p>}
       {needle && !results.length && !projects.length && <Empty title={t('noResults')} />}
     </div>

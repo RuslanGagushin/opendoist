@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T10:12:27.999Z",
+  "generatedAt": "2026-12-03T09:41:10.000Z",
   "title": "Design System: OpenDoist",
   "extensions": {
     "colorMeta": {
@@ -503,11 +503,12 @@
       "css": ".ds-field{display:block;max-width:320px;font:400 0.875rem/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;color:var(--text,#0a2540)}.ds-label{display:block;margin-bottom:6px;font-weight:500}.ds-input{width:100%;box-sizing:border-box;border:1px solid var(--line-input,#808b98);border-radius:var(--r-s,8px);padding:7px 10px;background:var(--bg-input,#fff);color:var(--ink,#0a2540);font:inherit;outline:none;transition:border-color .12s,box-shadow .12s}.ds-input:focus{border-color:var(--accent,#0061c2);box-shadow:var(--ring,0 0 0 2px #0061c2);outline:2px solid transparent}"
     },
     {
-      "name": "Task Row",
+      "name": "Task List Card",
       "kind": "card",
-      "description": "The signature object: white plate on the lane, priority ring, compact title, meta chips.",
-      "html": "<div class=\"ds-task\"><span class=\"ds-check ds-check-p2\"></span><span class=\"ds-body\"><span class=\"ds-title\">Review the launch checklist</span><span class=\"ds-meta\"><span class=\"ds-meta-chip\">Tomorrow</span><span class=\"ds-meta-chip\"><span class=\"ds-dot\"></span>Marketing</span></span></span><span class=\"ds-project\">Website</span></div>",
-      "css": ".ds-task{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-radius:var(--r-m,12px);background:var(--bg,#fff);box-shadow:inset 0 0 0 1px var(--line,#e3e5e7),var(--shadow-1,0 1px 3px rgba(10,37,64,.1));transition:box-shadow .12s;max-width:560px;font:400 0.875rem/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.ds-task:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#0061c2) 30%,var(--line,#e3e5e7)),var(--shadow-2,0 4px 6px rgba(10,37,64,.1))}.ds-check{width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--p2,#c26a00);background:color-mix(in srgb,var(--p2,#c26a00) 10%,transparent);flex:none}.ds-body{flex:1;min-width:0}.ds-title{display:block;font-weight:500;line-height:20px;color:var(--ink,#0a2540)}.ds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:0.75rem;color:var(--text-2,#4b5563)}.ds-meta-chip{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 6px;border-radius:var(--r-xs,6px);background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-weight:500}.ds-dot{width:6px;height:6px;border-radius:50%;background:currentColor}.ds-project{margin-left:auto;font-size:0.75rem;color:var(--text-2,#4b5563);white-space:nowrap}"
+      "refersTo": "task-group",
+      "description": "The signature object: one white card per list (a day, a section), task rows split by hairlines, hover as a grey wash, \"Add task\" as the last row.",
+      "html": "<div class=\"ds-task-group\"><div class=\"ds-task\"><span class=\"ds-check ds-check-p2\"></span><span class=\"ds-body\"><span class=\"ds-title\">Review the launch checklist</span><span class=\"ds-meta\"><span class=\"ds-meta-chip\">Tomorrow</span><span class=\"ds-meta-chip\"><span class=\"ds-dot\"></span>marketing</span><span class=\"ds-project\">Website</span></span></span></div><div class=\"ds-task\"><span class=\"ds-check\"></span><span class=\"ds-body\"><span class=\"ds-title\">Pay the hosting invoice</span><span class=\"ds-meta\"><span class=\"ds-meta-chip\">Tomorrow</span><span class=\"ds-project\">Finance</span></span></span></div><div class=\"ds-task\"><span class=\"ds-check\"></span><span class=\"ds-body\"><span class=\"ds-title\">Book the venue</span><span class=\"ds-meta\"><span class=\"ds-project\">Events</span></span></span></div><button class=\"ds-add-row\"><span class=\"ds-plus\">+</span>Add task</button></div>",
+      "css": ".ds-task-group{max-width:560px;background:var(--bg,#fff);border:1px solid var(--line,#e3e5e7);border-radius:var(--r-m,12px);font:400 0.875rem/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.ds-task{position:relative;display:flex;align-items:flex-start;gap:12px;padding:9px 12px;cursor:pointer;transition:background .12s}.ds-task+.ds-task::before,.ds-add-row::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:var(--line,#e3e5e7)}.ds-task:first-child{border-radius:11px 11px 0 0}.ds-task:hover{background:var(--bg-hover,#f2f4f6)}.ds-task:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent,#0061c2)}.ds-check{width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--p4,#8a9099);flex:none}.ds-check-p2{border:2px solid var(--p2,#c26a00);background:color-mix(in srgb,var(--p2,#c26a00) 10%,transparent)}.ds-body{flex:1;min-width:0}.ds-title{display:block;font-weight:500;line-height:20px;color:var(--ink,#0a2540)}.ds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:0.75rem;color:var(--text-2,#4b5563)}.ds-meta-chip{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 6px;border-radius:var(--r-xs,6px);background:var(--panel,#f2f3f5);color:var(--tag,#3b4654);font-weight:500}.ds-dot{width:6px;height:6px;border-radius:50%;background:currentColor}.ds-project{margin-left:auto;white-space:nowrap}.ds-add-row{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border:0;background:transparent;border-radius:0 0 11px 11px;color:var(--text-3,#636a72);font:inherit;text-align:left;cursor:pointer;transition:background .12s,color .12s}.ds-add-row:hover{background:var(--bg-hover,#f2f4f6);color:var(--text-2,#4b5563)}.ds-add-row:hover .ds-plus{color:var(--accent,#0061c2)}.ds-add-row:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:-2px}.ds-plus{width:18px;text-align:center;font-size:1rem;color:var(--text-2,#4b5563)}"
     },
     {
       "name": "Meta Chip",
@@ -556,7 +557,7 @@
       "Hairlines first; shadows only on things that float (menus, dialogs, toasts, bulk bar) and on hover.",
       "Rectangular plates at 6/8/12/16px, circles reserved for the checkbox, avatar, dots and swatches.",
       "Colour belongs to content: priority, date, project, label — not to chrome.",
-      "Compact, keyboard-friendly rows; touch grows targets to 44px without redrawing the look.",
+      "Compact, keyboard-friendly rows grouped into one card per list, split by hairlines; touch grows targets to 44px without redrawing the look.",
       "Two full themes (light/dark) driven by the same semantic tokens."
     ],
     "rules": [
@@ -597,7 +598,7 @@
       },
       {
         "name": "The Compact Row Rule",
-        "body": "A task row is a compact object: 9px/12px padding, a 20px title line, 6px between rows. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
+        "body": "A task row is a compact object: 9px/12px padding, a 20px title line, a hairline between rows. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
         "section": "layout"
       },
       {
@@ -612,7 +613,7 @@
       },
       {
         "name": "The State Lift Rule",
-        "body": "Hover raises one shadow step and tints the hairline toward the accent (30%); focus replaces the soft ring with a solid 2px accent. Never animate layout to fake depth.",
+        "body": "A standalone card's hover raises one shadow step and tints the hairline toward the accent (30%); a row inside a list card takes the hover wash (#f2f4f6, dark #22272e) instead, since lifting one row out of its card would split the list. Focus replaces the soft ring with a solid 2px accent. Never animate layout to fake depth.",
         "section": "elevation"
       },
       {
@@ -631,7 +632,8 @@
       "Do draw structure with 1px hairlines and tonal steps, and pair every floating shadow with a 1px line.",
       "Do use 12px radius for task cards and 8px for controls; reserve circles for the checkbox, avatar, dots and swatches.",
       "Do colour the content — priority ring, overdue/today dates, project and label dots — and leave chrome neutral.",
-      "Do keep the task row compact (9px/12px, 20px title line, 6px gap) and grow it only for touch.",
+      "Do keep the task row compact (9px/12px, 20px title line, hairline between rows) and grow it only for touch.",
+      "Do group a list's rows into one card per day or section; keep separate cards for the board only.",
       "Do size everything in rem and centre the checkbox and hover actions on the title's first line.",
       "Do give touch a 44px target and one persistent row action instead of hover-only controls.",
       "Do switch to faded transitions under prefers-reduced-motion while keeping colour and state feedback."
@@ -641,7 +643,7 @@
       "Don't colour future dates; only overdue (red) and today (green) carry colour.",
       "Don't turn chips, buttons or rows into pills; 6/8/12/16px rectangles are the form language.",
       "Don't add gradients, glass blur, glows, 3D illustrations or a second typeface.",
-      "Don't use pure black for text; ink is navy #0a2540 on light and #dcdee1 on dark.",
+      "Don't use pure black for text; light-theme ink is navy #0a2540, dark-theme body text is #dcdee1.",
       "Don't put soft shadows on every card at rest; a shadow is a signal that something floats or is hovered.",
       "Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.",
       "Don't replace the app's line icons with filled, coloured or emoji icons."

@@ -97,6 +97,10 @@ components:
     backgroundColor: "{colors.page-white}"
     rounded: "{rounded.m}"
     padding: "9px 12px"
+  task-group:
+    backgroundColor: "{colors.page-white}"
+    borderColor: "{colors.hairline}"
+    rounded: "{rounded.m}"
   chip-meta:
     backgroundColor: "{colors.lane-grey}"
     textColor: "{colors.tag-grey}"
@@ -205,22 +209,22 @@ The same roles, re-pointed: page `#15181e`, sidebar and lane `#111419`, panel `#
 
 The shell is a 264px sidebar on Cool Paper with a right hairline, and a Lane Grey work area. The top bar is 48px, white, with a hairline and a breadcrumb of where the list sits. Content is a single column, max-width 800px, centred with 32px padding and 120px of bottom clearance. Board layouts go full width with 280px columns and 16px gaps; the task detail dialog is 880px wide, with a 280px right-hand properties panel.
 
-Rows and sections use a small rhythm: 6px between task rows, 8px inside cards and chips, 12px horizontal row padding, 16–24px between blocks, 32px page padding. The density is intentional — 9px vertical row padding keeps roughly nine rows on a laptop screen — and it is the thing that changes on touch, where rows grow to 11px/14px and titles to 16px.
+Rows and sections use a small rhythm: task rows of one list share a card and are split by 1px hairlines, with no gap between them; 8px inside cards and chips, 12px horizontal row padding, 16–24px between blocks, 32px page padding. The density is intentional — 9px vertical row padding keeps roughly nine rows on a laptop screen — and it is the thing that changes on touch, where rows grow to 11px/14px and titles to 16px.
 
 Breakpoints: **767px** switches to the phone layout (sidebar becomes a fixed overlay at `min(320px, 86vw)`, bottom tab bar 56px, FAB 52px at 16px from the edges, popovers become bottom sheets with 16px top corners, inline add rows hide, hover actions collapse to one persistent 44px "more" button); **640px** lets the offline banner wrap; **768px** is the JS threshold that opens or closes the sidebar. Safe-area insets are respected at the top, bottom and tab bar.
 
 ### Named Rules
 **The One Column Rule.** Reading and task work happen in one centred column. The board is the only horizontal surface, and it scrolls inside its own lane.
 
-**The Compact Row Rule.** A task row is a compact object: 9px/12px padding, a 20px title line, 6px between rows. Do not add air to a list to make it feel "premium"; a task app earns trust by showing more of the work.
+**The Compact Row Rule.** A task row is a compact object: 9px/12px padding, a 20px title line, a hairline between rows. Do not add air to a list to make it feel "premium"; a task app earns trust by showing more of the work.
 
 ## Elevation & Depth
 
-A hybrid of tonal layering and hairlines, with shadow reserved for things that genuinely float. At rest, a card, a row, a menu or a dialog is defined by a 1px line plus a tonal step against its backdrop; a task row on the grey lane reads as a white plate. Shadow appears in three situations: a floating overlay (menu, dialog, toast, bulk bar), a hovered row or card (one step up), and a focused element (the 2px ring). Whenever a shadow is used, a hairline goes with it — the composed shadow tokens are `0 0 0 1px var(--line)` plus an ambient layer. In dark mode the same recipe uses pure black at 2.5× strength, since tonal contrast alone is too weak.
+A hybrid of tonal layering and hairlines, with shadow reserved for things that genuinely float. At rest, a card, a row, a menu or a dialog is defined by a 1px line plus a tonal step against its backdrop; a list of task rows on the grey lane reads as one white card. Shadow appears in three situations: a floating overlay (menu, dialog, toast, bulk bar), a hovered card (one step up; a row inside a list card takes a grey wash instead), and a focused element (the 2px ring). Whenever a shadow is used, a hairline goes with it — the composed shadow tokens are `0 0 0 1px var(--line)` plus an ambient layer. In dark mode the same recipe uses pure black at 2.5× strength, since tonal contrast alone is too weak.
 
 ### Shadow Vocabulary
-- **Shadow 1** (`0 1px 3px …, 0 1px 2px -1px …` at 10% shade): at rest under primary buttons, filled controls and the search field (task rows and cards rest on a hairline only).
-- **Shadow 2** (`0 4px 6px -1px …, 0 2px 4px -2px …`): hover on a task row or card, or the login card.
+- **Shadow 1** (`0 1px 3px …, 0 1px 2px -1px …` at 10% shade): at rest under primary buttons, filled controls and the search field (task list cards and board cards rest on a hairline only).
+- **Shadow 2** (`0 4px 6px -1px …, 0 2px 4px -2px …`): hover on a board card, or the login card.
 - **Shadow 3** (`0 10px 15px -3px …, 0 4px 6px -4px …`): popovers, menus, toasts and the bulk bar, always paired with a 1px line.
 - **Shadow 4** (`0 20px 25px -5px …, 0 8px 10px -6px …`): dialogs and the full task sheet.
 - **Ring** (`0 0 0 2px var(--accent)`): focus on fields and search; buttons and rows use a 2px outline or inset ring instead.
@@ -230,7 +234,7 @@ A hybrid of tonal layering and hairlines, with shadow reserved for things that g
 
 **The Shadow Follows the Hairline Rule.** No floating shadow without its 1px outline. The line keeps the edge legible when the shadow is soft or the background is dark.
 
-**The State Lift Rule.** Hover raises one shadow step and tints the hairline toward the accent (30%); focus replaces the soft ring with a solid 2px accent. Never animate layout to fake depth.
+**The State Lift Rule.** A standalone card's hover raises one shadow step and tints the hairline toward the accent (30%); a row inside a list card takes the hover wash (`#f2f4f6`, dark `#22272e`) instead, since lifting one row out of its card would split the list. Focus replaces the soft ring with a solid 2px accent. Never animate layout to fake depth.
 
 ## Shapes
 
@@ -256,9 +260,10 @@ Icons are a hand-drawn line set on a 24px grid with 1.6px strokes, round caps an
 - **State:** Selection is expressed by the accent plate (Signal Blue Soft) or a filled pick-box, not by a pill. Overdue dates swap the plate for Due Tint and the text for Due Tint Ink. An unsent item drops the plate and turns amber.
 
 ### Cards / Containers
-- **Corner Style:** 12px for task rows, board cards and grouped panels.
+- **Corner Style:** 12px for list cards, board cards and grouped panels; rows inside a list card are square, except that the first and last take the card's corners on hover.
 - **Background:** white on the grey lane; in dark mode the card is page-coloured (`#15181e`) and the lane is darker, so the hairline does the separating.
 - **Shadow Strategy:** 1px inset Hairline only at rest (no shadow); hover tints the line 30% toward the accent and raises to Shadow 2. Board cards carry 12px padding; task rows carry 9px/12px.
+- **List cards:** each list (a day in Upcoming, Today's overdue and today blocks, a project section, a label, a day in Completed, search results) is one card: a 1px Hairline border and no resting shadow, rows split by 1px hairlines that start at a sub-task's indent. "Add task" is the card's last row, and an open editor sits inside it with a 6px inset. While a task is dragged, the target card's border turns accent and the drop line (2px, a 10px ring at its start) sits centred on the hairline between rows. On phones, where inline "Add task" is hidden, an empty day shows its heading only.
 - **Internal Padding:** 8–12px in plates, 20px in modal bodies, 32px in the login card.
 
 ### Inputs / Fields
@@ -272,7 +277,7 @@ Icons are a hand-drawn line set on a 24px grid with 1.6px strokes, round caps an
 - **Phone:** a 56px bottom tab bar (white, top hairline, 12px labels, accent for the active tab, 16px badge with a white ring) replaces persistent sidebar navigation; the FAB is the only add affordance outside a task.
 
 ### Task Row (signature)
-The recurring object: a white 12px-rounded plate on the grey lane, 9px/12px padding, 12px gap. Left: an 18px circular checkbox whose 1.5px ring is P4 at rest and 2px in the priority colour when set, with a 10% tint; completed states fill in the priority colour (or the accent when no priority), but a finished task in Completed relaxes to a grey disc. Centre: a 20px-line, 500-weight navy title, optional 12px description in Text Secondary, then a 6px-gap metadata line of 20px chips (date, labels, subtask count) and a right-aligned project name that truncates before it pushes the row. Right: hover/focus actions float on a white plate; touch shows one persistent 44px "more" button.
+The recurring object: a row inside its list's white 12px-rounded card on the grey lane (a plate of its own only on the board), 9px/12px padding, 12px gap. Left: an 18px circular checkbox whose 1.5px ring is P4 at rest and 2px in the priority colour when set, with a 10% tint; completed states fill in the priority colour (or the accent when no priority), but a finished task in Completed relaxes to a grey disc. Centre: a 20px-line, 500-weight navy title, optional 12px description in Text Secondary, then a 6px-gap metadata line of 20px chips (date, labels, subtask count) and a right-aligned project name that truncates before it pushes the row. Right: hover/focus actions float on a white plate; touch shows one persistent 44px "more" button.
 
 ### Menus, Popovers, Sheets
 Menus are 12px-rounded white plates with 4px padding, a 1px Hairline, Shadow 3, a 220px minimum width and 32px menu items (48px on phones). They open with a 0.14s scale/fade from the top. On phones every popover becomes a bottom sheet: full width, 16px top corners, an 8px×36px drag handle at top, 22px top padding, scrim behind, 0.32s sheet easing. Dialogs use the same language at 16px radius and Shadow 4, with a 52px header, hairline dividers and a right-aligned footer.
@@ -287,7 +292,8 @@ Toasts are white 12px plates with a hairline and Shadow 3, 8px/16px padding, an 
 - **Do** draw structure with 1px hairlines and tonal steps, and pair every floating shadow with a 1px line.
 - **Do** use 12px radius for task cards and 8px for controls; reserve circles for the checkbox, avatar, dots and swatches.
 - **Do** colour the content — priority ring, overdue/today dates, project and label dots — and leave chrome neutral.
-- **Do** keep the task row compact (9px/12px, 20px title line, 6px gap) and grow it only for touch.
+- **Do** keep the task row compact (9px/12px, 20px title line, hairline between rows) and grow it only for touch.
+- **Do** group a list's rows into one card per day or section; keep separate cards for the board only.
 - **Do** size everything in `rem` and centre the checkbox and hover actions on the title's first line.
 - **Do** give touch a 44px target and one persistent row action instead of hover-only controls.
 - **Do** switch to faded transitions under `prefers-reduced-motion` while keeping colour and state feedback.

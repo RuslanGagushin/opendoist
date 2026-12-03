@@ -16,6 +16,14 @@ contextBridge.exposeInMainWorld('otNative', {
   checkForUpdates: () => ipcRenderer.invoke('ot:update:check'),
   downloadUpdate: () => ipcRenderer.invoke('ot:update:download'),
   installUpdate: () => ipcRenderer.invoke('ot:update:install'),
+  // A long-lived response (the server's live channel), read by the main process.
+  streamOpen: (id, env) => ipcRenderer.send('ot:stream:open', id, env),
+  streamClose: (id) => ipcRenderer.send('ot:stream:close', id),
+  onStream: (cb) => {
+    const h = (_e, m) => cb(m);
+    ipcRenderer.on('ot:stream', h);
+    return () => ipcRenderer.removeListener('ot:stream', h);
+  },
   onUpdate: (cb) => {
     const h = (_e, s) => cb(s);
     ipcRenderer.on('ot:update', h);

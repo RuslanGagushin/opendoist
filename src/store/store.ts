@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { ApiError, OpenDoistClient, newKey } from '../api/client';
-import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
+import type { Label, Project, Reminder, Section, SyncOp, SyncPage, Task, User } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { DEFAULT_SORT, type SortPref } from '../lib/sort';
 
@@ -82,6 +82,7 @@ interface State {
   pending: number; // ops waiting in the outbox
   pendingTasks: Set<string>; // tasks with a change still on this device
   syncedAt: number | null; // when the server last confirmed a change or sent its data
+  live: boolean; // the server's live channel is open: changes elsewhere arrive at once
   view: View;
   theme: Theme;
   characterShortcuts: boolean;
@@ -104,7 +105,10 @@ interface State {
   setSort(key: string, pref: SortPref): void;
   signIn(server: string, token: string): Promise<void>;
   signOut(): void;
+  /** Full reload: every list from REST. On start, sign-in, by hand, and now and then to heal. */
   refresh(): Promise<void>;
+  /** Only what changed since the last sync, read from the server's op log; a full reload when there is no cursor yet. */
+  pull(): Promise<void>;
   flush(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
@@ -155,10 +159,17 @@ function save(key: string, v: unknown) {
 }
 
 const session = load<{ server: string; token: string } | null>('ot.session', null);
-const cache = load<{ tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders?: Reminder[]; user: User | null; syncedAt?: number } | null>(
-  'ot.cache',
-  null,
-);
+const cache = load<{
+  tasks: Task[];
+  projects: Project[];
+  sections: Section[];
+  labels: Label[];
+  reminders?: Reminder[];
+  user: User | null;
+  syncedAt?: number;
+  cursor?: number; // the op log position the lists above reflect
+  generation?: string;
+} | null>('ot.cache', null);
 const prefs = load<{
   theme?: Theme;
   characterShortcuts?: boolean;
@@ -207,10 +218,12 @@ function hashOf(v: View): string {
 }
 
 let toastSeq = 1;
-let zoneReported = false;
+/** A full reload at least this often, even while pulls keep the lists up to date. */
+const FULL_EVERY = 30 * 60_000;
+let lastFull = 0;
 
 /** This installation's device id for the sync API; made once, never shared between installs. */
-function deviceId(): string {
+export function deviceId(): string {
   let id = load<string | null>('ot.device', null);
   if (!id) {
     id = 'opendoist-client:' + newKey();
@@ -249,6 +262,99 @@ function applyOp(l: Lists, op: Op): Lists {
   return { ...l, [op.coll]: next } as Lists;
 }
 
+// ---- incremental pull ------------------------------------------------------
+//
+// Changes made elsewhere are read from the server's op log (POST /api/v1/sync) after the
+// cursor saved with the cache: one op per changed field. They are laid on the local lists,
+// and then the outbox is laid on top again, exactly as after a full reload. Writes still go
+// through REST; the log only replaces downloading every list again.
+
+/** Where this client keeps each op entity; entities it does not show are skipped. */
+const ENTITY: Record<string, Coll> = { task: 'tasks', project: 'projects', section: 'sections', label: 'labels', reminder: 'reminders' };
+
+/** A field's value before any op sets it (the server's op schema), for items first seen in the log. */
+const DEFAULTS: Record<Coll, Record<string, unknown>> = {
+  tasks: {
+    title: '',
+    description: '',
+    project_id: null,
+    section_id: null,
+    parent_id: null,
+    priority: 4,
+    due: null,
+    deadline: null,
+    labels: [],
+    recurrence: null,
+    position: 0,
+    completed_at: null,
+    deleted_at: null,
+    created_at: 0,
+  },
+  projects: { name: '', color: '#64748b', position: 0, archived: false, parent_id: null, description: '', icon: null, deleted_at: null, created_at: 0 },
+  sections: { name: '', project_id: '', position: 0, color: null, deleted_at: null, created_at: 0 },
+  labels: { name: '', color: '#64748b', position: 0, deleted_at: null, created_at: 0 },
+  reminders: { task_id: '', kind: 'relative', offset_minutes: null, fire_at: null, dismissed_at: null, deleted_at: null, created_at: 0 },
+};
+
+/**
+ * The clock of the last value taken for each field since the last full reload. The log is in
+ * arrival order, so an op that reached the server late and lost there must not win here either.
+ */
+const fieldClock = new Map<string, [number, string]>();
+
+/** Lay pulled ops on the lists. Returns the items to fetch whole: known to the log but not here (restored from the Trash). */
+function mergePulled(l: Lists, ops: SyncOp[], purged: SyncPage['purged'], pending: Op[]): { lists: Lists; missing: { coll: Coll; id: string }[] } {
+  const changes = new Map<string, { coll: Coll; id: string; fields: Record<string, unknown> }>();
+  for (const op of ops) {
+    const coll = ENTITY[op.entity];
+    // Dotted fields (custom fields, note appends) are not part of the REST shapes this client keeps.
+    if (!coll || op.field.includes('.')) continue;
+    const k = `${op.entity}:${op.entityId}:${op.field}`;
+    const prev = fieldClock.get(k);
+    if (prev && (op.ts < prev[0] || (op.ts === prev[0] && op.device <= prev[1]))) continue;
+    fieldClock.set(k, [op.ts, op.device]);
+    const key = coll + ':' + op.entityId;
+    const c = changes.get(key) ?? { coll, id: op.entityId, fields: {} };
+    c.fields[op.field] = op.value;
+    changes.set(key, c);
+  }
+  const missing: { coll: Coll; id: string }[] = [];
+  const out = { ...l } as Record<Coll, Item[]>;
+  const touched = new Set<string>();
+  for (const { coll, id, fields } of changes.values()) {
+    const list = out[coll];
+    const i = list.findIndex((x) => x.id === id);
+    let item: Item | null;
+    if (i >= 0) item = { ...list[i], ...fields } as Item;
+    else if ('created_at' in fields) item = { ...DEFAULTS[coll], ...fields, id } as Item;
+    else {
+      // A later change to an item this device does not hold: restored from the Trash,
+      // or edited while deleted. Only the first needs fetching.
+      if (!fields.deleted_at) missing.push({ coll, id });
+      continue;
+    }
+    const keep = !item.deleted_at;
+    out[coll] = i >= 0 ? (keep ? list.map((x, j) => (j === i ? item! : x)) : list.filter((_, j) => j !== i)) : keep ? [...list, item] : list;
+    touched.add(coll + ':' + id);
+  }
+  for (const p of purged ?? []) {
+    const coll = ENTITY[p.entity];
+    if (!coll) continue;
+    out[coll] = out[coll].filter((x) => x.id !== p.entityId);
+    touched.add(coll + ':' + p.entityId);
+  }
+  // Changes still waiting on this device stay on top of what arrived.
+  let lists = out as Lists;
+  for (const op of pending) if (op.kind !== 'create' && touched.has(op.coll + ':' + op.target)) lists = applyOp(lists, op);
+  return { lists, missing };
+}
+
+/** Keep the first item of each id (a pull can bring in a new item before its create's answer maps the tmp id). */
+function uniqueById<T extends { id: string }>(xs: T[]): T[] {
+  const seen = new Set<string>();
+  return xs.filter((x) => !seen.has(x.id) && (seen.add(x.id), true));
+}
+
 function retryable(e: unknown): boolean {
   if (!(e instanceof ApiError)) return true;
   return e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500;
@@ -262,8 +368,32 @@ export const useStore = create<State>((set, get) => {
 
   const persist = () => {
     const s = get();
-    save('ot.cache', { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders, user: s.user, syncedAt: s.syncedAt ?? undefined });
+    save('ot.cache', {
+      tasks: s.tasks,
+      projects: s.projects,
+      sections: s.sections,
+      labels: s.labels,
+      reminders: s.reminders,
+      user: s.user,
+      syncedAt: s.syncedAt ?? undefined,
+      cursor: cursor ?? undefined,
+      generation: generation ?? undefined,
+    });
   };
+
+  // The op log position the lists reflect; null until a full reload has fixed one.
+  let cursor: number | null = cache?.cursor ?? null;
+  let generation: string | null = cache?.generation ?? null;
+  const forgetLog = () => {
+    cursor = null;
+    generation = null;
+    fieldClock.clear();
+  };
+
+  // Full reloads and pulls never overlap: each starts from what the previous one left.
+  let chain: Promise<void> = Promise.resolve();
+  const serial = (fn: () => Promise<void>) => (chain = chain.then(fn, fn));
+  let pullQueued: Promise<void> | null = null;
 
   /** Record a change: apply it locally, keep it in the outbox, try to send it. */
   const enqueue = (op: Op) => {
@@ -290,7 +420,7 @@ export const useStore = create<State>((set, get) => {
     outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
     saveOutbox();
     const s = get();
-    const fix = <T,>(xs: T[]) => xs.map((x) => resolveIds(x, m));
+    const fix = <T extends { id: string }>(xs: T[]) => uniqueById(xs.map((x) => resolveIds(x, m)));
     const view = s.view.kind === 'project' || s.view.kind === 'label' ? { ...s.view, id: m[s.view.id] ?? s.view.id } : s.view;
     if (view !== s.view) history.replaceState(null, '', hashOf(view));
     set({
@@ -330,6 +460,82 @@ export const useStore = create<State>((set, get) => {
     } else await c.remove(op.coll, target);
   };
 
+  /** Every list from REST, with the changes still waiting in the outbox laid on top. */
+  const fullLoad = async () => {
+    if (!get().token) return;
+    await get().flush();
+    const c = get().client();
+    try {
+      // The log's head first: whatever is written after it is pulled again later (harmless,
+      // ops are idempotent), so nothing between this answer and the lists can be missed.
+      const head = await c.sync(deviceId(), 0, true).catch((e) => {
+        if (e instanceof ApiError && e.status === 401) throw e;
+        return null; // no sync log: every later pull is a full reload
+      });
+      const [tasks, projects, sections, labels, reminders, health] = await Promise.all([
+        c.tasks(),
+        c.projects(),
+        c.sections(),
+        c.labels(),
+        c.reminders().catch(() => get().reminders), // an older server without reminders keeps working
+        c.health().catch(() => null),
+      ]);
+      let l: Lists = {
+        tasks: tasks.filter((x) => !x.deleted_at),
+        projects: projects.filter((x) => !x.deleted_at),
+        sections: sections.filter((x) => !x.deleted_at),
+        labels: labels.filter((x) => !x.deleted_at),
+        reminders: reminders.filter((x) => !x.deleted_at),
+      };
+      for (const op of outbox.ops) l = applyOp(l, op);
+      fieldClock.clear();
+      cursor = head?.cursor ?? null;
+      generation = head?.generation ?? null;
+      lastFull = Date.now();
+      set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
+      persist();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return get().signOut();
+      set({ offline: true, loaded: true });
+    }
+  };
+
+  /** What changed since `cursor`, page by page; falls back to a full reload when the log cannot be followed. */
+  const pullLog = async () => {
+    if (!get().token) return;
+    await get().flush();
+    // Heal now and then: a field this client could not order (see fieldClock) is set right again.
+    if (cursor === null || Date.now() - lastFull > FULL_EVERY) return fullLoad();
+    const c = get().client();
+    try {
+      let missing: { coll: Coll; id: string }[] = [];
+      // Each page is laid on the lists as they are after the request, so an edit made
+      // meanwhile is kept (it is in the outbox, which goes on top again).
+      for (let more = true, pages = 0; more && pages < 200; pages++) {
+        const page = await c.sync(deviceId(), cursor!);
+        // A server restored from a backup starts a new log: its cursors mean nothing here.
+        if (page.generation && generation && page.generation !== generation) return fullLoad();
+        if (page.generation) generation = page.generation;
+        const r = mergePulled(lists(), page.ops ?? [], page.purged, outbox.ops);
+        set(r.lists);
+        missing = missing.concat(r.missing);
+        cursor = page.cursor;
+        more = !!page.hasMore;
+      }
+      if (missing.length > 20) return fullLoad();
+      for (const { coll, id } of missing) {
+        const item = await c.getOne<Item>(coll, id);
+        if (item && !item.deleted_at) reconcile(coll, item);
+      }
+      set({ offline: false, syncedAt: Date.now() });
+      persist();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) return fullLoad();
+      set({ offline: true });
+    }
+  };
+
   const fail = (e: unknown) => {
     const msg = e instanceof ApiError ? e.message : String(e);
     get().toast(t('syncError', { msg }));
@@ -349,6 +555,7 @@ export const useStore = create<State>((set, get) => {
     offline: false,
     ...queued(),
     syncedAt: cache?.syncedAt ?? null,
+    live: false,
     view: viewFromHash(),
     theme: prefs.theme ?? 'system',
     characterShortcuts: prefs.characterShortcuts ?? true,
@@ -395,6 +602,7 @@ export const useStore = create<State>((set, get) => {
         outbox.idMap = {};
         saveOutbox();
       }
+      forgetLog();
       set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
       await get().refresh();
     },
@@ -402,6 +610,7 @@ export const useStore = create<State>((set, get) => {
     signOut() {
       save('ot.session', null);
       save('ot.cache', null);
+      forgetLog();
       set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
     },
 
@@ -443,38 +652,19 @@ export const useStore = create<State>((set, get) => {
       if (refused) void get().refresh();
     },
 
-    async refresh() {
-      if (!get().token) return;
-      await get().flush();
-      const c = get().client();
-      try {
-        const [tasks, projects, sections, labels, reminders, health] = await Promise.all([
-          c.tasks(),
-          c.projects(),
-          c.sections(),
-          c.labels(),
-          c.reminders().catch(() => get().reminders), // an older server without reminders keeps working
-          c.health().catch(() => null),
-        ]);
-        // Server state, with the changes still waiting in the outbox laid on top.
-        let l: Lists = {
-          tasks: tasks.filter((x) => !x.deleted_at),
-          projects: projects.filter((x) => !x.deleted_at),
-          sections: sections.filter((x) => !x.deleted_at),
-          labels: labels.filter((x) => !x.deleted_at),
-          reminders: reminders.filter((x) => !x.deleted_at),
-        };
-        for (const op of outbox.ops) l = applyOp(l, op);
-        set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
-        persist();
-        if (!zoneReported) {
-          zoneReported = true;
-          c.reportTimezone(deviceId()).catch(() => (zoneReported = false));
-        }
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return get().signOut();
-        set({ offline: true, loaded: true });
-      }
+    refresh() {
+      return serial(fullLoad);
+    },
+
+    pull() {
+      if (!get().token) return Promise.resolve();
+      // One waiting pull is enough: when it starts it reads everything up to the newest cursor.
+      if (!pullQueued)
+        pullQueued = serial(async () => {
+          pullQueued = null;
+          await pullLog();
+        });
+      return pullQueued;
     },
 
     go(v) {

@@ -1,5 +1,5 @@
-import { rawRequest, platformName } from './transport';
-import type { Comment, Label, Project, QuickAddResult, Reminder, Section, Task, User } from './types';
+import { rawRequest, platformName, type RawRequest } from './transport';
+import type { Comment, Label, Project, QuickAddResult, Reminder, Section, SyncPage, Task, User } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -161,15 +161,38 @@ export class OpenDoistClient {
     }
   }
 
+  // ---- sync log (pull only; changes are still written through REST) -------
+
   /**
-   * Tells the server this device's time zone (an empty push-only sync carries it), so
-   * reminders "N minutes before" a task without a zone fire at local time, not UTC.
+   * One exchange with the server's op log. This client never pushes ops: it reads what changed
+   * after `cursor`, or, with `pushOnly`, only learns the head of the log. Either way the request
+   * also tells the server this device's time zone, so "N minutes before" reminders of a task
+   * without a zone fire at local time.
    */
-  async reportTimezone(device: string) {
-    await this.call('/sync', {
-      method: 'POST',
-      body: { device, cursor: 0, ops: [], features: ['push_only'], tzOffset: -new Date().getTimezoneOffset() },
-    });
+  async sync(device: string, cursor: number, pushOnly = false) {
+    return (
+      await this.call<SyncPage>('/sync', {
+        method: 'POST',
+        body: { device, cursor, ops: [], features: pushOnly ? ['push_only'] : [], tzOffset: -new Date().getTimezoneOffset() },
+      })
+    ).data;
+  }
+
+  /** The live channel's request: the server wakes this device when another one changes something. */
+  liveRequest(device: string): RawRequest {
+    const headers: Record<string, string> = { accept: 'text/event-stream', 'cache-control': 'no-cache' };
+    if (this.token) headers.authorization = `Bearer ${this.token}`;
+    return { url: `${this.server}/api/v1/sync/events?device=${encodeURIComponent(device)}`, method: 'GET', headers };
+  }
+
+  /** One item by id, or null when it is gone. */
+  async getOne<T>(collection: string, id: string): Promise<T | null> {
+    try {
+      return await this.get<T>(`/${collection}/${encodeURIComponent(id)}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   }
 
   // ---- comments ----------------------------------------------------------

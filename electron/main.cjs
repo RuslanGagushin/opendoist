@@ -113,6 +113,40 @@ ipcMain.handle('ot:request', async (_e, env) => {
   return { status: r.status, headers, body: await r.text() };
 });
 
+// A response that keeps coming (the server's live channel, text/event-stream): the main
+// process reads it like ot:request and passes the text on as it arrives.
+const streams = new Map();
+ipcMain.on('ot:stream:open', async (e, id, env) => {
+  const ac = new AbortController();
+  streams.set(id, ac);
+  const send = (m) => {
+    if (!e.sender.isDestroyed()) e.sender.send('ot:stream', { id, ...m });
+  };
+  try {
+    const r = await fetch(env.url, {
+      method: env.method,
+      headers: env.headers,
+      body: env.body ?? undefined,
+      redirect: 'manual',
+      signal: ac.signal,
+    });
+    send({ type: 'open', status: r.status });
+    if (r.status === 200 && r.body) {
+      const dec = new TextDecoder();
+      for await (const chunk of r.body) send({ type: 'text', text: dec.decode(chunk, { stream: true }) });
+    } else ac.abort();
+    send({ type: 'end' });
+  } catch (err) {
+    send({ type: 'end', error: String(err && err.message ? err.message : err) });
+  } finally {
+    streams.delete(id);
+  }
+});
+ipcMain.on('ot:stream:close', (_e, id) => {
+  streams.get(id)?.abort();
+  streams.delete(id);
+});
+
 // ---- settings for the renderer ----------------------------------------------
 
 ipcMain.handle('ot:settings', () => ({

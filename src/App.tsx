@@ -8,7 +8,8 @@ import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskItem';
 import { t, tn } from './lib/i18n';
-import { navDepth, todayCount, useStore, viewFromHash, type View } from './store/store';
+import { deviceId, navDepth, todayCount, useStore, viewFromHash, type View } from './store/store';
+import { startLive } from './lib/live';
 import { setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
 import { CompletedView, FiltersView, InboxView, LabelView, ProjectView, SearchView, TodayView, UpcomingView } from './views/Views';
@@ -115,19 +116,30 @@ function useSync() {
     if (!token) return;
     const s = useStore.getState();
     s.refresh();
-    // Every 30 s on screen; every 5 min while hidden (e.g. in the tray), so reminders
-    // added on another device still reach this one.
+    const pull = () => void useStore.getState().pull();
+    // The live channel wakes this device as soon as another one changes something; where it
+    // cannot be opened (Android) or while it is down, polling keeps the lists current.
+    const stopLive = startLive(() => useStore.getState().client().liveRequest(deviceId()), {
+      onUp: () => (useStore.setState({ live: true }), pull()),
+      onCursor: pull,
+      onDown: () => useStore.setState({ live: false }),
+      onUnauthorized: () => useStore.setState({ live: false }),
+    });
+    // Every 30 s on screen without the channel; every 5 min with it, or while hidden (e.g. in
+    // the tray), so reminders added on another device still reach this one.
     let tick = 0;
     const iv = setInterval(() => {
       tick++;
-      if (!document.hidden || tick % 10 === 0) useStore.getState().refresh();
+      if ((!document.hidden && !useStore.getState().live) || tick % 10 === 0) pull();
     }, 30_000);
-    const vis = () => !document.hidden && useStore.getState().refresh();
+    const vis = () => !document.hidden && pull();
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('online', vis);
     const pop = () => useStore.setState({ view: viewFromHash(), selected: new Set() });
     window.addEventListener('popstate', pop);
     return () => {
+      stopLive?.();
+      useStore.setState({ live: false });
       clearInterval(iv);
       document.removeEventListener('visibilitychange', vis);
       window.removeEventListener('online', vis);

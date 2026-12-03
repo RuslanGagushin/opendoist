@@ -118,3 +118,24 @@ export interface QuickAddResult {
   chips: QuickAddChip[];
   unmatched: string[];
 }
+
+/** One field write in the server's op log (POST /api/v1/sync). */
+export interface SyncOp {
+  id: string;
+  entity: string; // task, project, section, label, reminder, and others this client skips
+  entityId: string;
+  field: string;
+  value: unknown;
+  ts: number; // hybrid logical clock, unix ms
+  device: string;
+  [k: string]: unknown;
+}
+
+export interface SyncPage {
+  ops: SyncOp[];
+  cursor: number;
+  hasMore: boolean;
+  generation?: string; // changes when the server is restored from a backup
+  purged?: { entity: string; entityId: string }[];
+  [k: string]: unknown;
+}

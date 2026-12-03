@@ -10,6 +10,26 @@ function otProxy(): Plugin {
   return {
     name: 'opendoist-dev-proxy',
     configureServer(server) {
+      // The same for a response that keeps coming (the live channel): piped through as it arrives.
+      server.middlewares.use('/__ot_stream', async (req, res) => {
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(c as Buffer);
+        const ac = new AbortController();
+        res.on('close', () => ac.abort());
+        try {
+          const env = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          const r = await fetch(env.url, { method: env.method, headers: env.headers, body: env.body ?? undefined, redirect: 'manual', signal: ac.signal });
+          res.statusCode = r.status;
+          res.setHeader('content-type', r.headers.get('content-type') ?? 'text/plain');
+          res.setHeader('cache-control', 'no-cache');
+          res.flushHeaders();
+          if (r.status === 200 && r.body) for await (const c of r.body) res.write(c);
+          res.end();
+        } catch (e) {
+          if (!res.headersSent) res.statusCode = 502;
+          res.end();
+        }
+      });
       server.middlewares.use('/__ot', async (req, res) => {
         const chunks: Buffer[] = [];
         for await (const c of req) chunks.push(c as Buffer);

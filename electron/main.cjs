@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell, Notification, Tray, Menu, nativeImage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const http = require('./http.cjs');
 
 const APP_ID = 'app.opendoist.client';
 const APP_NAME = app.getName();
@@ -94,56 +95,21 @@ function createTray() {
 
 // ---- HTTP for the renderer --------------------------------------------------
 
-// HTTP from the main process: no CORS, no Origin header, redirects not followed
-// (so the bearer token never travels to another host).
-// Node's fetch, not Electron's net.fetch: net.fetch goes through Chromium, which adds
-// Sec-Fetch-Site, and the server then refuses the session-cookie write that mints the
-// API token at sign-in (403 bad_origin).
-ipcMain.handle('ot:request', async (_e, env) => {
-  const r = await fetch(env.url, {
-    method: env.method,
-    headers: env.headers,
-    body: env.body ?? undefined,
-    redirect: 'manual',
-  });
-  const headers = {};
-  r.headers.forEach((v, k) => (headers[k] = v));
-  const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
-  if (sc.length) headers['set-cookie'] = sc.join('\n');
-  return { status: r.status, headers, body: await r.text() };
-});
+ipcMain.handle('ot:request', (_e, env) => http.request(env));
 
-// A response that keeps coming (the server's live channel, text/event-stream): the main
-// process reads it like ot:request and passes the text on as it arrives.
+// A response that keeps coming (the server's live channel), passed on as it arrives.
 const streams = new Map();
-ipcMain.on('ot:stream:open', async (e, id, env) => {
-  const ac = new AbortController();
-  streams.set(id, ac);
-  const send = (m) => {
-    if (!e.sender.isDestroyed()) e.sender.send('ot:stream', { id, ...m });
-  };
-  try {
-    const r = await fetch(env.url, {
-      method: env.method,
-      headers: env.headers,
-      body: env.body ?? undefined,
-      redirect: 'manual',
-      signal: ac.signal,
-    });
-    send({ type: 'open', status: r.status });
-    if (r.status === 200 && r.body) {
-      const dec = new TextDecoder();
-      for await (const chunk of r.body) send({ type: 'text', text: dec.decode(chunk, { stream: true }) });
-    } else ac.abort();
-    send({ type: 'end' });
-  } catch (err) {
-    send({ type: 'end', error: String(err && err.message ? err.message : err) });
-  } finally {
-    streams.delete(id);
-  }
+ipcMain.on('ot:stream:open', (e, id, env) => {
+  streams.set(
+    id,
+    http.stream(env, (m) => {
+      if (m.type === 'end') streams.delete(id);
+      if (!e.sender.isDestroyed()) e.sender.send('ot:stream', { id, ...m });
+    }),
+  );
 });
 ipcMain.on('ot:stream:close', (_e, id) => {
-  streams.get(id)?.abort();
+  streams.get(id)?.();
   streams.delete(id);
 });
 

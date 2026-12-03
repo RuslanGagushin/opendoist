@@ -74,6 +74,20 @@ curl.exe -X POST http://127.0.0.1:8787/api/v1/auth/register -H "content-type: ap
 
 В клиенте: сервер `http://127.0.0.1:8787`, `dev@example.test` / `devpass-12345-local`.
 
+### Контрактные тесты
+
+Проверяют настоящий API-слой и стор клиента против настоящего сервера OpenTodo: вход, CRUD, форму полей, которые читает приложение, повторяющиеся задачи, напоминания, быстрое добавление, журнал `/sync` и живой канал, а также синхронизацию стора с «другим устройством».
+
+```powershell
+npm run test:contract                                     # версия из tests/contract/opentodo-version
+$env:OPENTODO_VERSION="latest"; npm run test:contract     # последний релиз OpenTodo
+$env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # готовый бинарник
+```
+
+Без `OPENTODO_BIN` сервер собирается из исходников (нужны git и Go) один раз на версию и лежит в `.cache/opentodo/`. Каждый запуск поднимает его на свободном порту с пустой базой во временной папке и всё удаляет после. Запросы идут через тот же код, что в десктопном приложении (`electron/http.cjs`).
+
+В CI (`.github/workflows/contract.yml`) тесты идут на каждый пуш и PR — против зафиксированной версии и последнего релиза, — а также по понедельникам, чтобы заметить новый релиз OpenTodo до обновления сервера. Перед обновлением своего сервера: прогнать с `OPENTODO_VERSION=<новая версия>` и, если всё зелёное, поменять версию в `tests/contract/opentodo-version`.
+
 ## Сборка
 
 ```powershell

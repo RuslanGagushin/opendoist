@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
+    "test:contract": "node scripts/contract.mjs",
     "electron:dev": "vite build && electron .",
     "dist:win": "vite build && electron-builder --win --publish never",
     "dist:mac": "vite build && electron-builder --mac --publish never",
@@ -75,6 +76,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.12",
     "typescript": "^5.9.3",
     "vite": "^6.4.6"
   },

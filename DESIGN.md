@@ -214,7 +214,7 @@ Rows and sections use a small rhythm: task rows of one list share a card and are
 Breakpoints: **767px** switches to the phone layout (sidebar becomes a fixed overlay at `min(320px, 86vw)`, bottom tab bar 56px, FAB 52px at 16px from the edges, popovers become bottom sheets with 16px top corners, inline add rows hide, hover actions collapse to one persistent 44px "more" button); **640px** lets the offline banner wrap; **768px** is the JS threshold that opens or closes the sidebar. Safe-area insets are respected at the top, bottom and tab bar.
 
 ### Named Rules
-**The One Column Rule.** Reading and task work happen in one centred column. The board is the only horizontal surface, and it scrolls inside its own lane.
+**The One Column Rule.** Reading and task work happen in one centred column. The board scrolls horizontally inside its own lane. The month calendar can use up to 1600px of available width for its seven day columns, and all seven fit on narrow screens.
 
 **The Compact Row Rule.** A task row is a compact object: 9px/12px padding, a 20px title line, a hairline between rows. Do not add air to a list to make it feel "premium"; a task app earns trust by showing more of the work.
 

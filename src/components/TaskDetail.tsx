@@ -467,6 +467,6 @@ export function defaultsForView() {
   if (v.kind === 'project') return { project_id: v.id };
   if (v.kind === 'label') return { labels: [v.id] };
   if (v.kind === 'today') return { due: { date: todayYmd() } };
-  if (v.kind === 'upcoming') return { due: { date: useChrome.getState().day || todayYmd() } };
+  if (v.kind === 'upcoming' || v.kind === 'calendar') return { due: { date: useChrome.getState().day || todayYmd() } };
   return {};
 }

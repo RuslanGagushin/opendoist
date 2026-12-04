@@ -150,7 +150,7 @@ export function BrowseView() {
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const name = store.user?.name || store.user?.email || '';
   useEffect(() => useChrome.setState({ title: t('browse'), kind: '', condensed: false }), []);
-  const row = (kind: 'inbox' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
+  const row = (kind: 'inbox' | 'calendar' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
     <button className="nav-item" onClick={() => store.go({ kind })}>
       <span className="ico">
         <Icon name={icon} size={22} />
@@ -190,6 +190,7 @@ export function BrowseView() {
       )}
       <div className="browse-group">
         {row('inbox', 'inbox', t('inbox'), inboxCount)}
+        {row('calendar', 'calendar', t('calendar'))}
         {row('filters', 'grid', t('filtersLabels'))}
         {row('completed', 'checkCircle', t('completed'))}
       </div>
@@ -217,7 +218,7 @@ export function Sidebar() {
   const v = store.view;
   const name = store.user?.name || store.user?.email || '';
 
-  const Item = ({ kind, icon, label, count }: { kind: 'inbox' | 'today' | 'upcoming' | 'filters' | 'completed'; icon: React.ReactNode; label: string; count?: number }) => (
+  const Item = ({ kind, icon, label, count }: { kind: 'inbox' | 'today' | 'upcoming' | 'calendar' | 'filters' | 'completed'; icon: React.ReactNode; label: string; count?: number }) => (
     <button className={'nav-item' + (v.kind === kind ? ' active' : '')} onClick={() => store.go({ kind })}>
       <span className="ico">{icon}</span>
       <span className="lbl">{label}</span>
@@ -252,6 +253,7 @@ export function Sidebar() {
           <Item kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
           <Item kind="today" icon={<TodayIcon size={20} />} label={t('today')} count={todayN} />
           <Item kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
+          <Item kind="calendar" icon={<Icon name="calendar" size={20} />} label={t('calendar')} />
           <Item kind="filters" icon={<Icon name="grid" size={20} />} label={t('filtersLabels')} />
           <Item kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
 

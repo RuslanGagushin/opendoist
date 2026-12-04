@@ -1,0 +1,265 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Task } from '../api/types';
+import { Icon } from '../components/Icon';
+import { addDays, cap, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { locale, t, tn } from '../lib/i18n';
+import { useChrome } from '../store/chrome';
+import { byPos, liveTasks, roots, useSlice, useStore } from '../store/store';
+import { Header } from './Views';
+
+/** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
+const byTime = (a: Task, b: Task) => (a.due!.time || '99').localeCompare(b.due!.time || '99') || byPos(a, b);
+
+function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
+  return (
+    <button className="cal-task" onClick={onOpen}>
+      <span className="cal-task-title" dir="auto">{task.title}</span>
+      {task.due?.time && <span className="cal-time">{task.due.time}</span>}
+    </button>
+  );
+}
+
+const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+
+const fullDateFormat = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const monthFormat = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' });
+
+function fullDate(date: string): string {
+  return fullDateFormat.format(parseYmd(date));
+}
+
+function monthTitle(month: Date): string {
+  return cap(monthFormat.format(month));
+}
+
+/** A standalone month of tasks: browse by month, open a task, or pick a date to add one. */
+export function CalendarView() {
+  const store = useSlice('projects', 'tasks');
+  const today = todayYmd();
+  const [selected, setSelected] = useState(today);
+  const [month, setMonth] = useState(() => firstOfMonth(parseYmd(today)));
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [focusDate, setFocusDate] = useState<string | null>(null);
+  const dates = useRef(new Map<string, HTMLButtonElement>());
+  const dayHeading = useRef<HTMLHeadingElement>(null);
+
+  // Quick add (and the phone's + button) starts on the day highlighted here.
+  useEffect(() => {
+    useChrome.setState({ day: selected });
+    return () => useChrome.setState({ day: '' });
+  }, [selected]);
+
+  // After an arrow crosses the edge of the month, the grid has been rebuilt: focus the new day.
+  useEffect(() => {
+    if (!focusDate) return;
+    const el = dates.current.get(focusDate);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    setFocusDate(null);
+  }, [focusDate, month]);
+
+  useEffect(() => {
+    if (expanded) dayHeading.current?.focus();
+  }, [expanded]);
+
+  const byDate = useMemo(() => {
+    const m = new Map<string, Task[]>();
+    for (const x of roots(liveTasks(store.tasks, store.projects).filter((x) => x.due), store.tasks)) {
+      const arr = m.get(x.due!.date) ?? [];
+      arr.push(x);
+      m.set(x.due!.date, arr);
+    }
+    for (const arr of m.values()) arr.sort(byTime);
+    return m;
+  }, [store.tasks, store.projects]);
+
+  const weeks = useMemo(() => {
+    const first = firstOfMonth(month);
+    const start = startOfWeek(first);
+    const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    // Complete Monday–Sunday weeks, only as many as this month needs.
+    const count = Math.ceil((lead + daysInMonth) / 7) * 7;
+    const days = Array.from({ length: count }, (_, i) => ymd(addDays(start, i)));
+    const rows: string[][] = [];
+    for (let i = 0; i < days.length; i += 7) rows.push(days.slice(i, i + 7));
+    return rows;
+  }, [month]);
+
+  const select = (date: string) => {
+    const d = parseYmd(date);
+    if (d.getMonth() !== month.getMonth() || d.getFullYear() !== month.getFullYear()) setMonth(firstOfMonth(d));
+    if (date !== selected) setExpanded(null);
+    setSelected(date);
+  };
+
+  const moveMonth = (delta: number) => {
+    const target = new Date(month.getFullYear(), month.getMonth() + delta, 1);
+    const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    const day = Math.min(parseYmd(selected).getDate(), last);
+    setMonth(target);
+    setSelected(ymd(new Date(target.getFullYear(), target.getMonth(), day)));
+    setExpanded(null);
+  };
+
+  const goToday = () => {
+    setMonth(firstOfMonth(parseYmd(today)));
+    setSelected(today);
+    setExpanded(null);
+    setFocusDate(today);
+  };
+
+  const moveFocus = (from: string, delta: number) => {
+    const target = ymd(addDays(parseYmd(from), delta));
+    const d = parseYmd(target);
+    if (d.getMonth() !== month.getMonth() || d.getFullYear() !== month.getFullYear()) setMonth(firstOfMonth(d));
+    setSelected(target);
+    setExpanded(null);
+    setFocusDate(target);
+  };
+
+  const toggleExpanded = (date: string) => {
+    const open = expanded === date;
+    select(date);
+    setExpanded(open ? null : date);
+    if (open) setFocusDate(date);
+  };
+
+  const onDateKey = (e: React.KeyboardEvent<HTMLButtonElement>, date: string, count: number) => {
+    const delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -7 : e.key === 'ArrowDown' ? 7 : 0;
+    if (delta) {
+      e.preventDefault();
+      e.stopPropagation();
+      moveFocus(date, delta);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (count) toggleExpanded(date);
+      else {
+        select(date);
+        setFocusDate(date);
+      }
+    }
+  };
+
+  const onCellKey = (e: React.KeyboardEvent<HTMLDivElement>, date: string) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    setExpanded(null);
+    dates.current.get(date)?.focus();
+  };
+
+  const dateRef = (date: string) => (el: HTMLButtonElement | null) => {
+    if (el) dates.current.set(date, el);
+    else dates.current.delete(date);
+  };
+
+  const weekdays = Array.from({ length: 7 }, (_, i) => weekdayName(addDays(startOfWeek(new Date()), i), 'short'));
+  const selectedTasks = byDate.get(selected) ?? [];
+  const openTask = (task: Task, date: string) => {
+    select(date);
+    useStore.getState().set({ detailTaskId: task.id });
+  };
+
+  return (
+    <div className="view calendar">
+      <Header title={t('calendar')} />
+      <div className="week-nav cal-nav">
+        <span className="m" aria-live="polite">{monthTitle(month)}</span>
+        <button className="icon-btn sm" aria-label={t('previousMonth')} onClick={() => moveMonth(-1)}>
+          <Icon name="chevronLeft" size={18} />
+        </button>
+        <button className="btn ghost" onClick={goToday}>
+          {t('today')}
+        </button>
+        <button className="icon-btn sm" aria-label={t('nextMonth')} onClick={() => moveMonth(1)}>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      </div>
+      <div className="cal-weekdays" aria-hidden="true">
+        {weekdays.map((w, i) => (
+          <span key={i}>{w}</span>
+        ))}
+      </div>
+      <div className="cal-grid" role="grid" aria-label={monthTitle(month)} aria-colcount={7}>
+        {weeks.map((week) => (
+          <div className="cal-week" role="row" key={week[0]}>
+            {week.map((date) => {
+              const d = parseYmd(date);
+              const tasks = byDate.get(date) ?? [];
+              const out = d.getMonth() !== month.getMonth();
+              const isSelected = date === selected;
+              const isToday = date === today;
+              const isExpanded = expanded === date;
+              const hidden = tasks.length - 2;
+              return (
+                <div
+                  key={date}
+                  role="gridcell"
+                  aria-selected={isSelected}
+                  className={['cal-cell', out ? 'out' : '', isSelected ? 'sel' : '', isToday ? 'today' : ''].filter(Boolean).join(' ')}
+                >
+                  <button
+                    ref={dateRef(date)}
+                    className="cal-date"
+                    aria-label={`${fullDate(date)} · ${tn('tasksCount', tasks.length)}`}
+                    aria-current={isToday ? 'date' : undefined}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => select(date)}
+                    onKeyDown={(e) => onDateKey(e, date, tasks.length)}
+                  >
+                    <span className="cal-day-number">{d.getDate()}</span>
+                    {tasks.length > 0 && (
+                      <span className="cal-count" aria-hidden="true">
+                        <Icon name="list" size={12} />
+                        {tasks.length > 99 ? '99+' : tasks.length}
+                      </span>
+                    )}
+                  </button>
+                  {tasks.length > 0 && (
+                    <div className="cal-tasks">
+                      {tasks.slice(0, 2).map((task) => (
+                        <CalendarTask key={task.id} task={task} onOpen={() => openTask(task, date)} />
+                      ))}
+                    </div>
+                  )}
+                  {hidden > 0 && (
+                    <button
+                      className="cal-more"
+                      aria-expanded={isExpanded}
+                      aria-label={`${fullDate(date)} · ${isExpanded ? t('showLess') : t('moreTasks', { n: hidden })}`}
+                      onClick={() => toggleExpanded(date)}
+                    >
+                      {isExpanded ? t('showLess') : t('moreTasks', { n: hidden })}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {week.includes(selected) && (
+              <div
+                role="gridcell"
+                aria-colspan={7}
+                className={expanded === selected ? 'cal-day expanded' : 'cal-day'}
+                onKeyDown={(e) => onCellKey(e, selected)}
+              >
+                <h2 ref={dayHeading} tabIndex={-1}>{fullDate(selected)}</h2>
+                {selectedTasks.length > 0 ? (
+                  <div className="cal-day-list">
+                    {selectedTasks.map((task) => (
+                      <CalendarTask key={task.id} task={task} onOpen={() => openTask(task, selected)} />
+                    ))}
+                  </div>
+                ) : <p>{t('noTasks')}</p>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

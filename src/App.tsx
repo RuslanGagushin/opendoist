@@ -13,6 +13,7 @@ import { startLive } from './lib/live';
 import { setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
 import { CompletedView, FiltersView, InboxView, LabelView, ProjectView, SearchView, TodayView, UpcomingView } from './views/Views';
+import { CalendarView } from './views/Calendar';
 
 function useTheme() {
   const theme = useStore((s) => s.theme);
@@ -157,6 +158,8 @@ function CurrentView() {
       return <TodayView />;
     case 'upcoming':
       return <UpcomingView />;
+    case 'calendar':
+      return <CalendarView />;
     case 'filters':
       return <FiltersView />;
     case 'completed':
@@ -177,7 +180,7 @@ function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
   const count = useStore((s) => todayCount(s.tasks, s.projects, todayYmd()));
-  const inBrowse = v.kind === 'browse' || v.kind === 'project' || v.kind === 'label' || v.kind === 'filters' || v.kind === 'completed';
+  const inBrowse = v.kind === 'browse' || v.kind === 'project' || v.kind === 'label' || v.kind === 'filters' || v.kind === 'completed' || v.kind === 'calendar';
   const tab = (kind: View['kind'], icon: React.ReactNode, label: string, on: boolean, badge?: number) => (
     <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(kind === 'search' ? { kind, q: '' } : ({ kind } as View))}>
       {icon}
@@ -225,7 +228,7 @@ function TopBar() {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
   // On a phone, a list opened from Browse gets a way back to it.
-  const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed');
+  const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed' || view.kind === 'calendar');
   return (
     // On a phone with nothing to go back to, the bar holds only the condensed title: it floats over
     // the list, invisible until the large title scrolls away, instead of taking a blank strip.

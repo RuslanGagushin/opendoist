@@ -9,6 +9,7 @@ export type View =
   | { kind: 'inbox' }
   | { kind: 'today' }
   | { kind: 'upcoming' }
+  | { kind: 'calendar' }
   | { kind: 'filters' }
   | { kind: 'completed' }
   | { kind: 'browse' }
@@ -197,6 +198,7 @@ export function viewFromHash(): View {
     case 'inbox':
     case 'today':
     case 'upcoming':
+    case 'calendar':
     case 'filters':
     case 'completed':
     case 'browse':

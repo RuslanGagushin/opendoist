@@ -35,7 +35,7 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
 }
 
 // `kind` goes to the top bar's breadcrumb only; the page itself leads with its title.
-function Header({ title, kind = '', children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
+export function Header({ title, kind = '', children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const plain = typeof title === 'string' ? title : '';
   // When the large title scrolls away, the top bar takes it over (as on iOS and in Todoist).

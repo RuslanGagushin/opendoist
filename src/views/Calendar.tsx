@@ -12,12 +12,15 @@ const byTime = (a: Task, b: Task) => (a.due!.time || '99').localeCompare(b.due!.
 
 function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   return (
-    <button className="cal-task" onClick={onOpen}>
+    <button className="cal-task" title={task.due?.time ? `${task.due.time} ${task.title}` : task.title} onClick={onOpen}>
       <span className="cal-task-title" dir="auto">{task.title}</span>
       {task.due?.time && <span className="cal-time">{task.due.time}</span>}
     </button>
   );
 }
+
+/** One-line plates a desktop day cell shows before "+N more". */
+const CELL_TASKS = 3;
 
 const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
@@ -195,7 +198,7 @@ export function CalendarView() {
               const isSelected = date === selected;
               const isToday = date === today;
               const isExpanded = expanded === date;
-              const hidden = tasks.length - 2;
+              const hidden = tasks.length - CELL_TASKS;
               return (
                 <div
                   key={date}
@@ -213,16 +216,11 @@ export function CalendarView() {
                     onKeyDown={(e) => onDateKey(e, date, tasks.length)}
                   >
                     <span className="cal-day-number">{d.getDate()}</span>
-                    {tasks.length > 0 && (
-                      <span className="cal-count" aria-hidden="true">
-                        <Icon name="list" size={12} />
-                        {tasks.length > 99 ? '99+' : tasks.length}
-                      </span>
-                    )}
+                    {tasks.length > 0 && <span className="cal-dot" aria-hidden="true" />}
                   </button>
                   {tasks.length > 0 && (
                     <div className="cal-tasks">
-                      {tasks.slice(0, 2).map((task) => (
+                      {tasks.slice(0, CELL_TASKS).map((task) => (
                         <CalendarTask key={task.id} task={task} onOpen={() => openTask(task, date)} />
                       ))}
                     </div>
@@ -260,6 +258,17 @@ export function CalendarView() {
           </div>
         ))}
       </div>
+      {/* Phones: the month is a picker of dots, and the chosen day's tasks sit under it. */}
+      <section className="cal-agenda" aria-label={fullDate(selected)}>
+        <h2>{fullDate(selected)}</h2>
+        {selectedTasks.length > 0 ? (
+          <div className="cal-day-list">
+            {selectedTasks.map((task) => (
+              <CalendarTask key={task.id} task={task} onOpen={() => openTask(task, selected)} />
+            ))}
+          </div>
+        ) : <p>{t('noTasks')}</p>}
+      </section>
     </div>
   );
 }

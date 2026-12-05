@@ -2235,7 +2235,7 @@ body.task-dragging .task-group .drop-end {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  min-height: 112px;
+  min-height: 8.25rem;
   padding: 8px;
 }
 .cal-cell + .cal-cell {
@@ -2285,7 +2285,7 @@ body.task-dragging .task-group .drop-end {
 }
 .cal-tasks {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 .cal-task {
   display: flex;
@@ -2315,6 +2315,31 @@ body.task-dragging .task-group .drop-end {
   overflow-wrap: anywhere;
   font-weight: 500;
 }
+/* In a day cell every task is one line: time first, then the title cut with an ellipsis. */
+.cal-tasks {
+  min-width: 0;
+}
+.cal-tasks .cal-task {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.cal-tasks .cal-time {
+  order: -1;
+  flex: none;
+  font-size: 0.75rem;
+}
+.cal-tasks .cal-task-title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
 .cal-more {
   align-self: flex-start;
   margin-block-start: auto;
@@ -2327,8 +2352,9 @@ body.task-dragging .task-group .drop-end {
 .cal-more:hover {
   background: var(--bg-hover);
 }
-.cal-count,
-.cal-day {
+.cal-dot,
+.cal-day,
+.cal-agenda {
   display: none;
 }
 .cal-day {
@@ -2342,13 +2368,15 @@ body.task-dragging .task-group .drop-end {
   display: grid;
 }
 .cal-day h2,
-.cal-day p {
+.cal-day p,
+.cal-agenda p {
   margin: 0;
   padding: 4px 6px;
   font-size: 0.875rem;
   line-height: 1.4;
 }
-.cal-day p {
+.cal-day p,
+.cal-agenda p {
   color: var(--text-2);
 }
 .cal-day-list {
@@ -2375,40 +2403,93 @@ body.task-dragging .task-group .drop-end {
   background: var(--bg-hover);
 }
 @container (max-width: 720px) {
-  .cal-cell {
-    min-height: 56px;
+  /* Phones: a month of dots to pick a day; the day's tasks are listed under the grid. */
+  .cal-weekdays {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-3);
+  }
+  .cal-grid {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .cal-week + .cal-week,
+  .cal-cell + .cal-cell {
+    border: 0;
+  }
+  .cal-cell,
+  .cal-cell.out,
+  .cal-cell.sel {
+    min-height: 0;
     padding: 0;
+    background: none;
+    box-shadow: none;
   }
   .cal-date {
     display: grid;
-    grid-template-rows: minmax(26px, auto) minmax(20px, auto);
-    place-items: center;
-    align-content: start;
-    flex: 1;
-    gap: 2px;
+    grid-template-rows: auto 6px;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 3.25rem;
     padding: 4px 0;
+    border-radius: var(--r-s);
   }
-  .cal-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    border-radius: var(--r-xs);
-    min-height: 20px;
-    padding-inline: 3px;
-    background: var(--panel);
-    color: var(--tag);
-    box-shadow: inset 0 0 0 1px var(--line-hover);
-    font-size: 0.75rem;
+  .cal-date:hover {
+    background: none;
+  }
+  .cal-day-number {
+    min-width: 2rem;
+    min-height: 2rem;
+    border-radius: var(--r-s);
+    font-size: 1rem;
     font-weight: 500;
-    line-height: 1.35;
-    white-space: nowrap;
+    transition: background-color 0.12s, color 0.12s;
+  }
+  .cal-cell.out .cal-day-number {
+    color: var(--text-3);
+  }
+  .cal-cell.today .cal-day-number {
+    font-weight: 600;
+  }
+  .cal-cell.sel .cal-day-number {
+    background: var(--accent-strong);
+    color: #fff;
+    font-weight: 600;
+  }
+  .cal-dot {
+    display: block;
+    grid-row: 2;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-3);
   }
   .cal-tasks,
-  .cal-more {
+  .cal-more,
+  .cal-day,
+  .cal-day.expanded {
     display: none;
   }
-  .cal-day {
+  .cal-agenda {
     display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .cal-agenda h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .cal-agenda p {
+    margin: 0;
+    padding: 0;
   }
   .cal-day-list .cal-task {
     padding: 11px 14px;

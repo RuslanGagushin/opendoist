@@ -1,64 +1,120 @@
+<div align="center">
+
+<img src="public/icon.png" alt="OpenDoist icon" width="112" height="112">
+
 # OpenDoist
 
-Клиент для сервера [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) с интерфейсом в стиле Todoist.
-Один код на React — три платформы:
+**Tasks, projects, and a calendar for your OpenTodo server.**
 
-| Платформа | Оболочка | Как ходит в сеть |
+OpenDoist is a client for [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) with a familiar Todoist-style workflow. Plan your day on desktop or mobile and keep working offline. The app sends your changes to the server when you reconnect.
+
+[![Latest release](https://img.shields.io/github/v/release/RuslanGagushin/opendoist?sort=semver&label=release&color=3b82f6)](https://github.com/RuslanGagushin/opendoist/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/RuslanGagushin/opendoist/build.yml?branch=main&label=build&logo=githubactions&logoColor=white)](https://github.com/RuslanGagushin/opendoist/actions/workflows/build.yml)
+[![Contract tests](https://img.shields.io/github/actions/workflow/status/RuslanGagushin/opendoist/contract.yml?branch=main&label=contract%20tests&logo=githubactions&logoColor=white)](https://github.com/RuslanGagushin/opendoist/actions/workflows/contract.yml)
+[![Downloads](https://img.shields.io/github/downloads/RuslanGagushin/opendoist/total?label=downloads&color=8b5cf6)](https://github.com/RuslanGagushin/opendoist/releases)
+
+[![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
+[![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
+
+[**Download**](https://github.com/RuslanGagushin/opendoist/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Development](#development)
+
+<img src="docs/screenshots/today-light.png" alt="Today view with the daily summary, task list, and Inbox" width="100%">
+
+</div>
+
+## Features
+
+- **Plan your day.** Use Inbox, Today, Upcoming, and a monthly calendar. Organize projects into sections and switch between list and board views.
+- **Add tasks quickly.** Press `Q` and type something like `Review draft tomorrow 5pm p1 @focus`. OpenDoist highlights the date, priority, and label it recognizes.
+- **Work offline.** New tasks and edits appear immediately on your device. The client sends them in order when you reconnect.
+- **Set reminders.** Get notifications on Windows, macOS, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
+- **Use the keyboard.** Search, navigate, edit, select multiple tasks, and apply bulk actions. Press `?` to see all shortcuts.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today's task list in dark mode"><br><sub><b>Dark mode.</b> Today's plan and Inbox side by side.</sub></td>
+    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Monthly calendar with tasks displayed in day cells"><br><sub><b>Calendar.</b> See which tasks are due each day.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/phone-calendar.png" alt="Mobile calendar with the selected day's tasks below it" width="260">
+  <br><sub><b>On mobile.</b> Colored dots mark days with tasks. Tap a day to see its tasks below the calendar.</sub>
+</p>
+
+## Install
+
+Download the file for your platform from the [latest release](https://github.com/RuslanGagushin/opendoist/releases/latest).
+
+| Platform | File | How to install |
 | --- | --- | --- |
-| Windows, macOS | Electron (`electron/`) | из main-процесса (`net.fetch`), без CORS и без `Origin` |
-| Android | Capacitor (`android/`) | нативный `CapacitorHttp` |
-| Браузер (разработка) | Vite | через прокси dev-сервера (`/__ot` в `vite.config.ts`) |
+| Windows x64 | `OpenDoist-Setup-<version>.exe` | Run the installer. |
+| macOS, Apple silicon | `OpenDoist-<version>-arm64.dmg` | Open the disk image and drag OpenDoist into Applications. |
+| Android 6.0+ | `OpenDoist-<version>.apk` | Open the APK on your phone and allow installs from that source if Android prompts you. |
 
-Клиент работает по пути **REST only** из [build-a-client.md](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/build-a-client.md):
-токен `Bearer`, `Idempotency-Key` на создание, разбор быстрого добавления через `POST /api/v1/quick-add/parse`.
-Данные хранятся на устройстве, и работать можно без сети: каждое изменение сразу видно и попадает в очередь (`ot.outbox`), которая отправляется по порядку, когда сервер доступен.
+On first launch, enter your [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server address and sign in with your email and password. OpenDoist supports two-factor authentication and creates an API token when you sign in. You can also paste an existing token from **Settings → Integrations → API tokens** on your server.
 
-### Как приходят изменения с других устройств
+## How the client works
 
-- **Живой канал** (`GET /api/v1/sync/events`): сервер сообщает «есть новое», как только что-то поменялось на другом устройстве, и клиент сразу забирает изменения. Канал открывается на Windows, macOS и в браузере; на Android нативный HTTP не умеет потоковые ответы, там остаётся опрос.
-- **Только изменения** (`POST /api/v1/sync` с курсором): клиент забирает из журнала сервера то, что изменилось после сохранённого курсора, а не все списки целиком. Изменения пишутся по-прежнему через REST.
-- **Полная загрузка** всех списков через REST — при запуске, входе, по кнопке «Обновить», раз в 30 минут для самопроверки и если журнал нельзя продолжить (сервер восстановлен из бэкапа, ошибка).
-- Опрос как запасной вариант: раз в 30 с без живого канала, раз в 5 мин с ним или когда окно скрыто; плюс при возврате в окно и при появлении сети.
+One React codebase runs in three environments.
 
-### Как работает очередь изменений
+| Environment | Shell | HTTP transport |
+| --- | --- | --- |
+| Windows, macOS | Electron (`electron/`) | `net.fetch` in the main process, with no CORS restrictions or `Origin` header |
+| Android | Capacitor (`android/`) | Native `CapacitorHttp` |
+| Browser (development) | Vite | Dev server proxy (`/__ot` in `vite.config.ts`) |
 
-- Изменение применяется к локальной копии и сохраняется в очереди до отправки; перезапуск приложения ничего не теряет.
-- Новые задачи, проекты, разделы и метки получают временный id `tmp:…`. Когда сервер их создаёт, id заменяется везде: в данных, в ожидающих операциях, в открытом экране.
-- Создание отправляется с `Idempotency-Key`, поэтому повтор после обрыва не создаёт дубликат.
-- Нет сети, 5xx, 408, 429 — очередь ждёт и повторяет с нарастающей паузой (до 60 с). Окончательный отказ сервера (4xx) — изменение снимается, показывается причина, данные берутся с сервера.
-- При загрузке с сервера ожидающие изменения накладываются поверх, так что они не пропадают до отправки.
-- Очередь привязана к серверу и аккаунту: после выхода и входа в тот же аккаунт она сохраняется, при входе в другой — сбрасывается.
-- Конфликты: правка одного поля с двух устройств — побеждает последняя дошедшая до сервера.
+The client follows OpenTodo's **REST-only** integration. It authenticates with a bearer token, sends an `Idempotency-Key` on create requests, and uses `POST /api/v1/quick-add/parse` to parse quick-add text. [OpenTodo client guide](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/build-a-client.md)
 
-## Что есть
+The client keeps a local copy of your data. Changes appear immediately and go into an outbox (`ot.outbox`), which sends them in order when the server is reachable.
 
-- Боковая панель: Добавить задачу, Поиск, Входящие, Сегодня, Предстоящее, Календарь, Фильтры и метки, Выполнено, дерево проектов с подпроектами и счётчиками.
-- Сегодня с блоком «Просрочено» и кнопкой «Перенести», Предстоящее с полосой недели, Календарь с сеткой месяца: задачи по дням, выбор даты для быстрого добавления, раскрытие загруженных дней.
-- Проекты: разделы, список и доска (перетаскивание карточек между разделами), показ выполненных.
-- Строка задачи: круглый чекбокс цвета приоритета, дата (цветом выделены только просроченные — красным и сегодняшние — зелёным), метки, подзадачи, проект справа, действия при наведении, отметка «ещё не отправлено на сервер» без сети.
-- Быстрое добавление (`Q`) и встроенный редактор: подсветка распознанных `tomorrow 5pm p1 #Проект/Раздел @метка every monday`, чипы даты, приоритета, меток, выбор проекта/раздела. Разбор работает и без сети (`src/lib/quickadd.ts`, английские формы); когда сервер доступен, уточняет его парсер.
-- Карточка задачи: заголовок и описание, подзадачи, комментарии, свойства справа (проект, срок, повтор, приоритет, метки), стрелки вверх/вниз.
-- Выполнение с «Отменить», повторяющиеся задачи, каскад на подзадачи.
-- Светлая и тёмная тема, интерфейс на английском, мобильная раскладка (выезжающее меню, плавающая кнопка «+», нижний лист).
-- Без сети — строка состояния: сколько изменений ждёт отправки, когда была последняя синхронизация, кнопка «Try again»; адрес сервера под именем аккаунта.
-- Обновления десктопного приложения из релизов GitHub: проверка после запуска, загрузка и перезапуск в «Настройки → Обновления».
-- Горячие клавиши: `Q`/`A` — добавить, `/` — поиск, `M` — меню, `G` затем `I`/`T`/`U`/`V` — переходы, `Ctrl+B` — панель, `?` — список всех сочетаний.
-- Работа со списком с клавиатуры: `J`/`K` или стрелки — по задачам, `Enter` — открыть, `Space`/`C` — выполнить, `E` — править, `T` — дата, `1`–`4` — приоритет, `.` — меню, `Delete` — удалить. `X`, `Shift`+стрелки или `Shift`+щелчок выбирают несколько задач, и действия применяются ко всем через панель внизу.
+### Syncing changes from other devices
 
-Вход: адрес сервера + email/пароль (клиент сам выпускает API-токен и закрывает сессию, с поддержкой 2FA) или готовый API-токен из «Настройки → Интеграции → API-токены».
+- **Live updates** use `GET /api/v1/sync/events`. The server signals when something changes, and OpenDoist fetches the changes. The stream works on Windows, macOS, and in the browser. Android polls because its native HTTP transport does not support streaming responses.
+- **Incremental sync** uses `POST /api/v1/sync` with a saved cursor to fetch changes from the server's log. The client still writes changes through REST.
+- **Full refresh** fetches all lists through REST on launch, at sign-in, when you select **Refresh**, every 30 minutes as a consistency check, and when incremental sync cannot resume after a backup restore or an error.
+- **Fallback polling** runs every 30 seconds without a live stream and every 5 minutes with a live stream or when the window is hidden. The client also checks when the window regains focus or the device reconnects.
 
-## Разработка
+### How the outbox works
 
-Нужен Node.js 22.12 или новее.
+- The client applies changes to the local copy and saves them in the outbox across restarts.
+- New tasks, projects, sections, and labels get temporary `tmp:…` IDs. Once the server creates an item, the client replaces its temporary ID in the local data, queued operations, and the open view.
+- An `Idempotency-Key` lets the client retry create requests after a dropped connection without creating duplicates.
+- The outbox retries network failures and HTTP 5xx, 408, and 429 responses with increasing delays of up to 60 seconds. On a permanent 4xx failure, the client drops the change, shows the reason, and reloads the server data.
+- The client reapplies pending changes on top of the data it fetches from the server, so they stay visible until sent.
+- The outbox belongs to a server and account. It survives signing out and back in to the same account. Signing in to another account clears it.
+- If two devices edit the same field, the last change to reach the server wins.
 
-```powershell
-npm install
+## Views and controls
+
+- **Sidebar.** Add Task, Search, Inbox, Today, Upcoming, Calendar, Filters & Labels, Completed, and a project tree with nested projects and task counts.
+- **Today, Upcoming, and Calendar.** Today shows a two-week strip, a daily summary, and overdue tasks. Upcoming shows the next few days. Calendar shows the month and, on mobile, the selected day's task list.
+- **Projects.** Organize tasks into sections, use list or board view, drag cards between sections, and show completed tasks.
+- **Task rows.** Each row includes a round priority-colored checkbox, due date, labels, subtasks, project, and actions on hover. Overdue dates are red, today's dates are green, and an indicator marks changes waiting to sync.
+- **Quick Add and inline editing.** Press `Q` and enter text such as `tomorrow 5pm p1 #Project/Section @label every monday`. Use the date, priority, and label chips and the project and section picker to adjust the result. The local parser supports English expressions offline (`src/lib/quickadd.ts`). The server refines the result when reachable.
+- **Task details.** View the title, description, subtasks, and comments. The side panel holds the project, due date, recurrence, priority, and labels. Use the up and down arrows to move between tasks.
+- **Completion.** Undo a completion, work with recurring tasks, and complete subtasks along with their parent.
+- **Appearance.** Light and dark themes, an English interface, and a mobile layout with a slide-out menu, floating add button, and bottom sheet.
+- **Offline status.** See how many changes are pending, when the last sync ran, and use **Try again** to retry. The server address appears under your account name.
+- **Desktop updates.** The app checks GitHub Releases after startup. Download and restart from **Settings → Updates**.
+- **Global shortcuts.** `Q` or `A` adds a task, `/` opens search, `M` opens the menu, `G` followed by `I`, `T`, `U`, or `V` jumps to a view, `Ctrl+B` toggles the sidebar, and `?` opens the shortcut list.
+- **Task list shortcuts.** Move with `J`, `K`, or the arrow keys. Press `Enter` to open, `Space` or `C` to complete, `E` to edit, `T` to change the date, `1`–`4` to set priority, `.` to open the menu, or `Delete` to remove a task. Use `X`, `Shift` with the arrow keys, or `Shift`-click to select multiple tasks and apply actions from the bar at the bottom.
+
+## Development
+
+You need Node.js 22.12 or later.
+
+```sh
+npm ci
 npm run dev            # http://localhost:5180
 ```
 
-### Локальный сервер для проверки
+### Run a local test server
 
-Сервер собирается из исходников (нужен Go 1.27+):
+Build OpenTodo from source with Go 1.27 or later.
 
 ```powershell
 git clone https://github.com/OpenTodoApp/OpenTodo ..\OpenTodo
@@ -66,121 +122,121 @@ cd ..\OpenTodo; $env:CGO_ENABLED=0; go build -o bin\opentodo.exe .\cmd\opentodo
 $env:OPENTODO_PORT=8787; .\bin\opentodo.exe
 ```
 
-Первый зарегистрированный аккаунт становится владельцем. Тестовый аккаунт, который использовался при разработке:
+The first account you register becomes the owner. You can create this test account on your local server.
 
 ```powershell
 curl.exe -X POST http://127.0.0.1:8787/api/v1/auth/register -H "content-type: application/json" -d '{\"email\":\"dev@example.test\",\"name\":\"Dev\",\"password\":\"devpass-12345-local\"}'
 ```
 
-В клиенте: сервер `http://127.0.0.1:8787`, `dev@example.test` / `devpass-12345-local`.
+In OpenDoist, use `http://127.0.0.1:8787` as the server address and sign in with `dev@example.test` and `devpass-12345-local`.
 
-### Контрактные тесты
+### Contract tests
 
-Проверяют настоящий API-слой и стор клиента против настоящего сервера OpenTodo: вход, CRUD, форму полей, которые читает приложение, повторяющиеся задачи, напоминания, быстрое добавление, журнал `/sync` и живой канал, а также синхронизацию стора с «другим устройством».
-
-```powershell
-npm run test:contract                                     # версия из tests/contract/opentodo-version
-$env:OPENTODO_VERSION="latest"; npm run test:contract     # последний релиз OpenTodo
-$env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # готовый бинарник
-```
-
-Без `OPENTODO_BIN` сервер собирается из исходников (нужны git и Go) один раз на версию и лежит в `.cache/opentodo/`. Каждый запуск поднимает его на свободном порту с пустой базой во временной папке и всё удаляет после. Запросы идут через тот же код, что в десктопном приложении (`electron/http.cjs`).
-
-В CI (`.github/workflows/contract.yml`) тесты идут на каждый пуш и PR — против зафиксированной версии и последнего релиза, — а также по понедельникам, чтобы заметить новый релиз OpenTodo до обновления сервера. Перед обновлением своего сервера: прогнать с `OPENTODO_VERSION=<новая версия>` и, если всё зелёное, поменять версию в `tests/contract/opentodo-version`.
-
-## Сборка
+The contract tests exercise the real API client and state store against an OpenTodo server. They cover sign-in, CRUD, response fields the app reads, recurring tasks, reminders, Quick Add, the `/sync` log and live stream, and how the store syncs changes from another device.
 
 ```powershell
-npm run electron:dev   # собрать и открыть десктопное окно
-npm run dist:win       # установщик Windows (release/)
-npm run dist:mac       # DMG для Apple silicon — запускать на macOS
-npm run android:sync   # собрать и скопировать в android/
-npm run android:open   # открыть в Android Studio, оттуда Run / Build APK
+npm run test:contract                                           # Version in tests/contract/opentodo-version
+$env:OPENTODO_VERSION="latest"; npm run test:contract            # Latest OpenTodo release
+$env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # Use an existing binary
 ```
 
-Для сборки Android нужны Android Studio и JDK 21. Приложение поддерживает Android 6.0 и новее. В манифесте разрешён `http` (`usesCleartextTraffic`) для серверов в домашней сети.
+With no `OPENTODO_BIN` set, the runner uses Git and Go to build the server once per version and caches it in `.cache/opentodo/`. Each test run starts the server on a free port with an empty database in a temporary directory and cleans up afterward. Requests go through the desktop app's HTTP transport (`electron/http.cjs`).
 
-## Сборка в GitHub Actions
+The [contract workflow](.github/workflows/contract.yml) tests the pinned version and the latest OpenTodo release on every push and pull request, and on Mondays. Before upgrading your server, run the tests with `OPENTODO_VERSION=<new version>` and update `tests/contract/opentodo-version` if they pass.
 
-Каждый push в `main` запускает [.github/workflows/build.yml](.github/workflows/build.yml) — три параллельные сборки:
+## Build from source
 
-| Задача | Раннер | Результат |
+```powershell
+npm run electron:dev   # Build and open the desktop app
+npm run dist:win       # Build the Windows installer in release/
+npm run dist:mac       # Build the Apple silicon DMG on macOS
+npm run android:sync   # Build and copy the web assets into android/
+npm run android:open   # Open Android Studio, then use Run or Build APK
+```
+
+Android builds require Android Studio and JDK 21. The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
+
+## GitHub Actions builds
+
+Every push to `main` runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
+
+| Job | Runner | Output |
 | --- | --- | --- |
-| Windows installer | `windows-latest` | `OpenDoist-Setup-<версия>.exe` (x64), его `.blockmap` и `latest.yml` |
-| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<версия>-arm64.dmg`, `OpenDoist-<версия>-arm64.zip`, их `.blockmap` и `latest-mac.yml` |
-| Android APK | `ubuntu-latest` | `OpenDoist-<коммит>.apk` |
+| Windows installer | `windows-latest` | `OpenDoist-Setup-<version>.exe` (x64), its `.blockmap`, and `latest.yml` |
+| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg`, `OpenDoist-<version>-arm64.zip`, their `.blockmap` files, and `latest-mac.yml` |
+| Android APK | `ubuntu-latest` | `OpenDoist-<commit>.apk` |
 
-Файлы лежат в Actions → Build apps → запуск → Artifacts и хранятся 30 дней. Новый push не отменяет сборку предыдущего коммита. Можно также запустить Build apps вручную для ветки `main`.
+Downloads are available for 30 days under **Actions → Build apps → select a run → Artifacts**. Each commit's build runs to completion independently of later pushes. You can also run **Build apps** manually for `main`.
 
-### Подпись приложений
+### App signing
 
-Добавьте секреты в GitHub → Settings → Secrets and variables → Actions. Для каждой платформы нужен полный комплект:
+Add the full set of secrets for each platform you want to sign under **GitHub → Settings → Secrets and variables → Actions**.
 
-| Секрет | Значение |
+| Secret | Value |
 | --- | --- |
-| `WINDOWS_CERTIFICATE_BASE64` | экспортируемый сертификат подписи кода Windows с закрытым ключом: PFX в base64 |
-| `WINDOWS_CERTIFICATE_PASSWORD` | пароль PFX |
-| `MACOS_CERTIFICATE_BASE64` | сертификат Apple **Developer ID Application** с закрытым ключом: P12 в base64 |
-| `MACOS_CERTIFICATE_PASSWORD` | пароль P12 |
-| `APPLE_ID` | Apple Account для нотарификации |
-| `APPLE_APP_SPECIFIC_PASSWORD` | пароль приложения для этого аккаунта |
-| `APPLE_TEAM_ID` | идентификатор команды Apple Developer |
-| `ANDROID_KEYSTORE_BASE64` | keystore PKCS#12 в base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | пароль keystore (он же пароль ключа) |
-| `ANDROID_KEY_ALIAS` | имя ключа внутри keystore, например `opendoist` |
+| `WINDOWS_CERTIFICATE_BASE64` | Base64-encoded PFX containing the Windows code-signing certificate and private key |
+| `WINDOWS_CERTIFICATE_PASSWORD` | PFX password |
+| `MACOS_CERTIFICATE_BASE64` | Base64-encoded P12 containing an Apple **Developer ID Application** certificate and private key |
+| `MACOS_CERTIFICATE_PASSWORD` | P12 password |
+| `APPLE_ID` | Apple Account for notarization |
+| `APPLE_APP_SPECIFIC_PASSWORD` | App-specific password for that account |
+| `APPLE_TEAM_ID` | Apple Developer Team ID |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded PKCS#12 keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Password for both the keystore and the key |
+| `ANDROID_KEY_ALIAS` | Key alias in the keystore, such as `opendoist` |
 
-Файлы сертификатов и ключей хранятся вне репозитория. Сборка проверяет Authenticode с меткой времени для Windows, подпись DMG и нотарификацию приложения для macOS, подпись APK для Android. Для обновления уже установленного Android-приложения используйте тот же постоянный ключ; храните резервную копию keystore и пароля. Для локальной release-сборки Android задайте `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD` и `ANDROID_KEY_ALIAS` и запустите `./gradlew assembleRelease` в `android/`.
+Keep certificates and keys outside the repository. The build verifies timestamped Authenticode signatures on Windows, DMG signing and app notarization on macOS, and APK signing on Android. Use the same permanent Android signing key to update an existing installation and keep a backup of the keystore and password. For a local Android release build, set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`, then run `./gradlew assembleRelease` from `android/`.
 
-Если для платформы нет секретов, её артефакты в Actions помечаются `preview`: Windows без подписи, macOS без Developer ID и нотарификации, Android с отладочным ключом. Подпись Windows и macOS необязательна для публикации, постоянная подпись Android обязательна. Неполный комплект секретов останавливает сборку соответствующей платформы.
+With no signing secrets for a platform, its Actions artifacts are marked `preview`. Windows builds are unsigned, macOS builds use no Developer ID or notarization, and Android builds use a debug key. Publishing requires a release-signed Android APK. Signing is optional for Windows and macOS. A partial set of secrets fails that platform's build.
 
-### Релизы
+### Releases
 
-Релиз делается из уже готовой сборки `main` — ничего не пересобирается ([.github/workflows/release.yml](.github/workflows/release.yml)):
+The [Release workflow](.github/workflows/release.yml) publishes artifacts from an existing `main` build.
 
-1. Изменения отправляются в `main` как обычно; **Build apps** собирает установщики и APK.
-2. На собранный коммит ставится тег с номером версии, его описание станет текстом релиза:
+1. Push the changes to `main`. **Build apps** produces the installers and APK.
+2. Tag the built commit with the version number. The annotated tag message becomes the release notes.
 
    ```powershell
-   git tag -a v0.5.0 <коммит> -m "OpenDoist 0.5.0" -m "Что нового…"
+   git tag -a v0.5.0 <commit> -m "OpenDoist 0.5.0" -m "What's new..."
    git push origin v0.5.0
    ```
 
-Workflow **Release** берёт установщик Windows, DMG и ZIP для Apple silicon, APK и файлы обновлений (`latest.yml`, `latest-mac.yml`, `.blockmap`) из одного успешного запуска **Build apps** для SHA тега и называет файлы по версии тега. APK должен иметь пометку `signed`; для Windows и macOS допустимы и `preview`-артефакты. Без сертификатов Windows может показать предупреждение SmartScreen, а macOS — предупреждение Gatekeeper. Если тег отправлен во время сборки, релиз опубликуется, когда она закончится.
+**Release** takes the Windows installer, Apple silicon DMG and ZIP, Android APK, and update files (`latest.yml`, `latest-mac.yml`, and `.blockmap` files) from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. If you push the tag while the build is running, the release publishes once the build succeeds.
 
-Номер версии внутри приложения (`versionName`, версия установщиков и `latest.yml`) берётся из `package.json`. Перед тегом поднимите её в том же пуше (`npm version 0.8.0 --no-git-tag-version`): Release требует, чтобы версия совпадала с тегом, иначе установленное приложение не увидит обновление. `versionCode` Android в CI равен `10000 + номер запуска Build apps`, поэтому каждый следующий APK ставится поверх предыдущего.
+The app version, including Android's `versionName`, installer versions, and `latest.yml`, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.
 
-Для существующего тега можно вручную запустить Actions → Release → Run workflow. Если артефакты истекли (30 дней), сначала перезапустите **Build apps** для коммита под тегом из истории Actions.
+For an existing tag, select **Actions → Release → Run workflow**. If the artifacts have expired after 30 days, rerun **Build apps** for that commit from the Actions history first.
 
-### Обновления внутри приложения
+### In-app updates
 
-Установленное десктопное приложение обновляется из релизов GitHub через [electron-updater](https://www.electron.build/auto-update). Через 20 секунд после запуска оно проверяет последний релиз: если версия новее, появляется уведомление, а скачивание и перезапуск пользователь запускает в **Настройки → Обновления**. Там же кнопка «Проверить обновления», ход загрузки и текущая версия. Уже скачанное обновление устанавливается и при обычном выходе из приложения.
+The installed desktop app uses [electron-updater](https://www.electron.build/auto-update) to check GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version. A downloaded update also installs when you quit the app normally.
 
-- Работает только в установленной сборке для Windows и macOS. Браузерная версия, Android и запуск через `npm run electron:dev` показывают лишь текущую версию.
-- На macOS обновление проверяет подпись приложения, поэтому `preview`-сборка без Developer ID обновиться не сможет.
-- Release публикует `latest.yml`, `latest-mac.yml` и `.blockmap` вместе с установщиками: без них обновление не находит новую версию.
-- Релизы, опубликованные до появления этих файлов, обновиться не могут; первым обновляемым станет следующий релиз.
+- Automatic updates are available in installed Windows and macOS builds. The browser, Android, and `npm run electron:dev` show the current version only.
+- macOS verifies the app signature when updating, so a `preview` build without a Developer ID cannot update in place.
+- **Release** publishes `latest.yml`, `latest-mac.yml`, and `.blockmap` files with the installers. The updater uses these files to find and download the new version.
+- Versions published before those files were introduced require a manual update.
 
-## Виджет Android
+## Android widget
 
-Виджет на главном экране, как у Todoist (`android/app/src/main/java/app/opendoist/client/widget`):
+The home screen widget lives in `android/app/src/main/java/app/opendoist/client/widget`.
 
-- При добавлении и по шестерёнке можно выбрать список (Сегодня с просроченными, Входящие, Предстоящее или проект) и настроить непрозрачность фона. Настройки сохраняются для каждого виджета отдельно.
-- Шапка: нажатие на название открывает список в приложении, «+» быстро добавляет задачу в этот список. Ручное обновление доступно в настройках виджета.
-- Строки: круглый чекбокс цвета приоритета — выполняет задачу прямо с виджета; дата цветом срока и проект; нажатие на строку открывает задачу.
-- Светлая и тёмная тема следуют системной; на Android 12+ виджет также подхватывает системную цветовую палитру.
-- Данные: приложение передаёт виджету аккаунт и задачи через плагин `OpenDoistWidget`; сам виджет раз в 30 минут и по кнопке обновления загружает задачи с сервера. Выполнение без сети остаётся в очереди виджета и отправляется при следующем обновлении или забирается приложением в его очередь изменений.
+- When adding a widget or tapping its gear icon, choose Today (including overdue tasks), Inbox, Upcoming, or a project. You can set the background opacity separately for each widget.
+- Tap the title to open the list in OpenDoist or **+** to add a task to that list. Refresh manually from the widget settings.
+- Tap the round, priority-colored checkbox to complete a task. Each row shows the due date and project. Tap the row to open the task.
+- The widget follows the system's light or dark theme and uses the system color palette on Android 12 and later.
+- The app shares account and task data with the widget through the `OpenDoistWidget` plugin. The widget fetches tasks from the server every 30 minutes and on manual refresh. Tasks completed offline stay in the widget's queue until its next refresh or until the app picks them up into its own outbox.
 
-## Напоминания и уведомления
+## Reminders and notifications
 
-- В быстром добавлении и в карточке задачи — «Reminders»: в момент срока, за 10/30 минут, за 1–2 часа, за день, или точная дата и время. Напоминания хранятся на сервере и одинаковы на всех устройствах; без сети попадают в очередь изменений.
-- Клиент сообщает серверу часовой пояс устройства, а время срабатывания считает сам от даты задачи (09:00, если у задачи нет времени), поэтому «за 30 минут» срабатывает по местному времени.
-- **Windows и macOS:** системные уведомления показывает главный процесс Electron, в том числе когда окно закрыто: приложение уходит в трей (Windows) или остаётся в Dock (macOS). Нажатие открывает задачу; на macOS есть кнопки Done и Snooze 10 min. В настройках: «Keep running in the background» и «Open at login». Напоминание, пропущенное во сне компьютера, показывается при пробуждении, если опоздало меньше чем на 6 часов.
-- **Android:** будильники на напоминания ближайших 7 дней ставит сам телефон (как в официальном приложении OpenTodo, без push-сервиса). Уведомление с кнопками Done (выполняет задачу без открытия приложения), Snooze 10 min и Dismiss. Раз в час в фоне подтягиваются напоминания с других устройств; после перезагрузки будильники ставятся заново. Android 13+ спросит разрешение на уведомления при первом напоминании; на Android 14+ без разрешения «Будильники и напоминания» уведомление может прийти на несколько минут позже — кнопка в настройках приложения открывает нужную страницу.
+- Use **Reminders** in Quick Add or task details to set a reminder when a task is due, 10 or 30 minutes before, 1 or 2 hours before, a day before, or at a specific date and time. The server syncs reminders across devices. Offline changes go into the outbox.
+- The client reports the device's time zone to the server and calculates relative reminders from the task's due date and time. It uses 09:00 local time for tasks with a date only.
+- **Windows and macOS.** The Electron main process shows system notifications even when the window is closed. The app stays in the Windows system tray or macOS Dock. Click a notification to open the task. On macOS, notifications also offer **Done** and **Snooze 10 min**. Settings include **Keep running in the background** and **Open at login**. If the computer slept through a reminder, it shows on wake if it is less than six hours late.
+- **Android.** The phone schedules local alarms for the next seven days. Notifications offer **Done**, which completes the task directly, **Snooze 10 min**, and **Dismiss**. The app fetches reminders from other devices in the background once an hour and reschedules alarms after reboot. Android 13 and later ask for notification permission when you first set a reminder. On Android 14 and later, notifications may arrive a few minutes late without **Alarms & reminders** permission. App settings link to the relevant system page.
 
-## Известные ограничения
+## Known limitations
 
-- Разбор естественного языка делает сервер; его словари — en, de, es, fr, it, nl, pl, pt, tr. Русские слова («завтра») пока не распознаются, английские работают.
-- Комментарии требуют сети: без неё они не отправляются.
-- Аккаунты со сквозным шифрованием: поля приходят как `enc:v1:…`, расшифровка не реализована.
-- Токен хранится в `localStorage` приложения; переход на системное хранилище ключей (Electron `safeStorage`, Android Keystore) — следующий шаг.
-- Перетаскивание для ручного порядка в списке, фильтры с запросами, напоминания, вложения пока не сделаны.
+- The server's natural-language parser supports English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, and Turkish. Russian date phrases are currently unsupported.
+- Sending comments requires a network connection.
+- Fields from end-to-end encrypted accounts arrive as `enc:v1:…` and cannot currently be decrypted in OpenDoist.
+- The app stores the API token in `localStorage`. System-backed storage with Electron `safeStorage` and Android Keystore is planned.
+- Manual drag-to-reorder within lists, query-based filters, and attachments are currently unsupported.

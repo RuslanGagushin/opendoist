@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenDoist — Sencillo-style mockup</title>
+<style>
+:root {
+  --accent: #0061c2; --accent-hover: #0054a8; --accent-soft: #e7f3fe; --accent-text: #0061c2;
+  --window: #ffffff; --side-a: #eef4fc; --side-b: #e6eefa; --side-line: #dbe4f0;
+  --rail: #f7f7f8; --sel: rgba(10, 37, 64, .08); --panel: #f2f3f5; --card: #ffffff; --card-grey: #f5f5f6; --hover: #f3f4f6;
+  --ink: #0b1b2e; --text: #1d2a3a; --text-2: #4b5563; --text-3: #5d6570;
+  --line: #e6e7ea; --line-2: #d9dce1;
+  --p1: #d1352b; --p2: #d97706; --p2-text: #a85400; --p3: #4b50d2; --p4: #9097a0;
+  --overdue: #c42f27; --today: #1b6a41;
+  --island: 0 1px 3px rgba(10,37,64,.08), 0 0 0 1px rgba(10,37,64,.06);
+  --tile-edge: 0 0 0 1px rgba(10,37,64,.08);
+  --shadow-win: 0 30px 60px -20px rgba(10,37,64,.25), 0 0 0 1px rgba(10,37,64,.08);
+  --r-pill: 999px; --r-s: 8px; --r-m: 12px; --r-l: 18px;
+  --t-green-bg: #e2f4e8; --t-green: #1b6e3e;
+  --t-violet-bg: #f1e8fd; --t-violet: #7134c8;
+  --t-blue-bg: #e3eefd; --t-blue: #1a5bbd;
+  --t-amber-bg: #fdefd9; --t-amber: #9a5600;
+  --t-red-bg: #fde6e4; --t-red: #b3261e;
+  --t-grey-bg: #eef0f3; --t-grey: #4b5563;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --accent: #4da1fe; --accent-hover: #6bb1fe; --accent-soft: #1d2d40; --accent-text: #7db8ff;
+  --window: #1b1c1f; --side-a: #24272d; --side-b: #20232a; --side-line: #30343c;
+  --rail: #1e1f23; --sel: rgba(255,255,255,.08); --panel: #26282d; --card: #2b2e33; --card-grey: #26282d; --hover: #25272c;
+  --ink: #f1f3f5; --text: #dfe2e6; --text-2: #b3b9c1; --text-3: #9aa0a8;
+  --line: #2e3136; --line-2: #3a3e45;
+  --p1: #ff7c70; --p2: #f2b26b; --p2-text: #f2b26b; --p3: #9a9cff; --p4: #7f868e;
+  --overdue: #ff9d94; --today: #8fd4a8;
+  --island: 0 0 0 1px rgba(255,255,255,.07);
+  --tile-edge: 0 0 0 1px rgba(255,255,255,.05);
+  --shadow-win: 0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06);
+  --t-green-bg: #1a3428; --t-green: #8fd4a8;
+  --t-violet-bg: #2f2543; --t-violet: #c9abff;
+  --t-blue-bg: #1b2c44; --t-blue: #93c3ff;
+  --t-amber-bg: #3a2c17; --t-amber: #f2b26b;
+  --t-red-bg: #3f201f; --t-red: #ff9d94;
+  --t-grey-bg: #31343a; --t-grey: #c0c6cd;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 14px/1.45 "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text); background: #e7ebf0; padding: 24px; min-height: 100vh; -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] body { background: #0b0c0e; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg.i { width: 16px; height: 16px; flex: none; }
+
+/* mockup switcher, not part of the app */
+.switch { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; align-items: center; flex-wrap: wrap; }
+.switch button { border: 0; background: #fff; padding: 6px 14px; border-radius: var(--r-pill); color: #2a3442; }
+.switch button.on { background: #0b1b2e; color: #fff; }
+:root[data-theme="dark"] .switch button { background: #2b2e33; color: #dfe2e6; }
+:root[data-theme="dark"] .switch button.on { background: #f1f3f5; color: #111; }
+.switch .note { color: #4b5563; font-size: 13px; margin-left: 8px; }
+:root[data-theme="dark"] .switch .note { color: #9aa0a8; }
+
+/* window */
+.win {
+  max-width: 1360px; height: 860px; margin: 0 auto; background: var(--window); border-radius: 16px;
+  box-shadow: var(--shadow-win); display: grid; grid-template-columns: 244px 1fr auto; overflow: hidden;
+}
+
+/* sidebar: a floating tinted card inset from the window edge */
+.side {
+  margin: 8px; background: linear-gradient(180deg, var(--side-a), var(--side-b)); border: 1px solid var(--side-line);
+  border-radius: 14px; display: flex; flex-direction: column; padding: 12px 8px 10px; overflow: auto; min-height: 0;
+}
+.side .top { display: flex; align-items: center; gap: 8px; padding: 0 8px 12px; }
+.side .avatar { width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.side .who { font-weight: 600; color: var(--ink); }
+.nav { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 9px; color: var(--ink); cursor: default; }
+.nav:hover { background: color-mix(in srgb, var(--sel) 55%, transparent); }
+.nav.on { background: var(--sel); font-weight: 600; }
+.nav svg { color: var(--text-2); }
+.nav.on svg { color: var(--accent); }
+.nav .n { margin-left: auto; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.nav.sub { padding-left: 32px; }
+.nav .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; margin: 0 4px; }
+.nav .hash { width: 16px; text-align: center; font-weight: 600; flex: none; }
+.grp { font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 16px 10px 4px; display: flex; justify-content: space-between; }
+.side .foot { margin-top: auto; padding: 14px 10px 2px; font-size: 12.5px; color: var(--text-2); display: flex; gap: 7px; align-items: center; }
+.side .foot i { width: 7px; height: 7px; border-radius: 50%; background: #2fa565; }
+
+/* main column and its floating toolbar islands */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.toolbar { display: flex; align-items: center; padding: 10px 14px 4px 6px; gap: 10px; }
+.island { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--island); }
+.icon-btn { width: 30px; height: 30px; border: 0; background: none; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--text-2); }
+.icon-btn:hover { background: var(--hover); }
+.icon-btn.on { color: var(--accent); }
+.search {
+  margin: 0 auto; width: min(460px, 46%); height: 36px; border-radius: var(--r-pill); background: var(--card); box-shadow: var(--island);
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; color: var(--text-2);
+}
+.search span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kbd { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: var(--panel); color: var(--text-2); }
+.scroll { overflow: auto; flex: 1; padding: 14px 40px 40px; min-height: 0; }
+
+.head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.head h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.025em; margin: 0; color: var(--ink); font-weight: 700; }
+.head .date { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+.head .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; padding-top: 8px; }
+.pill {
+  height: 32px; padding: 0 14px; border-radius: var(--r-pill); border: 0; background: var(--panel);
+  display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 500; white-space: nowrap;
+}
+.pill:hover { background: color-mix(in srgb, var(--panel) 85%, var(--ink) 7%); }
+.pill.round { width: 32px; padding: 0; justify-content: center; }
+.pill.primary { background: var(--accent); color: #fff; }
+.pill.primary:hover { background: var(--accent-hover); }
+.seg { display: flex; padding: 3px; border-radius: var(--r-pill); background: var(--panel); }
+.seg button { width: 34px; height: 26px; border: 0; border-radius: var(--r-pill); background: none; display: grid; place-items: center; color: var(--text-2); }
+.seg button.on { background: var(--card); box-shadow: var(--island); color: var(--ink); }
+
+/* week strip */
+.week { display: flex; gap: 4px; margin: 0 0 20px; }
+.day { width: 50px; padding: 7px 0 6px; border-radius: 12px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; }
+.day:hover { background: var(--hover); }
+.day b { font-size: 21px; font-weight: 600; color: var(--ink); line-height: 1.15; }
+.day small { font-size: 12.5px; color: var(--text-2); }
+.day .mk { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); margin-top: 3px; }
+.day .mk.none { visibility: hidden; }
+.day.on { background: var(--accent); }
+.day.on b, .day.on small { color: #fff; }
+.day.on .mk { background: #fff; }
+
+/* summary block */
+.summary { background: var(--panel); border-radius: var(--r-l); padding: 14px 16px 16px; margin-bottom: 24px; }
+.summary .hd { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 12px; }
+.summary .hd b { font-size: 16px; color: var(--ink); }
+.summary .hd span { font-size: 13px; color: var(--text-2); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { background: var(--card); border-radius: 14px; box-shadow: var(--tile-edge); padding: 14px 16px; min-height: 120px; display: flex; flex-direction: column; }
+.tile .lbl { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+.tile .big { font-size: 30px; font-weight: 700; color: var(--ink); margin-top: 14px; line-height: 1; letter-spacing: -.02em; }
+.tile .big small { font-size: 17px; color: var(--text-2); font-weight: 600; }
+.tile .sub { font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.tile.wide { grid-column: span 2; }
+.qa { margin-top: 12px; height: 38px; border-radius: 10px; background: var(--panel); display: flex; align-items: center; padding: 0 12px; color: var(--text-2); }
+.qa em { font-style: normal; color: var(--accent-text); }
+.bar { height: 6px; border-radius: 3px; background: var(--panel); margin-top: 12px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 38%; background: var(--today); border-radius: 3px; }
+
+/* tasks */
+.task { display: flex; gap: 12px; padding: 8px 8px; border-radius: 10px; align-items: flex-start; }
+.task:hover { background: var(--hover); }
+.task.sel { background: color-mix(in srgb, var(--p1) 10%, var(--window)); }
+.chk { width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid var(--p4); flex: none; margin-top: 1px; background: none; padding: 0; position: relative; }
+.chk.p1 { border-color: var(--p1); } .chk.p2 { border-color: var(--p2); } .chk.p3 { border-color: var(--p3); }
+.chk.half::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: conic-gradient(var(--p1) 0 50%, transparent 50% 100%); }
+.chk.done { background: var(--ink); border-color: var(--ink); }
+.chk.done::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid var(--window); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.task .body { flex: 1; min-width: 0; }
+.ttl { color: var(--ink); }
+.ttl.done { text-decoration: line-through; color: var(--text-2); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; }
+.meta .t { color: var(--text-2); }
+.meta .t.over, .meta .t.p1 { color: var(--overdue); font-weight: 500; }
+.meta .t.p2 { color: var(--p2-text); font-weight: 500; }
+.meta .t.today { color: var(--today); font-weight: 500; }
+.tag { padding: 1px 7px; border-radius: 6px; font-size: 12.5px; font-weight: 500; line-height: 19px; }
+.tag.green { background: var(--t-green-bg); color: var(--t-green); }
+.tag.violet { background: var(--t-violet-bg); color: var(--t-violet); }
+.tag.blue { background: var(--t-blue-bg); color: var(--t-blue); }
+.tag.amber { background: var(--t-amber-bg); color: var(--t-amber); }
+.tag.red { background: var(--t-red-bg); color: var(--t-red); }
+.tag.grey { background: var(--t-grey-bg); color: var(--t-grey); }
+.meta .sub { color: var(--text-2); display: inline-flex; gap: 4px; align-items: center; }
+.meta .sub svg { width: 13px; height: 13px; }
+.addrow { display: flex; gap: 12px; padding: 8px; color: var(--text-2); align-items: center; }
+.addrow .plus { width: 20px; display: grid; place-items: center; color: var(--accent); font-size: 18px; }
+
+.sec { margin-bottom: 20px; }
+.sec-h { display: flex; align-items: baseline; gap: 8px; padding: 0 8px 6px; }
+.sec-h b { font-size: 15px; color: var(--ink); }
+.sec-h b.over { color: var(--overdue); }
+.sec-h span { font-size: 13px; color: var(--text-2); }
+.sec-h a { margin-left: auto; font-size: 13px; color: var(--accent-text); text-decoration: none; font-weight: 500; }
+
+/* project view: group label in a left column, hairline between groups */
+.groups { max-width: 760px; }
+.grow { display: grid; grid-template-columns: 150px 1fr; gap: 12px; border-top: 1px solid var(--line); padding: 16px 0 10px; }
+.grow .gh b { display: block; font-size: 17px; color: var(--ink); }
+.grow .gh b.over { color: var(--overdue); }
+.grow .gh span { font-size: 13px; color: var(--text-2); }
+
+/* right rail */
+.rail { width: 320px; background: var(--rail); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.rail.hidden { display: none; }
+.rail .rh { display: flex; align-items: center; gap: 8px; padding: 16px 16px 10px; }
+.rail .rh h2 { font-size: 24px; margin: 0; color: var(--ink); letter-spacing: -.02em; flex: 1; }
+.rail .rbody { overflow: auto; padding: 0 12px 24px; }
+.capture { background: var(--card); border-radius: 14px; box-shadow: var(--tile-edge); padding: 12px 14px; margin-bottom: 12px; display: flex; gap: 10px; }
+.capture .chk { border-style: dashed; }
+.capture em { font-style: normal; color: var(--accent-text); background: var(--accent-soft); border-radius: 4px; padding: 0 3px; }
+.capture .hint { color: var(--text-2); font-size: 13px; }
+.rail .gl { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 14px 8px 2px; }
+
+/* task detail panel */
+.detail { padding: 14px 18px; overflow: auto; }
+.detail .bar-top { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+.detail .bar-top .chk { margin-right: auto; width: 22px; height: 22px; }
+.detail h2 { font-size: 22px; line-height: 1.25; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel); color: var(--ink); letter-spacing: -.01em; }
+.detail .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.detail .chips .tag { padding: 4px 10px; border-radius: 8px; }
+.prop { display: grid; grid-template-columns: 96px 1fr; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.prop span { color: var(--text-2); }
+.prop b { font-weight: 500; color: var(--ink); display: flex; gap: 6px; align-items: center; }
+.detail .lbl2 { font-size: 13px; color: var(--text-2); font-weight: 600; margin: 16px 0 4px; }
+.detail .task { padding: 5px 0; }
+.detail p { margin: 0; color: var(--ink); font-size: 13.5px; }
+.detail .saved { margin-top: 14px; font-size: 12.5px; color: var(--text-2); }
+
+/* Upcoming board */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); flex: 1; min-height: 0; overflow-x: auto; padding: 0 28px; }
+.col { border-right: 1px solid var(--line); padding: 0 12px; display: flex; flex-direction: column; min-height: 0; }
+.col:last-child { border-right: 0; }
+.col-h { display: flex; align-items: center; gap: 8px; padding: 4px 4px 12px; }
+.col-h b { font-size: 19px; color: var(--ink); letter-spacing: -.01em; }
+.col-h b.td { color: var(--accent-text); }
+.col-h span { font-size: 13px; color: var(--text-2); margin-left: auto; }
+.ring { width: 16px; height: 16px; border-radius: 50%; flex: none; background: conic-gradient(var(--today) calc(var(--v) * 1%), var(--line-2) 0);
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
+.card { background: var(--card-grey); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; display: flex; gap: 10px; }
+.card .meta { margin-top: 3px; }
+.col .addrow { padding: 6px 4px; font-size: 13px; }
+.upc { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: 14px; }
+.upc .head { padding: 0 40px; }
+
+/* menu-bar / tray popover */
+.trayhost { display: flex; justify-content: center; padding: 10px 0 40px; }
+.tray { width: 380px; background: color-mix(in srgb, var(--window) 94%, transparent); border-radius: 18px; box-shadow: var(--shadow-win); padding: 16px 14px 10px; }
+.tray .mh { display: flex; align-items: center; gap: 4px; padding: 0 6px 8px; }
+.tray .mh b { flex: 1; font-size: 17px; color: var(--ink); }
+.tray .mh .pill { height: 28px; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; row-gap: 2px; }
+.month .wd { font-size: 12.5px; color: var(--text-2); font-weight: 600; padding: 4px 0; }
+.month .c { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 15px; color: var(--ink); position: relative; }
+.month .c.o { color: var(--text-3); }
+.month .c.t span { background: var(--accent); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.month .c .dots { display: flex; gap: 3px; height: 5px; margin-top: 2px; }
+.month .c .dots i { width: 5px; height: 5px; border-radius: 50%; }
+.tray hr { border: 0; border-top: 1px solid var(--line); margin: 8px 6px 12px; }
+.tray .dh { display: flex; align-items: center; gap: 8px; padding: 0 6px 8px; }
+.tray .dh b { font-size: 16px; color: var(--ink); }
+.tray .dh .badge { background: var(--accent); color: #fff; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
+.tray .dh span { margin-left: auto; font-size: 13px; color: var(--text-2); }
+.tray .task { padding: 6px; align-items: center; }
+.tray .task .tm { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tray .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 8px; }
+.tray .acts button { border: 0; background: var(--panel); border-radius: 12px; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); font-size: 13px; }
+.tray .acts svg { width: 20px; height: 20px; color: var(--accent); }
+.tray .ft { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding: 10px 6px 2px; color: var(--ink); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="switch">
+  <button data-v="today" class="on">Today</button>
+  <button data-v="upcoming">Upcoming</button>
+  <button data-v="project">Project + detail</button>
+  <button data-v="tray">Tray popover</button>
+  <button id="theme">Dark</button>
+  <span class="note">Mockup, not the app. Sample data.</span>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-upcoming" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14h2M14 14h2M8 17h2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-rail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1"/></symbol>
+    <symbol id="i-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12a3 3 0 0 0 3 3h9"/><path d="m15 15 3 3-3 3"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  </defs>
+</svg>
+
+<div class="win" id="win">
+  <aside class="side">
+    <div class="top"><div class="avatar">R</div><div class="who">Ruslan</div></div>
+    <a class="nav"><svg class="i"><use href="#i-search"/></svg>Search</a>
+    <a class="nav" data-nav="inbox"><svg class="i"><use href="#i-inbox"/></svg>Inbox<span class="n">5</span></a>
+    <a class="nav on" data-nav="today"><svg class="i"><use href="#i-today"/></svg>Today<span class="n">7</span></a>
+    <a class="nav" data-nav="upcoming"><svg class="i"><use href="#i-upcoming"/></svg>Upcoming</a>
+    <a class="nav"><svg class="i"><use href="#i-cal"/></svg>Calendar</a>
+    <a class="nav"><svg class="i"><use href="#i-filter"/></svg>Filters &amp; Labels</a>
+    <a class="nav"><svg class="i"><use href="#i-done"/></svg>Completed</a>
+
+    <div class="grp"><span>Projects</span><span aria-label="Add project">+</span></div>
+    <a class="nav" data-nav="project"><span class="hash" style="color:#2f80ed">#</span>Work<span class="n">9</span></a>
+    <a class="nav sub"><span class="hash" style="color:#2f80ed">#</span>Website redesign<span class="n">4</span></a>
+    <a class="nav sub"><span class="hash" style="color:#2f80ed">#</span>Client workshop<span class="n">3</span></a>
+    <a class="nav"><span class="hash" style="color:#2fa565">#</span>Home<span class="n">6</span></a>
+    <a class="nav sub"><span class="hash" style="color:#e08a00">#</span>Garden<span class="n">2</span></a>
+    <a class="nav"><span class="hash" style="color:#9b51e0">#</span>Personal<span class="n">4</span></a>
+
+    <div class="grp"><span>Labels</span></div>
+    <a class="nav"><span class="dot" style="background:#2fa565"></span>health</a>
+    <a class="nav"><span class="dot" style="background:#9b51e0"></span>ideas</a>
+    <a class="nav"><span class="dot" style="background:#2f80ed"></span>calls</a>
+
+    <div class="foot"><i></i>Synced with home server · just now</div>
+  </aside>
+
+  <section class="main">
+    <div class="toolbar">
+      <div class="island">
+        <button class="icon-btn" title="Hide sidebar"><svg class="i"><use href="#i-sidebar"/></svg></button>
+        <button class="icon-btn" title="Back"><svg class="i"><use href="#i-left"/></svg></button>
+        <button class="icon-btn" title="Forward"><svg class="i"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="search"><svg class="i"><use href="#i-search"/></svg><span>Search, or add a task…</span><span class="kbd">⌘K</span></div>
+      <div class="island">
+        <button class="icon-btn" title="Add task"><svg class="i"><use href="#i-plus"/></svg></button>
+        <button class="icon-btn on" title="Inbox panel" id="railbtn"><svg class="i"><use href="#i-rail"/></svg></button>
+      </div>
+    </div>
+
+    <!-- TODAY -->
+    <div class="scroll" id="v-today">
+      <div class="head">
+        <div><h1>Today</h1><div class="date">Saturday, 5 December 2026</div></div>
+        <div class="actions">
+          <button class="pill">Today</button>
+          <button class="pill round" aria-label="Previous day"><svg class="i"><use href="#i-left"/></svg></button>
+          <button class="pill round" aria-label="Next day"><svg class="i"><use href="#i-right"/></svg></button>
+          <button class="pill primary"><svg class="i"><use href="#i-plus"/></svg>New Task</button>
+        </div>
+      </div>
+      <div class="week">
+        <button class="day on"><b>5</b><small>Sat</small><span class="mk"></span></button>
+        <button class="day"><b>6</b><small>Sun</small><span class="mk"></span></button>
+        <button class="day"><b>7</b><small>Mon</small><span class="mk"></span></button>
+        <button class="day"><b>8</b><small>Tue</small><span class="mk"></span></button>
+        <button class="day"><b>9</b><small>Wed</small><span class="mk none"></span></button>
+        <button class="day"><b>10</b><small>Thu</small><span class="mk"></span></button>
+        <button class="day"><b>11</b><small>Fri</small><span class="mk none"></span></button>
+        <button class="day"><b>12</b><small>Sat</small><span class="mk none"></span></button>
+        <button class="day"><b>13</b><small>Sun</small><span class="mk"></span></button>
+        <button class="day"><b>14</b><small>Mon</small><span class="mk"></span></button>
+        <button class="day"><b>15</b><small>Tue</small><span class="mk none"></span></button>
+        <button class="day"><b>16</b><small>Wed</small><span class="mk"></span></button>
+      </div>
+      <div class="summary">
+        <div class="hd"><b>Good afternoon</b><span>3 of 8 done today</span></div>
+        <div class="tiles">
+          <div class="tile">
+            <div class="lbl" style="color:var(--overdue)"><svg class="i"><use href="#i-alert"/></svg>Overdue</div>
+            <div class="big">2</div>
+            <div class="sub">Oldest: Renew the domain name, 2 days</div>
+          </div>
+          <div class="tile">
+            <div class="lbl" style="color:var(--p2-text)"><svg class="i"><use href="#i-flag"/></svg>Important</div>
+            <div class="big">3</div>
+            <div class="sub">Next: Send Priya the agenda by 16:00</div>
+          </div>
+          <div class="tile">
+            <div class="lbl" style="color:var(--text-2)"><svg class="i"><use href="#i-done"/></svg>Tasks</div>
+            <div class="big">3<small> / 8</small></div>
+            <div class="bar"><i></i></div>
+            <div class="sub">5 left · 2 with a time</div>
+          </div>
+          <div class="tile wide">
+            <div class="lbl" style="color:var(--accent-text)"><svg class="i"><use href="#i-plus"/></svg>Quick Add</div>
+            <div class="qa">Call Anna&nbsp;<em>fri 3pm</em>&nbsp;<em>#Work</em>&nbsp;<em>p2</em></div>
+            <div class="sub">Type it like you'd say it. Dates, times, <b>#projects</b>, <b>@labels</b> and <b>p1–p4</b> are picked up.</div>
+          </div>
+          <div class="tile">
+            <div class="lbl" style="color:var(--text-2)"><svg class="i"><use href="#i-upcoming"/></svg>Tomorrow</div>
+            <div class="big">4</div>
+            <div class="sub">First: Stretch for 15 minutes, 07:30</div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><b class="over">Overdue</b><span>2</span><a href="#">Reschedule</a></div>
+        <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">Renew the domain name</div>
+          <div class="meta"><span class="t">Thu 3 Dec</span><span class="t over">15:00</span><span class="tag violet">Personal</span></div></div></div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Descale the kettle</div>
+          <div class="meta"><span class="t over">Fri 4 Dec</span><span class="tag green">Home</span><span class="tag green">health</span></div></div></div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><b>Today</b><span>6</span></div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Stretch for 15 minutes</div>
+          <div class="meta"><span class="t">07:30</span><span class="tag grey">Every day</span><span class="tag green">health</span></div></div></div>
+        <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">Send Priya the agenda</div>
+          <div class="meta"><span class="t p2">16:00</span><span class="tag amber">Medium Priority</span><span class="tag blue">Work</span></div></div></div>
+        <div class="task"><button class="chk half p1"></button><div class="body"><div class="ttl">Proofread Tom's case study</div>
+          <div class="meta"><span class="t p1">17:00</span><span class="tag red">High Priority</span><span class="tag blue">Work</span><span class="sub">2 of 4 subtasks</span></div></div></div>
+        <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">File the VAT return</div>
+          <div class="meta"><span class="t">Today</span><span class="tag amber">Medium Priority</span><span class="tag blue">Work</span></div></div></div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Return the library books</div>
+          <div class="meta"><span class="t">Today</span><span class="tag green">Home</span></div></div></div>
+        <div class="addrow"><span class="plus">+</span>Add task</div>
+      </div>
+    </div>
+
+    <!-- UPCOMING -->
+    <div class="upc hidden" id="v-upcoming">
+      <div class="head">
+        <div><h1>Upcoming</h1><div class="date">5 – 8 December</div></div>
+        <div class="actions">
+          <button class="pill round" aria-label="Sort and filter"><svg class="i"><use href="#i-sliders"/></svg></button>
+          <div class="seg"><button class="on" aria-label="Board"><svg class="i"><use href="#i-board"/></svg></button><button aria-label="List"><svg class="i"><use href="#i-list"/></svg></button></div>
+          <button class="pill">Today</button>
+          <button class="pill round" aria-label="Previous week"><svg class="i"><use href="#i-left"/></svg></button>
+          <button class="pill round" aria-label="Next week"><svg class="i"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+      <div class="board">
+        <div class="col">
+          <div class="col-h"><b class="td">Today</b><span>5 Dec</span><i class="ring" style="--v:38"></i></div>
+          <div class="card"><button class="chk done"></button><div><div class="ttl done">Stretch for 15 minutes</div><div class="meta"><span class="t">07:30</span><span class="tag green">health</span></div></div></div>
+          <div class="card"><button class="chk p2"></button><div><div class="ttl">Send Priya the agenda</div><div class="meta"><span class="t p2">16:00</span><span class="tag amber">Medium Priority</span><span class="tag blue">Work</span></div></div></div>
+          <div class="card"><button class="chk half p1"></button><div><div class="ttl">Proofread Tom's case study</div><div class="meta"><span class="t p1">17:00</span><span class="tag red">High Priority</span><span class="tag blue">Work</span></div></div></div>
+          <div class="card"><button class="chk"></button><div><div class="ttl">Return the library books</div><div class="meta"><span class="tag green">Home</span></div></div></div>
+          <div class="addrow"><span class="plus">+</span>Add task</div>
+        </div>
+        <div class="col">
+          <div class="col-h"><b>Sunday</b><span>6 Dec</span><i class="ring" style="--v:0"></i></div>
+          <div class="card"><button class="chk"></button><div><div class="ttl">Stretch for 15 minutes</div><div class="meta"><span class="t">07:30</span><span class="tag green">health</span></div></div></div>
+          <div class="card"><button class="chk"></button><div><div class="ttl">Descale the kettle</div><div class="meta"><span class="tag grey">1d left</span><span class="tag green">Home</span></div></div></div>
+          <div class="card"><button class="chk p3"></button><div><div class="ttl">Plant the tulip bulbs</div><div class="meta"><span class="t">10:00</span><span class="tag amber">Garden</span></div></div></div>
+          <div class="addrow"><span class="plus">+</span>Add task</div>
+        </div>
+        <div class="col">
+          <div class="col-h"><b>Monday</b><span>7 Dec</span><i class="ring" style="--v:0"></i></div>
+          <div class="card"><button class="chk"></button><div><div class="ttl">Stretch for 15 minutes</div><div class="meta"><span class="t">07:30</span><span class="tag green">health</span></div></div></div>
+          <div class="card"><button class="chk p1"></button><div><div class="ttl">Workshop dry run</div><div class="meta"><span class="t p1">10:00</span><span class="tag blue">Client workshop</span></div></div></div>
+          <div class="card"><button class="chk"></button><div><div class="ttl">Draft the newsletter</div><div class="meta"><span class="t">14:00</span><span class="tag grey">2d left</span><span class="tag violet">ideas</span></div></div></div>
+          <div class="addrow"><span class="plus">+</span>Add task</div>
+        </div>
+        <div class="col">
+          <div class="col-h"><b>Tuesday</b><span>8 Dec</span><i class="ring" style="--v:0"></i></div>
+          <div class="card"><button class="chk p2"></button><div><div class="ttl">Call the optician</div><div class="meta"><span class="t p2">11:00</span><span class="tag blue">calls</span></div></div></div>
+          <div class="addrow"><span class="plus">+</span>Add task</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT -->
+    <div class="scroll hidden" id="v-project">
+      <div class="head">
+        <div><h1>Work</h1><div class="date">3 sections · 9 open</div></div>
+        <div class="actions">
+          <button class="pill">Due date ▾</button>
+          <div class="seg"><button class="on" aria-label="List"><svg class="i"><use href="#i-list"/></svg></button><button aria-label="Board"><svg class="i"><use href="#i-board"/></svg></button></div>
+        </div>
+      </div>
+      <div class="groups">
+        <div class="grow"><div class="gh"><b class="over">Overdue</b><span>1 task</span></div><div>
+          <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">Renew the domain name</div><div class="meta"><span class="t">Thu 3 Dec</span><span class="t over">15:00</span><span class="tag grey">admin</span></div></div></div>
+        </div></div>
+        <div class="grow"><div class="gh"><b>Today</b><span>3 tasks</span></div><div>
+          <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">Send Priya the agenda</div><div class="meta"><span class="t p2">16:00</span><span class="tag amber">Medium Priority</span><span class="tag blue">Client workshop</span></div></div></div>
+          <div class="task sel"><button class="chk half p1"></button><div class="body"><div class="ttl">Proofread Tom's case study</div><div class="meta"><span class="t p1">17:00</span><span class="tag red">High Priority</span><span class="tag blue">Website redesign</span><span class="sub">2/4</span></div></div></div>
+          <div class="task"><button class="chk p2"></button><div class="body"><div class="ttl">File the VAT return</div><div class="meta"><span class="t">Today</span><span class="tag amber">Medium Priority</span></div></div></div>
+        </div></div>
+        <div class="grow"><div class="gh"><b>Monday</b><span>2 tasks</span></div><div>
+          <div class="task"><button class="chk p1"></button><div class="body"><div class="ttl">Workshop dry run</div><div class="meta"><span class="t">Mon 7 Dec</span><span class="t">10:00</span><span class="tag blue">Client workshop</span></div></div></div>
+          <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Prepare the workshop slides</div><div class="meta"><span class="t">Mon 7 Dec</span><span class="sub"><svg><use href="#i-sub"/></svg>0 of 3</span></div></div></div>
+        </div></div>
+        <div class="grow"><div class="gh"><b>No date</b><span>3 tasks</span></div><div>
+          <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Export the brand assets</div><div class="meta"><span class="tag blue">Website redesign</span></div></div></div>
+          <div class="addrow"><span class="plus">+</span>Add task</div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- TRAY -->
+    <div class="scroll hidden" id="v-tray">
+      <div class="trayhost">
+        <div class="tray">
+          <div class="mh"><b>December 2026</b>
+            <button class="icon-btn" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button>
+            <button class="pill">Today</button>
+            <button class="icon-btn" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button></div>
+          <div class="month" id="month"></div>
+          <hr>
+          <div class="dh"><b>Saturday 5 December</b><span class="badge">Today</span><span>5 tasks</span></div>
+          <div class="task"><button class="chk p2"></button><div class="body ttl">Send Priya the agenda</div><span class="tm">16:00</span></div>
+          <div class="task"><button class="chk half p1"></button><div class="body ttl">Proofread Tom's case study</div><span class="tm">17:00</span></div>
+          <div class="task"><button class="chk p2"></button><div class="body ttl">File the VAT return</div></div>
+          <div class="task"><button class="chk"></button><div class="body ttl">Return the library books</div></div>
+          <div class="task"><button class="chk done"></button><div class="body ttl done">Stretch for 15 minutes</div><span class="tm">07:30</span></div>
+          <div class="acts">
+            <button><svg class="i"><use href="#i-plus"/></svg>New Task</button>
+            <button><svg class="i"><use href="#i-inbox"/></svg>Inbox</button>
+            <button><svg class="i"><use href="#i-upcoming"/></svg>Upcoming</button>
+          </div>
+          <div class="ft"><span>Open OpenDoist</span><svg class="i" style="color:var(--text-2)"><use href="#i-gear"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- right rail: Inbox (Today) or task detail (Project) -->
+  <aside class="rail" id="rail">
+    <div id="r-inbox">
+      <div class="rh"><h2>Inbox</h2><button class="pill">All ▾</button><button class="pill round" aria-label="Filter"><svg class="i"><use href="#i-sliders"/></svg></button></div>
+      <div class="rbody">
+        <div class="capture"><button class="chk"></button><div>
+          <div class="ttl">Book train tickets <em>fri 10am</em> <em>@ideas</em></div>
+          <div class="meta"><span class="tag grey">Fri 11 Dec, 10:00</span><span class="tag violet">ideas</span><span class="hint">↵ to add</span></div>
+        </div></div>
+        <div class="gl">Overdue</div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Pay the window cleaner</div><div class="meta"><span class="t over">Wed 2 Dec</span><span class="tag green">Home</span></div></div></div>
+        <div class="gl">No date</div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Sort the loft boxes</div><div class="meta"><span class="tag green">Home</span></div></div></div>
+        <div class="task"><button class="chk p3"></button><div class="body"><div class="ttl">Book train tickets to Cornwall</div><div class="meta"><span class="tag violet">ideas</span></div></div></div>
+        <div class="task"><button class="chk"></button><div class="body"><div class="ttl">Look up a podcast mic</div></div></div>
+        <div class="gl">Completed today</div>
+        <div class="task"><button class="chk done"></button><div class="body"><div class="ttl done">Reply to Josh</div></div></div>
+      </div>
+    </div>
+    <div class="detail hidden" id="r-detail">
+      <div class="bar-top"><button class="chk half p1"></button>
+        <button class="icon-btn" aria-label="Open full"><svg class="i"><use href="#i-open"/></svg></button>
+        <button class="icon-btn" aria-label="More"><svg class="i"><use href="#i-dots"/></svg></button>
+        <button class="icon-btn" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <h2>Proofread Tom's case study</h2>
+      <div class="chips"><span class="tag red">High Priority</span><span class="tag grey">Today, 17:00</span><span class="tag blue">Website redesign</span></div>
+      <div class="prop"><span>Due</span><b>Today, 17:00</b></div>
+      <div class="prop"><span>Reminder</span><b>16:45</b></div>
+      <div class="prop"><span>Repeat</span><b>Never</b></div>
+      <div class="prop"><span>Project</span><b><span class="dot" style="width:8px;height:8px;border-radius:50%;background:#2f80ed"></span>Work / Website redesign</b></div>
+      <div class="prop"><span>Labels</span><b><span class="tag blue">calls</span><span class="tag violet">writing</span></b></div>
+      <div class="lbl2">Subtasks · 2 of 4</div>
+      <div class="task"><button class="chk done"></button><div class="body ttl done">Read it through once</div></div>
+      <div class="task"><button class="chk done"></button><div class="body ttl done">Check names and dates</div></div>
+      <div class="task"><button class="chk"></button><div class="body ttl">Tighten the intro</div></div>
+      <div class="task"><button class="chk"></button><div class="body ttl">Send notes back to Tom</div></div>
+      <div class="lbl2">Description</div>
+      <p>Keep it under 800 words and check the client is happy to be named.</p>
+      <div class="lbl2">Comments · 1</div>
+      <p>Tom: draft is in the shared folder.</p>
+      <div class="saved">Saved on the server · just now</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// month grid for the tray popover: December 2026 starts on a Tuesday
+(() => {
+  const m = document.getElementById('month');
+  const colors = { 1: ['#2f80ed'], 3: ['#d1352b'], 5: ['#2f80ed', '#d97706'], 7: ['#9b51e0'], 8: ['#2fa565'], 10: ['#2f80ed'], 14: ['#d97706'], 16: ['#2fa565'], 18: ['#2f80ed'], 22: ['#9b51e0'] };
+  let h = ['M','T','W','T','F','S','S'].map(d => `<div class="wd">${d}</div>`).join('');
+  h += `<div class="c o">30</div>`;
+  for (let d = 1; d <= 31; d++) {
+    const dots = (colors[d] || []).map(c => `<i style="background:${c}"></i>`).join('');
+    h += `<div class="c${d === 5 ? ' t' : ''}"><span>${d}</span><div class="dots">${dots}</div></div>`;
+  }
+  for (let d = 1; d <= 3; d++) h += `<div class="c o">${d}</div>`;
+  m.innerHTML = h;
+})();
+
+const views = ['today', 'upcoming', 'project', 'tray'];
+function show(v) {
+  views.forEach(k => document.getElementById('v-' + k).classList.toggle('hidden', k !== v));
+  document.querySelectorAll('.switch [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.nav[data-nav]').forEach(n => n.classList.toggle('on', n.dataset.nav === v));
+  // Today shows the Inbox rail, a project shows the open task; Upcoming's board takes the room.
+  document.getElementById('rail').classList.toggle('hidden', v === 'upcoming' || v === 'tray');
+  document.getElementById('r-inbox').classList.toggle('hidden', v !== 'today');
+  document.getElementById('r-detail').classList.toggle('hidden', v !== 'project');
+}
+document.querySelectorAll('.switch [data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+document.querySelectorAll('.nav[data-nav]').forEach(n => n.onclick = () => n.dataset.nav !== 'inbox' && show(n.dataset.nav));
+document.getElementById('theme').onclick = (e) => {
+  const d = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = d ? '' : 'dark';
+  e.target.textContent = d ? 'Dark' : 'Light';
+};
+</script>
+</body>
+</html>

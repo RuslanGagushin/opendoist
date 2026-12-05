@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00.000Z",
+  "title": "Design System: OpenDoist",
+  "extensions": {
+    "colorMeta": {
+      "signal-blue": {
+        "displayName": "Signal Blue",
+        "role": "primary",
+        "canonical": "#0061c2",
+        "tonalRamp": [
+          "#010b1d",
+          "#002353",
+          "#003e8b",
+          "#005ebd",
+          "#3282e3",
+          "#65a7fc",
+          "#9fccff",
+          "#dcf0ff"
+        ]
+      },
+      "signal-blue-hover": {
+        "displayName": "Signal Blue Hover",
+        "role": "primary",
+        "canonical": "#0054a8",
+        "tonalRamp": [
+          "#020b1b",
+          "#00244e",
+          "#004083",
+          "#1760b3",
+          "#3e83d9",
+          "#6da7f3",
+          "#a3ccff",
+          "#def0ff"
+        ]
+      },
+      "signal-blue-soft": {
+        "displayName": "Signal Blue Soft",
+        "role": "primary",
+        "canonical": "#e7f3fe",
+        "tonalRamp": [
+          "#090b0d",
+          "#21262a",
+          "#3b434a",
+          "#59636c",
+          "#79848d",
+          "#9da6af",
+          "#c3cad0",
+          "#eceff2"
+        ]
+      },
+      "signal-blue-dark": {
+        "displayName": "Signal Blue Dark",
+        "role": "primary",
+        "canonical": "#4da1fe",
+        "tonalRamp": [
+          "#010b1b",
+          "#002450",
+          "#004086",
+          "#0061b6",
+          "#3084dd",
+          "#65a9f6",
+          "#9fcdff",
+          "#dcf1ff"
+        ]
+      },
+      "navy-ink": {
+        "displayName": "Navy Ink",
+        "role": "neutral",
+        "canonical": "#0a2540",
+        "tonalRamp": [
+          "#070c11",
+          "#182636",
+          "#2d445c",
+          "#486482",
+          "#6885a5",
+          "#8ea8c4",
+          "#b9cbe0",
+          "#e7eff9"
+        ]
+      },
+      "navy-ink-deep": {
+        "displayName": "Deep Navy",
+        "role": "neutral",
+        "canonical": "#061a2e",
+        "tonalRamp": [
+          "#080c10",
+          "#1b2632",
+          "#324457",
+          "#4d637b",
+          "#6e859e",
+          "#93a7be",
+          "#bccbdb",
+          "#e9eff6"
+        ]
+      },
+      "text-secondary": {
+        "displayName": "Text Secondary",
+        "role": "neutral",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "#090b0e",
+          "#20252d",
+          "#3b434e",
+          "#586270",
+          "#798392",
+          "#9ca6b3",
+          "#c3cad3",
+          "#eceff3"
+        ]
+      },
+      "text-muted": {
+        "displayName": "Muted Grey",
+        "role": "neutral",
+        "canonical": "#636a72",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222529",
+          "#3d4349",
+          "#5b626a",
+          "#7c838b",
+          "#9fa6ad",
+          "#c5cacf",
+          "#edeff1"
+        ]
+      },
+      "tag-grey": {
+        "displayName": "Tag Grey",
+        "role": "neutral",
+        "canonical": "#3b4654",
+        "tonalRamp": [
+          "#090b0e",
+          "#20262d",
+          "#3a434e",
+          "#576271",
+          "#778493",
+          "#9ba6b4",
+          "#c2cad4",
+          "#ebeff3"
+        ]
+      },
+      "page-white": {
+        "displayName": "Page White",
+        "role": "neutral",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "cool-paper": {
+        "displayName": "Cool Paper",
+        "role": "neutral",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#414243",
+          "#606162",
+          "#818283",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "lane-grey": {
+        "displayName": "Lane Grey",
+        "role": "neutral",
+        "canonical": "#f2f3f5",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "sidebar-wash-top": {
+        "displayName": "Sidebar Wash Top",
+        "role": "neutral",
+        "canonical": "#eef4fc",
+        "tonalRamp": [
+          "#040910",
+          "#0f233d",
+          "#1c3f6e",
+          "#295da3",
+          "#3f7dcf",
+          "#78a4dd",
+          "#b1caec",
+          "#e7eef9"
+        ]
+      },
+      "sidebar-wash-bottom": {
+        "displayName": "Sidebar Wash Bottom",
+        "role": "neutral",
+        "canonical": "#e6eefa",
+        "tonalRamp": [
+          "#040910",
+          "#0f223d",
+          "#1c3d6e",
+          "#295aa3",
+          "#3f79cf",
+          "#78a1dd",
+          "#b1c9ec",
+          "#e7eef9"
+        ]
+      },
+      "sidebar-edge": {
+        "displayName": "Sidebar Edge",
+        "role": "neutral",
+        "canonical": "#dbe4f0",
+        "tonalRamp": [
+          "#060a0e",
+          "#162436",
+          "#284161",
+          "#3c6090",
+          "#5680b9",
+          "#88a6ce",
+          "#bbcce3",
+          "#e9eff6"
+        ]
+      },
+      "card-grey": {
+        "displayName": "Card Grey",
+        "role": "neutral",
+        "canonical": "#f5f5f6",
+        "tonalRamp": [
+          "#0a0a0b",
+          "#242428",
+          "#414148",
+          "#61616b",
+          "#81818d",
+          "#a6a6af",
+          "#ccccd1",
+          "#efeff1"
+        ]
+      },
+      "panel-grey": {
+        "displayName": "Panel Grey",
+        "role": "neutral",
+        "canonical": "#e4e7eb",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a8",
+          "#c7c9cb",
+          "#eeeeef"
+        ]
+      },
+      "hairline": {
+        "displayName": "Hairline",
+        "role": "neutral",
+        "canonical": "#e3e5e7",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "hairline-strong": {
+        "displayName": "Hairline Strong",
+        "role": "neutral",
+        "canonical": "#d5d9de",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232527",
+          "#404246",
+          "#5e6266",
+          "#7f8387",
+          "#a2a5a9",
+          "#c7c9cc",
+          "#edeef0"
+        ]
+      },
+      "field-edge": {
+        "displayName": "Field Edge",
+        "role": "neutral",
+        "canonical": "#808b98",
+        "tonalRamp": [
+          "#090b0e",
+          "#20262c",
+          "#3b434c",
+          "#58626e",
+          "#798390",
+          "#9da6b1",
+          "#c3cad2",
+          "#eceff2"
+        ]
+      },
+      "danger-red": {
+        "displayName": "Danger Red",
+        "role": "content",
+        "canonical": "#c42f27",
+        "tonalRamp": [
+          "#1b0302",
+          "#4d0001",
+          "#810003",
+          "#b21e19",
+          "#da493d",
+          "#f77a6b",
+          "#ffaea2",
+          "#ffe3dd"
+        ]
+      },
+      "priority-p1": {
+        "displayName": "Priority P1",
+        "role": "content",
+        "canonical": "#c42f27",
+        "tonalRamp": [
+          "#1b0302",
+          "#4d0001",
+          "#810003",
+          "#b21e19",
+          "#da493d",
+          "#f77a6b",
+          "#ffaea2",
+          "#ffe3dd"
+        ]
+      },
+      "priority-p2": {
+        "displayName": "Priority P2",
+        "role": "content",
+        "canonical": "#c26a00",
+        "tonalRamp": [
+          "#160700",
+          "#411700",
+          "#6e2b00",
+          "#9a4700",
+          "#bf6905",
+          "#dd9152",
+          "#f3bc93",
+          "#ffe9d7"
+        ]
+      },
+      "priority-p3": {
+        "displayName": "Priority P3",
+        "role": "content",
+        "canonical": "#4b50d2",
+        "tonalRamp": [
+          "#06081f",
+          "#19195a",
+          "#2f2f96",
+          "#484ccb",
+          "#6571f3",
+          "#8999ff",
+          "#b4c3ff",
+          "#e4edff"
+        ]
+      },
+      "priority-p4": {
+        "displayName": "Priority P4",
+        "role": "content",
+        "canonical": "#8a9099",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222529",
+          "#3e4249",
+          "#5c626a",
+          "#7d838b",
+          "#a0a5ad",
+          "#c6c9cf",
+          "#edeef1"
+        ]
+      },
+      "date-overdue": {
+        "displayName": "Date Overdue",
+        "role": "content",
+        "canonical": "#c42f27",
+        "tonalRamp": [
+          "#1b0302",
+          "#4d0001",
+          "#810003",
+          "#b21e19",
+          "#da493d",
+          "#f77a6b",
+          "#ffaea2",
+          "#ffe3dd"
+        ]
+      },
+      "date-today": {
+        "displayName": "Date Today",
+        "role": "content",
+        "canonical": "#1b6a41",
+        "tonalRamp": [
+          "#030e07",
+          "#062d19",
+          "#0e4f2e",
+          "#277149",
+          "#4c9469",
+          "#79b58f",
+          "#acd5ba",
+          "#e2f4e7"
+        ]
+      },
+      "due-tint": {
+        "displayName": "Due Tint",
+        "role": "content",
+        "canonical": "#fde8e6",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#2b2322",
+          "#4c3e3d",
+          "#6e5c5b",
+          "#907d7c",
+          "#b1a19f",
+          "#d2c6c5",
+          "#f2edec"
+        ]
+      },
+      "due-tint-ink": {
+        "displayName": "Due Tint Ink",
+        "role": "content",
+        "canonical": "#a8251e",
+        "tonalRamp": [
+          "#1a0403",
+          "#4a0705",
+          "#7c110e",
+          "#ab2c24",
+          "#d35246",
+          "#f08072",
+          "#ffb1a6",
+          "#ffe5df"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles and project names at 2.125rem; board day names, the Inbox rail title and summary numbers are its smaller siblings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog and sheet headings, brand wordmark, empty-state headings, phone task titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The base UI text; metadata 0.8125rem, chips 0.78125rem, descriptions 0.75rem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, counts, keycaps, badges and small metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "island",
+        "value": "0 1px 3px color-mix(in srgb, #0a2540 8%, transparent), 0 0 0 1px color-mix(in srgb, #0a2540 6%, transparent)",
+        "purpose": "Toolbar islands and the search pill. Dark theme: a 7% white outline only."
+      },
+      {
+        "name": "shadow-1",
+        "value": "0 1px 3px color-mix(in srgb, #0a2540 10%, transparent), 0 1px 2px -1px color-mix(in srgb, #0a2540 10%, transparent)",
+        "purpose": "Filled controls at rest."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 4px 6px -1px color-mix(in srgb, #0a2540 10%, transparent), 0 2px 4px -2px color-mix(in srgb, #0a2540 10%, transparent)",
+        "purpose": "A hovered summary tile."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 10px 15px -3px color-mix(in srgb, #0a2540 10%, transparent), 0 4px 6px -4px color-mix(in srgb, #0a2540 10%, transparent)",
+        "purpose": "Popovers, menus, toasts and the bulk bar, always with a 1px line."
+      },
+      {
+        "name": "shadow-4",
+        "value": "0 20px 25px -5px color-mix(in srgb, #0a2540 10%, transparent), 0 8px 10px -6px color-mix(in srgb, #0a2540 10%, transparent)",
+        "purpose": "Dialogs and the full task sheet."
+      },
+      {
+        "name": "ring",
+        "value": "0 0 0 2px #0061c2",
+        "purpose": "Focus on fields; rows use a 2px inset ring."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Default easing for rows, overlays, presses and the calendar day number."
+      },
+      {
+        "name": "ease-sheet",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Phone bottom sheets and the full task sheet."
+      },
+      {
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Hover, background and border changes."
+      },
+      {
+        "name": "medium",
+        "value": "220–240ms",
+        "purpose": "Dialogs, toasts and view entry."
+      },
+      {
+        "name": "slow",
+        "value": "320–360ms",
+        "purpose": "Sheets; never longer."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "fade 150–160ms",
+        "purpose": "Under prefers-reduced-motion all slides/scales become fades; colour and state feedback remain."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "767px",
+        "purpose": "Phone layout: tab bar, FAB, bottom sheets, two-up summary tiles."
+      },
+      {
+        "name": "sidebar-auto",
+        "value": "768px",
+        "purpose": "JS threshold that opens or closes the sidebar."
+      },
+      {
+        "name": "calendar-phone",
+        "value": "720px (container)",
+        "purpose": "Calendar becomes the month card with dots and the day agenda."
+      },
+      {
+        "name": "inbox-rail",
+        "value": "1240px",
+        "purpose": "Inbox rail beside Today."
+      },
+      {
+        "name": "banner-wrap",
+        "value": "640px",
+        "purpose": "Banners wrap their action under the text."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The filled Signal Blue action; a pill on a page head (\"New task\"), 8px radius elsewhere.",
+      "html": "<button class=\"ds-pill-primary\"><span aria-hidden=\"true\">+</span> New task</button>",
+      "css": ".ds-pill-primary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border:0;border-radius:999px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;font-size:.875rem;background:#0061c2;color:#fff;box-shadow:0 1px 3px rgba(10,37,64,.1);cursor:pointer;transition:background .12s}.ds-pill-primary:hover{background:#0054a8}.ds-pill-primary:focus-visible{outline:2px solid #0061c2;outline-offset:1px}"
+    },
+    {
+      "name": "Toolbar Islands",
+      "kind": "nav",
+      "refersTo": "toolbar-island",
+      "description": "Desktop toolbar: back/forward island, a 36px search pill, an add island. Floating, no bar.",
+      "html": "<div class=\"ds-islands\"><div class=\"ds-island\"><button aria-label=\"Back\">‹</button><button aria-label=\"Forward\">›</button></div><button class=\"ds-search\">Search tasks…<kbd>/</kbd></button><div class=\"ds-island\"><button aria-label=\"Add task\">+</button></div></div>",
+      "css": ".ds-islands{display:flex;align-items:center;gap:12px;padding:10px;background:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-island{display:flex;gap:2px;padding:3px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06)}.ds-island button{width:30px;height:30px;border:0;border-radius:999px;background:none;color:#4b5563;font-size:1.1rem;cursor:pointer}.ds-island button:hover{background:#f2f4f6}.ds-search{flex:1;max-width:460px;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;border:0;border-radius:999px;background:#fff;color:#636a72;font-size:.875rem;box-shadow:0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06);cursor:pointer;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-search kbd{font:500 .75rem/1 inherit;padding:3px 6px;border-radius:6px;background:#f2f3f5;color:#4b5563}"
+    },
+    {
+      "name": "Sidebar Card with Nav Items",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "The floating sidebar card in a pale blue wash; 34px items, the current one navy at 8% with an accent icon.",
+      "html": "<nav class=\"ds-side\"><a class=\"ds-nav\"><span class=\"i\">◎</span>Inbox<span class=\"n\">4</span></a><a class=\"ds-nav on\" aria-current=\"page\"><span class=\"i\">▣</span>Today<span class=\"n\">6</span></a><a class=\"ds-nav\"><span class=\"i\">▦</span>Upcoming</a></nav>",
+      "css": ".ds-side{width:248px;padding:10px;border:1px solid #dbe4f0;border-radius:14px;background:linear-gradient(#eef4fc,#e6eefa);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-nav{display:flex;align-items:center;gap:10px;height:34px;padding:4px 8px;border-radius:9px;color:#0a2540;font-size:.875rem;cursor:pointer}.ds-nav:hover{background:rgba(10,37,64,.05)}.ds-nav .i{width:18px;color:#4b5563;text-align:center}.ds-nav .n{margin-left:auto;font-size:.75rem;color:#4b5563}.ds-nav.on{background:rgba(10,37,64,.08);font-weight:600}.ds-nav.on .i{color:#0061c2}"
+    },
+    {
+      "name": "Task Row",
+      "kind": "list-item",
+      "refersTo": "task-row",
+      "description": "The signature object: flat on the page, 18px priority ring, 20px title line, date as text then tinted chips.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-check p1\" role=\"checkbox\" aria-checked=\"false\"></span><div><div class=\"t\">Proofread the case study</div><div class=\"ds-meta\"><span class=\"d\">17:00</span><span class=\"ds-chip\" style=\"--c:#c42f27\">Priority 1</span><span class=\"ds-chip\" style=\"--c:#14aaf5\">Website</span><span class=\"s\">1 of 4 subtasks</span></div></div></div>",
+      "css": ".ds-row{display:flex;gap:12px;padding:8px;border-radius:10px;background:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-row:hover{background:#f2f4f6}.ds-check{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #8a9099}.ds-check.p1{box-shadow:inset 0 0 0 1.75px #c42f27}.ds-row .t{font-weight:500;font-size:.875rem;line-height:20px;color:#0a2540}.ds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font-size:.8125rem;color:#4b5563}.ds-meta .d{font-weight:500;color:#1b6a41}.ds-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-weight:500;font-size:.78125rem;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 45%,#061a2e)}"
+    },
+    {
+      "name": "Tinted Chip",
+      "kind": "chip",
+      "refersTo": "chip-tint",
+      "description": "A priority, label or project chip in its own colour: 14% plate, text mixed 45% with ink.",
+      "html": "<span class=\"ds-tint\" style=\"--c:#c26a00\">Priority 2</span> <span class=\"ds-tint\" style=\"--c:#299438\">health</span> <span class=\"ds-tint\" style=\"--c:#884dff\">Personal</span>",
+      "css": ".ds-tint{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:500;font-size:.78125rem;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 45%,#061a2e)}"
+    },
+    {
+      "name": "Board Card",
+      "kind": "card",
+      "refersTo": "board-card",
+      "description": "A grey plate in an Upcoming day column; no shadow, hover darkens a step.",
+      "html": "<div class=\"ds-card\"><div class=\"t\">Workshop dry run</div><div class=\"m\">10:00 · Work</div></div>",
+      "css": ".ds-card{width:256px;padding:11px 12px;border-radius:12px;background:#f5f5f6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;transition:background .12s}.ds-card:hover{background:#eceef0}.ds-card .t{font-weight:500;font-size:.875rem;color:#0a2540}.ds-card .m{margin-top:4px;font-size:.8125rem;color:#4b5563}"
+    },
+    {
+      "name": "Summary Plate and Tiles",
+      "kind": "card",
+      "refersTo": "summary-tile",
+      "description": "Today's summary: a Lane Grey plate holding white tiles with a coloured label, a big number and one line.",
+      "html": "<section class=\"ds-sum\"><div class=\"ds-tile\"><div class=\"l\" style=\"color:#c42f27\">Overdue</div><div class=\"b\">2</div><div class=\"s\">Oldest: 3 days</div></div><div class=\"ds-tile\"><div class=\"l\" style=\"color:#0061c2\">Tasks</div><div class=\"b\">3/8</div><div class=\"bar\"><i style=\"width:37%\"></i></div></div></section>",
+      "css": ".ds-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px;border-radius:18px;background:#f2f3f5;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-tile{padding:14px 16px;border:1px solid #e3e5e7;border-radius:14px;background:#fff;transition:box-shadow .12s}.ds-tile:hover{box-shadow:0 4px 6px -1px rgba(10,37,64,.1),0 2px 4px -2px rgba(10,37,64,.1)}.ds-tile .l{font-weight:600;font-size:.8125rem}.ds-tile .b{font-weight:700;font-size:1.875rem;line-height:1.2;color:#0a2540}.ds-tile .s{font-size:.8125rem;color:#4b5563}.ds-tile .bar{height:4px;margin-top:8px;border-radius:999px;background:#e4e7eb}.ds-tile .bar i{display:block;height:100%;border-radius:inherit;background:#0061c2}"
+    },
+    {
+      "name": "Phone Calendar Month",
+      "kind": "custom",
+      "refersTo": "calendar-month-card",
+      "description": "The phone calendar: a Cool Paper month card, round day numbers (today filled), project-colour dots, then the agenda.",
+      "html": "<div class=\"ds-cal\"><div class=\"h\">December</div><div class=\"g\"><span>1</span><span>2<i style=\"background:#4073ff\"></i></span><span class=\"today\">3</span><span class=\"sel\">4<i style=\"background:#299438\"></i></span><span>5</span><span>6</span><span>7</span></div></div>",
+      "css": ".ds-cal{width:320px;padding:12px 10px 8px;border:1px solid #e3e5e7;border-radius:18px;background:#f9fafb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}.ds-cal .h{padding:0 8px 8px;font-weight:700;font-size:1.0625rem;color:#0a2540}.ds-cal .g{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}.ds-cal .g span{position:relative;display:grid;place-items:center;width:2.125rem;height:2.125rem;border-radius:50%;font-size:1rem;color:#0a2540}.ds-cal .g i{position:absolute;bottom:-6px;width:5px;height:5px;border-radius:50%}.ds-cal .today{background:#0061c2;color:#fff!important;font-weight:700}.ds-cal .sel{box-shadow:inset 0 0 0 1.5px #0061c2;font-weight:600}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Daily Planner",
+    "overview": "OpenDoist looks like a quiet Mac planner: a white page, a floating sidebar card in a pale blue wash, and a toolbar of small floating islands. The look follows Sencillo Daily Planner's interface (lowworks.co.uk), carried over to a task-only app and kept in OpenDoist's own Signal Blue. Rows sit flat on the white page with no cards around them; colour belongs to the content: priority rings, tinted priority, label and project chips, and the overdue and today dates.\n\nThe voice is **calm, precise, composed**. Labels are short and literal, headings state facts (\"3 of 8 done today\"), and nothing exclaims. Density is deliberate: a task row is 8px/8px padding with a 20px title line; on a phone it relaxes to a 16px title and 44px touch targets. Shapes are soft: 10–14px corners on rows, tiles and cards, pills for the toolbar islands, the search field and filled buttons. Motion is short and functional, and fades instead of sliding when reduced motion is requested.\n\nOne signal colour, Signal Blue, marks action and selection: a primary button, the focus ring, today in the day strip, the current nav item's icon. Everything else earns its colour from the task itself.",
+    "keyCharacteristics": [
+      "A white page; the sidebar is a floating card in a pale blue wash, inset 8px from the window's edge.",
+      "The desktop toolbar is islands, not a bar: back and forward on the left, a search pill in the middle, add on the right.",
+      "Today leads with a strip of the next two weeks and a grey summary plate of white tiles; the Inbox sits beside it on wide windows.",
+      "Rows flat on the page, a soft grey plate on hover; board cards are grey plates without shadows.",
+      "Chips are soft tints of their own colour; dates and counts are plain text.",
+      "Two full themes (light/dark) driven by the same semantic tokens."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Signal Blue appears only on action, selection, focus and links. If it is not clickable, chosen or current, it is not blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Content Carries Colour Rule",
+        "body": "Priority, date, project and label colours live inside the content. The sidebar's pale blue wash is the one tint in the chrome; toolbar, dialogs and empty states stay neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Dates Rule",
+        "body": "Only overdue (red) and today (green) carry date colour. Future dates are grey; if everything is coloured, nothing is urgent.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter only. No display serif, no mono for data, no second sans. Weight and size do the work.",
+        "section": "typography"
+      },
+      {
+        "name": "The Rem Rule",
+        "body": "Every size is in `rem`, including titles and badge text. Body text at 0.875rem is the anchor; browser or OS text scaling must enlarge the whole UI without breaking the row rhythm.",
+        "section": "typography"
+      },
+      {
+        "name": "The Twenty-Pixel Line Rule",
+        "body": "A task title occupies a 20px line at rest and 22px on a phone. Checkboxes and hover actions centre on that first line, never on the whole row.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Column Rule",
+        "body": "Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it. The board scrolls horizontally. The month calendar can use up to 1600px; when its container is under 720px it turns into the phone calendar (a month card with dots, then the selected day's agenda).",
+        "section": "layout"
+      },
+      {
+        "name": "The Compact Row Rule",
+        "body": "A task row is a compact object: 8px padding, a 20px title line, no hairlines between rows. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "Rows, sections and board cards have no shadow at rest. If something casts a shadow, it floats.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Shadow Follows the Hairline Rule",
+        "body": "No floating shadow without its 1px outline. The line keeps the edge legible when the shadow is soft or the background is dark.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Wash, Not Lift Rule",
+        "body": "Hover on a row or board card is a grey wash (`#f2f4f6`, dark `#22272e`); only a summary tile lifts. Never animate layout to fake depth.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Radius Follows Size Rule",
+        "body": "Small objects get 6px, rows 10px, cards and tiles 12–14px, full surfaces 16–18px, toolbar controls a full pill.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep Signal Blue for action, selection, focus and links, plus today in the day strip and the board.",
+      "Do keep the page white and rows flat; group with headings and space, not cards.",
+      "Do tint a chip in its own colour and keep dates and counts as plain text.",
+      "Do keep the toolbar as islands and the sidebar as a floating card on desktop.",
+      "Do keep the task row compact (8px padding, 20px title line) and grow it only for touch.",
+      "Do size everything in `rem` and centre the checkbox and hover actions on the title's first line.",
+      "Do give touch a 44px target and one persistent row action instead of hover-only controls.",
+      "Do switch to faded transitions under `prefers-reduced-motion` while keeping colour and state feedback."
+    ],
+    "donts": [
+      "Don't use Signal Blue as decoration, a section marker or a P3 priority ring; P3 is indigo so it cannot be mistaken for focus.",
+      "Don't colour future dates; only overdue (red) and today (green) carry colour.",
+      "Don't put cards or hairlines around and between list rows, or shadows on board cards at rest.",
+      "Don't add gradients beyond the sidebar's wash, glass blur, glows, 3D illustrations or a second typeface.",
+      "Don't use pure black for text; light-theme ink is navy `#0a2540`, dark-theme body text is `#dcdee1`.",
+      "Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.",
+      "Don't replace the app's line icons with filled, coloured or emoji icons."
+    ]
+  }
+}

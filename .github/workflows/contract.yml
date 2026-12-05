@@ -1,0 +1,41 @@
+# Contract tests: the client's API layer and store against a real OpenTodo server
+# (scripts/contract.mjs). "pinned" is the version in tests/contract/opentodo-version, the
+# one the app is known to work with; "latest" is the newest OpenTodo release, so an
+# upstream change that would break the app shows up here before the server is upgraded.
+name: Contract tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1' # Mondays: catches a new OpenTodo release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: OpenTodo ${{ matrix.opentodo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        opentodo: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # The server is built from source with the Go preinstalled on the runner; its go.mod
+      # names the toolchain, which Go downloads by itself.
+      - run: npm run test:contract
+        env:
+          OPENTODO_VERSION: ${{ matrix.opentodo == 'latest' && 'latest' || '' }}
+          CONTRACT_SERVER_LOG: '1'

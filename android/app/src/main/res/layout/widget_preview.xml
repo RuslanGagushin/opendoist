@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="122dp"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/widget_header_band"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_header_bg">
+
+        <include layout="@layout/widget_header" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_body_band"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_body_bg"
+        android:paddingBottom="4dp">
+
+        <include layout="@layout/widget_task_row" />
+    </FrameLayout>
+</LinearLayout>

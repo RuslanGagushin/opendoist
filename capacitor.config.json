@@ -1,0 +1,12 @@
+{
+  "appId": "app.opendoist.client",
+  "appName": "OpenDoist",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  },
+  "android": {
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "disable"
+  }
+}

@@ -1,0 +1,209 @@
+# Builds the desktop and Android apps on every push to main.
+# The installers and the APK are attached to the run as artifacts
+# (Actions → the run → Artifacts), kept for 30 days.
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platforms to build
+        type: choice
+        options: [all, android]
+        default: all
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  windows:
+    name: Windows installer
+    if: github.ref == 'refs/heads/main' && inputs.platform != 'android'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package and sign installer
+        id: package
+        env:
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $signing = 'preview'
+          $builderArgs = @('--win', '--x64', '--publish', 'never')
+          if ($env:WIN_CSC_LINK -or $env:WIN_CSC_KEY_PASSWORD) {
+            if (-not ($env:WIN_CSC_LINK -and $env:WIN_CSC_KEY_PASSWORD)) {
+              throw 'Set both Windows code-signing secrets.'
+            }
+            $builderArgs += '-c.forceCodeSigning=true'
+            $signing = 'signed'
+          } else {
+            Write-Output 'Building an unsigned Windows installer.'
+            Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue
+          }
+          npx electron-builder @builderArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($signing -eq 'signed') {
+            $installer = Get-Item "release/OpenDoist-Setup-*.exe"
+            $signature = Get-AuthenticodeSignature $installer.FullName
+            if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate) {
+              throw "Installer requires a valid timestamped Authenticode signature (status: $($signature.Status))."
+            }
+          }
+          "signing=$signing" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenDoist-windows-${{ steps.package.outputs.signing }}-${{ github.sha }}
+          # The installer, its differential-update data and the update feed (latest.yml).
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    name: macOS disk image (Apple silicon)
+    if: github.ref == 'refs/heads/main' && inputs.platform != 'android'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package, sign and notarize
+        id: package
+        env:
+          CSC_LINK: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MACOS_UPDATE_PRIVATE_KEY: ${{ secrets.MACOS_UPDATE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          signing=preview
+          args=(--mac --publish never)
+          if [[ -n "$CSC_LINK$CSC_KEY_PASSWORD$APPLE_ID$APPLE_APP_SPECIFIC_PASSWORD$APPLE_TEAM_ID" ]]; then
+            : "${CSC_LINK:?Missing MACOS_CERTIFICATE_BASE64}"
+            : "${CSC_KEY_PASSWORD:?Missing MACOS_CERTIFICATE_PASSWORD}"
+            : "${APPLE_ID:?Missing APPLE_ID}"
+            : "${APPLE_APP_SPECIFIC_PASSWORD:?Missing APPLE_APP_SPECIFIC_PASSWORD}"
+            : "${APPLE_TEAM_ID:?Missing APPLE_TEAM_ID}"
+            args+=(-c.forceCodeSigning=true -c.dmg.sign=true)
+            signing=signed
+          else
+            echo "Building a macOS disk image without Developer ID or notarization."
+            unset CSC_LINK
+            args+=(-c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false)
+          fi
+          if [[ "$signing" == preview && -n "$MACOS_UPDATE_PRIVATE_KEY" ]]; then
+            node scripts/sign-mac-update.cjs
+          fi
+          env -u MACOS_UPDATE_PRIVATE_KEY npx electron-builder "${args[@]}"
+          if [[ -n "$MACOS_UPDATE_PRIVATE_KEY" ]]; then
+            zip=(release/OpenDoist-*-arm64.zip)
+            node scripts/sign-mac-update.cjs "${zip[0]}"
+          fi
+          dmg=(release/OpenDoist-*-arm64.dmg)
+          test -f "${dmg[0]}"
+          codesign --verify --deep --strict release/mac-arm64/OpenDoist.app
+          if [[ "$signing" == signed ]]; then
+            codesign --verify "${dmg[0]}"
+            xcrun stapler validate release/mac-arm64/OpenDoist.app
+          fi
+          echo "signing=$signing" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenDoist-macos-${{ steps.package.outputs.signing }}-${{ github.sha }}
+          # The disk image, the zip the updater installs from, and its update feed.
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.blockmap
+            release/latest-mac.yml
+            release/mac-update.json
+          if-no-files-found: error
+          retention-days: 30
+
+  android:
+    name: Android APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - name: Build web app and copy it into the Android project
+        run: npm run build && npx cap sync android
+      - name: Package and sign APK
+        id: package
+        working-directory: android
+        env:
+          OPENDOIST_BUILD_NUMBER: ${{ github.run_number }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          if [[ -n "$KEYSTORE_BASE64$ANDROID_KEYSTORE_PASSWORD$ANDROID_KEY_ALIAS" ]]; then
+            : "${KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
+            : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD}"
+            : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+            umask 077
+            export ANDROID_KEYSTORE_FILE
+            ANDROID_KEYSTORE_FILE=$(mktemp "$RUNNER_TEMP/opendoist-release.XXXXXXXX")
+            trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+            keytool -list -storetype pkcs12 -keystore "$ANDROID_KEYSTORE_FILE" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null
+            ./gradlew assembleRelease --no-daemon
+            apk=app/build/outputs/apk/release/app-release.apk
+            apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+            "$apksigner" verify "$apk"
+            signing=signed
+          else
+            echo "::warning::Android signing secrets are missing; building a preview APK with a debug key."
+            ./gradlew assembleDebug --no-daemon
+            apk=app/build/outputs/apk/debug/app-debug.apk
+            signing=preview
+          fi
+          cp "$apk" "$GITHUB_WORKSPACE/OpenDoist-${GITHUB_SHA::7}.apk"
+          echo "signing=$signing" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenDoist-android-${{ steps.package.outputs.signing }}-${{ github.sha }}
+          path: OpenDoist-*.apk
+          if-no-files-found: error
+          retention-days: 30

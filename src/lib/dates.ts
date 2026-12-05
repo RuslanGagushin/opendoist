@@ -1,0 +1,117 @@
+import { locale, t } from './i18n';
+import type { Due } from '../api/types';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function ymd(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function parseYmd(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function addDays(d: Date, n: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+export function todayYmd(): string {
+  return ymd(new Date());
+}
+
+export function dayDiff(a: string, b: string): number {
+  return Math.round((parseYmd(a).getTime() - parseYmd(b).getTime()) / 86_400_000);
+}
+
+export function startOfWeek(d: Date): Date {
+  // Monday-first weeks, as in the ru locale and Todoist's default outside the US.
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const wd = (r.getDay() + 6) % 7;
+  return addDays(r, -wd);
+}
+
+export function nextWeekday(target: number): Date {
+  // target: 0 Sunday … 6 Saturday; strictly after today
+  const now = new Date();
+  let diff = (target - now.getDay() + 7) % 7;
+  if (diff === 0) diff = 7;
+  return addDays(now, diff);
+}
+
+export function weekdayName(d: Date, style: 'long' | 'short' = 'long'): string {
+  return d.toLocaleDateString(locale(), { weekday: style });
+}
+
+export function monthDay(d: Date): string {
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+}
+
+/** Todoist-style relative label for a due date. */
+export function dueLabel(due: Due | null | undefined): string {
+  if (!due) return '';
+  const diff = dayDiff(due.date, todayYmd());
+  const d = parseYmd(due.date);
+  let s: string;
+  if (diff === 0) s = t('today');
+  else if (diff === 1) s = t('tomorrow');
+  else if (diff === -1) s = t('yesterday');
+  else if (diff > 1 && diff < 7) s = cap(weekdayName(d));
+  else if (d.getFullYear() === new Date().getFullYear()) s = monthDay(d);
+  else s = d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  if (due.time) s += ' ' + due.time;
+  return s;
+}
+
+/** Colour class of a date chip: overdue red, today green, tomorrow orange, this week purple. */
+export function dueTone(due: Due | null | undefined): 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | '' {
+  if (!due) return '';
+  const diff = dayDiff(due.date, todayYmd());
+  if (diff < 0) return 'overdue';
+  if (diff === 0) {
+    if (due.time) {
+      const now = new Date();
+      if (due.time < `${pad(now.getHours())}:${pad(now.getMinutes())}`) return 'overdue';
+    }
+    return 'today';
+  }
+  if (diff === 1) return 'tomorrow';
+  if (diff < 7) return 'week';
+  return 'later';
+}
+
+export function cap(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** "Last synced 10:42", "… yesterday at 18:05" or "… Nov 29": how fresh the saved data is. */
+export function lastSyncedLabel(ts: number): string {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  const diff = dayDiff(todayYmd(), ymd(d));
+  if (diff === 0) return t('lastSynced', { when: time });
+  if (diff === 1) return t('lastSyncedYesterday', { time });
+  return t('lastSynced', { when: d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) });
+}
+
+/** The server's host and port, for showing which server an account lives on. */
+export function serverHost(server: string | null): string {
+  if (!server) return '';
+  try {
+    return new URL(server).host;
+  } catch {
+    return server;
+  }
+}
+
+export function dayHeading(date: string): string {
+  const d = parseYmd(date);
+  const diff = dayDiff(date, todayYmd());
+  const base = d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  const wd = cap(weekdayName(d));
+  if (diff === 0) return `${base} · ${t('today')} · ${wd}`;
+  if (diff === 1) return `${base} · ${t('tomorrow')} · ${wd}`;
+  return `${base} · ${wd}`;
+}

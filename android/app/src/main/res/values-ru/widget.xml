@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Задачи OpenDoist</string>
+    <string name="widget_description">Сегодня, Входящие, Предстоящее или проект. Задачи можно выполнять и добавлять прямо с главного экрана.</string>
+    <string name="widget_settings">Настройки виджета</string>
+    <string name="widget_pick_list">Список задач</string>
+    <string name="widget_list_today">Сегодня</string>
+    <string name="widget_list_inbox">Входящие</string>
+    <string name="widget_list_upcoming">Предстоящее</string>
+    <string name="widget_project">Проект</string>
+    <string name="widget_tomorrow">Завтра</string>
+    <string name="widget_yesterday">Вчера</string>
+    <string name="widget_empty">Задач в этом списке нет</string>
+    <string name="widget_signed_out">Откройте OpenDoist и войдите, чтобы увидеть задачи</string>
+    <string name="widget_refresh">Обновить задачи</string>
+    <string name="widget_refresh_requested">Запрос на обновление отправлен</string>
+    <string name="widget_add">Добавить задачу</string>
+    <string name="widget_open_list">Открыть в OpenDoist</string>
+    <string name="widget_complete">Выполнить задачу</string>
+    <string name="widget_complete_named">Выполнить «%1$s»</string>
+    <string name="widget_opacity">Непрозрачность фона</string>
+    <string name="widget_opacity_hint">Чем ниже значение, тем заметнее обои.</string>
+    <string name="widget_preview">Предпросмотр</string>
+    <string name="widget_preview_task">Составить план на неделю</string>
+    <string name="widget_save">Сохранить</string>
+
+    <string name="reminder_channel">Напоминания</string>
+    <string name="reminder_channel_description">Напоминания о задачах с кнопками «Готово» и «Отложить»</string>
+    <string name="reminder_title">Напоминание</string>
+    <string name="reminder_done">Готово</string>
+    <string name="reminder_snooze">Отложить на 10 мин</string>
+    <string name="reminder_dismiss">Закрыть</string>
+</resources>

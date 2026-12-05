@@ -1,0 +1,227 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+  workflow_run:
+    workflows: ['Build apps']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, e.g. v0.3.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve version tag
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.tag.outputs.sha }}
+      version: ${{ steps.tag.outputs.version }}
+      notes: ${{ steps.tag.outputs.notes }}
+      updater: ${{ steps.tag.outputs.updater }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve tag and verify commit
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [[ "$EVENT" == workflow_run ]]; then
+            # A build just finished: release it if a version tag was pushed for this commit meanwhile.
+            tag=$(git tag --points-at "$BUILD_SHA" --list 'v[0-9]*' --sort=-version:refname | head -n 1)
+            if [[ -z "$tag" ]]; then exit 0; fi
+          fi
+          # The tag names the release: vX.Y.Z (or vX.Y.Z-suffix). It may point at any main commit
+          # that was built. Builds with the in-app updater need a matching package.json version,
+          # which is checked below; older builds do not.
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || ! git check-ref-format "refs/tags/$tag"; then
+            echo "::error::Expected a version tag such as v1.2.3."
+            exit 1
+          fi
+          if ! sha=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
+            if [[ "$EVENT" == workflow_run ]]; then exit 0; fi
+            echo "::error::Tag $tag does not exist."
+            exit 1
+          fi
+          if [[ "$EVENT" == workflow_run && "$sha" != "$BUILD_SHA" ]]; then exit 0; fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$tag points outside main."
+            exit 1
+          fi
+          version="${tag#v}"
+          built=$(git show "$sha:package.json" | jq -er '.version')
+          # Builds with the in-app updater ship latest.yml/latest-mac.yml, which name
+          # the version from package.json. A tag without a matching bump would look
+          # like the running version forever, so those releases require the bump.
+          updater=false
+          if git show "$sha:package.json" | jq -e '.dependencies["electron-updater"] // .devDependencies["electron-updater"]' > /dev/null; then
+            updater=true
+          fi
+          if [[ "$updater" == true && "$built" != "$version" ]]; then
+            echo "::error::package.json version $built does not match tag $tag. Bump package.json (npm version $version --no-git-tag-version) before tagging, or the in-app updater will not see this release."
+            exit 1
+          fi
+          if [[ "$updater" != true && "$built" != "$version" ]]; then
+            echo "::notice::Releasing ${sha::7} as $version; the app itself reports version $built (package.json was not bumped)."
+          fi
+          notes=$(git for-each-ref --format='%(contents:subject)%0a%0a%(contents:body)' "refs/tags/$tag" \
+            | base64 | tr -d '\n')
+          {
+            echo "tag=$tag"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "notes=$notes"
+            echo "updater=$updater"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish release from main artifacts
+    needs: resolve
+    if: needs.resolve.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-tag-${{ needs.resolve.outputs.tag }}
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: Find desktop builds and a signed APK from one successful main build
+        id: build
+        run: |
+          set -euo pipefail
+          runs=$(gh run list --workflow build.yml --branch main --commit "$SHA" --limit 50 \
+            --json databaseId,status,conclusion)
+          for run in $(jq -r '.[] | select(.conclusion == "success") | .databaseId' <<<"$runs"); do
+            artifacts=$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts")
+            if names=$(jq -er --arg sha "$SHA" '
+              [.artifacts[] | select(.expired == false) | .name] as $names
+              | def desktop($platform):
+                  ["signed", "preview"]
+                  | map("OpenDoist-\($platform)-\(.)-\($sha)")
+                  | map(select(. as $name | $names | index($name)))
+                  | first;
+                "OpenDoist-android-signed-\($sha)" as $android
+              | select($names | index($android))
+              | [desktop("windows"), desktop("macos")]
+              | select(length == 2) | @tsv
+            ' <<<"$artifacts"); then
+              IFS=$'\t' read -r windows macos <<<"$names"
+              {
+                echo "run=$run"
+                echo "windows=$windows"
+                echo "macos=$macos"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" > /dev/null; then
+            echo "::notice::Build ${SHA::7} is still running. The release will be retried when it succeeds."
+            exit 0
+          fi
+          echo "::error::No successful main build of ${SHA::7} with both desktop artifacts and a signed Android APK."
+          exit 1
+
+      - name: Download and publish verified build outputs
+        if: steps.build.outputs.run != ''
+        env:
+          RUN: ${{ steps.build.outputs.run }}
+          WINDOWS: ${{ steps.build.outputs.windows }}
+          MACOS: ${{ steps.build.outputs.macos }}
+          UPDATER: ${{ needs.resolve.outputs.updater }}
+          RELEASE_NOTES: ${{ needs.resolve.outputs.notes }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" --dir artifacts \
+            --name "$WINDOWS" \
+            --name "$MACOS" \
+            --name "OpenDoist-android-signed-$SHA"
+          mkdir out
+          # The build names files after package.json; the release names them after the tag.
+          one() {
+            local files=($1)
+            if [[ ${#files[@]} -ne 1 || ! -f "${files[0]}" ]]; then
+              echo "::error::Expected exactly one file matching $1."
+              exit 1
+            fi
+            cp "${files[0]}" "$2"
+          }
+          one "artifacts/$WINDOWS/OpenDoist-Setup-*.exe" "out/OpenDoist-Setup-$VERSION.exe"
+          one "artifacts/$MACOS/OpenDoist-*-arm64.dmg" "out/OpenDoist-$VERSION-arm64.dmg"
+          one "artifacts/OpenDoist-android-signed-$SHA/OpenDoist-*.apk" "out/OpenDoist-$VERSION.apk"
+          # The in-app updater installs the zip on macOS and reads these feeds: they
+          # name each installer and its block map. Releases built before the updater
+          # existed have none, and stay downloadable without them.
+          if [[ "$UPDATER" == true ]]; then
+            one "artifacts/$MACOS/OpenDoist-*-arm64.zip" "out/OpenDoist-$VERSION-arm64.zip"
+            one "artifacts/$WINDOWS/latest.yml" "out/latest.yml"
+            one "artifacts/$MACOS/latest-mac.yml" "out/latest-mac.yml"
+            if [[ -f "artifacts/$MACOS/mac-update.json" ]]; then
+              one "artifacts/$MACOS/mac-update.json" "out/mac-update.json"
+            fi
+            one "artifacts/$WINDOWS/*.exe.blockmap" "out/OpenDoist-Setup-$VERSION.exe.blockmap"
+            one "artifacts/$MACOS/*.dmg.blockmap" "out/OpenDoist-$VERSION-arm64.dmg.blockmap"
+            one "artifacts/$MACOS/*.zip.blockmap" "out/OpenDoist-$VERSION-arm64.zip.blockmap"
+            for meta in out/latest.yml out/latest-mac.yml; do
+              if ! grep -q "^version: $VERSION$" "$meta"; then
+                echo "::error::$meta does not describe $VERSION; the app would never see this release."
+                exit 1
+              fi
+            done
+          fi
+
+          ref="refs/tags/$TAG"
+          remote_refs=$(git ls-remote "$REPO_URL" "$ref" "$ref^{}")
+          remote_sha=$(awk -v ref="$ref" '
+            $2 == ref { tag = $1 }
+            $2 == ref "^{}" { peeled = $1 }
+            END { print (peeled == "" ? tag : peeled) }
+          ' <<<"$remote_refs")
+          if [[ "$remote_sha" != "$SHA" ]]; then
+            echo "::error::Tag $TAG changed after the release was requested."
+            exit 1
+          fi
+
+          if release=$(gh release view "$TAG" --json assets,isDraft); then
+            expected=$(printf '%s\n' out/* | sed 's|^out/||' | jq -R . | jq -s .)
+            if ! jq -e --argjson expected "$expected" '
+              ([.assets[] | select(.state == "uploaded") | .name] as $names
+              | $expected - $names) == []
+            ' <<<"$release" > /dev/null; then
+              gh release upload "$TAG" out/* --clobber
+            fi
+            if jq -e '.isDraft' <<<"$release" > /dev/null; then
+              gh release edit "$TAG" --draft=false
+            fi
+          else
+            printf '%s' "$RELEASE_NOTES" | base64 --decode > release-notes.md
+            gh release create "$TAG" out/* --verify-tag --title "OpenDoist $VERSION" --notes-file release-notes.md
+          fi

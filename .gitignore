@@ -1,0 +1,19 @@
+node_modules
+dist
+release
+android/app/build
+android/.gradle
+*.log
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p8
+.impeccable/*
+!.impeccable/config.json
+!.impeccable/design.json
+!.impeccable/surfaces/
+!.impeccable/critique/
+.cache/
+# Generated for macOS preview builds with signed in-app updates.
+/electron/mac-update-public.pem

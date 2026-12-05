@@ -1,0 +1,472 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Comment } from '../api/types';
+import { dueLabel, dueTone, todayYmd } from '../lib/dates';
+import { useChrome } from '../store/chrome';
+import { useFocusTrap } from '../lib/a11y';
+import { locale, t } from '../lib/i18n';
+import { byPos, childrenOf, projectPath, useStore, useSlice } from '../store/store';
+import { confirmAsk } from './Dialogs';
+import { Icon } from './Icon';
+import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
+import { anchorOf, Menu, type Anchor } from './Popover';
+import { AddTaskRow, Checkbox, TaskItem } from './TaskItem';
+import { TaskReminders } from './Reminders';
+import { TaskEditor } from './TaskEditor';
+
+function autosize(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  // border-box: add the border, which scrollHeight leaves out
+  el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
+}
+
+export function TaskDetail() {
+  const store = useSlice('client', 'deleteTask', 'detailTaskId', 'duplicateTask', 'labels', 'projects', 'sections', 'set', 'tasks', 'toast', 'updateTask', 'user');
+  const id = store.detailTaskId;
+  const task = store.tasks.find((x) => x.id === id);
+  const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
+  const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more'; a: Anchor } | null>(null);
+  const [comments, setComments] = useState<Comment[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const descRef = useRef<HTMLTextAreaElement>(null);
+  const dlgRef = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(dlgRef, !!task, () => dlgRef.current);
+
+  // Size the title and description to their text after layout, and again whenever the width changes
+  // (on a phone the modal's width is only known once it is on screen).
+  // Only when the text changes: autosize forces a layout of the whole page, list included.
+  useLayoutEffect(() => {
+    autosize(titleRef.current);
+    autosize(descRef.current);
+  }, [id, title, desc]);
+  useEffect(() => {
+    const el = titleRef.current?.parentElement;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      autosize(titleRef.current);
+      autosize(descRef.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [id]);
+
+  useEffect(() => {
+    setTitle(task?.title ?? '');
+    setDesc(task?.description ?? '');
+  }, [task?.id, task?.title, task?.description]);
+
+  useEffect(() => {
+    setComments(null);
+    if (!id || id.startsWith('tmp:')) return;
+    let live = true;
+    store
+      .client()
+      .comments(id)
+      .then((c) => live && setComments(c))
+      .catch(() => live && setComments([]));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  // Unsaved title and description, kept where closing can read them: closing removes the
+  // fields without a blur event, so typed text would otherwise be lost.
+  const edits = useRef({ title: '', desc: '' });
+  edits.current = { title, desc };
+  const flush = () => {
+    const s = useStore.getState();
+    const cur = s.tasks.find((x) => x.id === s.detailTaskId);
+    if (!cur) return;
+    const { title: tt, desc: dd } = edits.current;
+    const patch: { title?: string; description?: string } = {};
+    if (tt.trim() && tt.trim() !== cur.title) patch.title = tt.trim();
+    if (dd !== (cur.description ?? '')) patch.description = dd;
+    if (patch.title !== undefined || patch.description !== undefined) void s.updateTask(cur.id, patch);
+  };
+  const close = () => {
+    flush();
+    useStore.getState().set({ detailTaskId: null });
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  useEffect(() => {
+    if (!id) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.pop') && !document.querySelector('.scrim.center')) closeRef.current();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [id]);
+
+  if (!task) return null;
+  // Moving to another task (arrows, parent, sub-task) keeps what was typed here.
+  const show = (next: string) => {
+    flush();
+    store.set({ detailTaskId: next });
+  };
+  const path = projectPath(store.projects, task.project_id);
+  const project = path[path.length - 1];
+  const section = store.sections.find((s) => s.id === task.section_id);
+  const kids = childrenOf(task.id, store.tasks).filter((x) => !x.skipped);
+  const openKids = kids.filter((x) => !x.completed_at);
+  const parent = store.tasks.find((x) => x.id === task.parent_id);
+  const tl = store.labels.filter((l) => task.labels?.includes(l.id)).sort(byPos);
+
+  // up / down through the siblings of the current list
+  const siblings = store.tasks
+    .filter((x) => x.project_id === task.project_id && x.parent_id === task.parent_id && !x.completed_at)
+    .sort(byPos);
+  const idx = siblings.findIndex((x) => x.id === task.id);
+
+  const saveTitle = () => title.trim() && title !== task.title && store.updateTask(task.id, { title: title.trim() });
+  const saveDesc = () => desc !== task.description && store.updateTask(task.id, { description: desc });
+
+  const sendComment = async () => {
+    const body = draft.trim();
+    if (!body) return;
+    setDraft('');
+    try {
+      const c = await store.client().addComment(task.id, body);
+      setComments((cs) => [...(cs ?? []), c]);
+    } catch (e) {
+      store.toast(t('syncError', { msg: String((e as Error).message) }));
+      setDraft(body);
+    }
+  };
+
+  const me = store.user;
+
+  return (
+    <div className="scrim full" onMouseDown={close}>
+      <div
+        ref={dlgRef}
+        className="modal detail"
+        role="dialog"
+        aria-modal="true"
+        aria-label={task.title}
+        tabIndex={-1}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={trap}
+      >
+        <div className="modal-h detail-h">
+          <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            <ProjectGlyph project={project} size={16} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {project ? path.map((p) => p.name).join(' / ') : t('inbox')}
+              {section ? ' / ' + section.name : ''}
+            </span>
+          </span>
+          <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
+            <Icon name="chevronUp" size={18} />
+          </button>
+          <button
+            className="icon-btn sm"
+            aria-label={t('nextTask')}
+            disabled={idx < 0 || idx >= siblings.length - 1}
+            onClick={() => idx >= 0 && idx < siblings.length - 1 && show(siblings[idx + 1].id)}
+          >
+            <Icon name="chevronDown" size={18} />
+          </button>
+          <button className="icon-btn sm" aria-label={t('more')} aria-haspopup="menu" onClick={(e) => setPop({ kind: 'more', a: anchorOf(e) })}>
+            <Icon name="dots" size={18} />
+          </button>
+          <button className="icon-btn sm" aria-label={t('close')} onClick={close}>
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <div className="cols">
+          <div className="left">
+            {parent && (
+              <button className="btn ghost" style={{ marginBottom: 8 }} onClick={() => show(parent.id)}>
+                <Icon name="sub" size={14} /> {parent.title}
+              </button>
+            )}
+            <div className="tline">
+              <Checkbox task={task} big />
+              <div style={{ flex: 1 }}>
+                <textarea
+                  className="ttitle"
+                  dir="auto"
+                  rows={1}
+                  ref={titleRef}
+                  aria-label={t('taskName')}
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value.replace(/\n/g, ''));
+                    autosize(e.target);
+                  }}
+                  onBlur={saveTitle}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
+                />
+                <textarea
+                  className="tdesc"
+                  dir="auto"
+                  rows={1}
+                  ref={descRef}
+                  aria-label={t('description')}
+                  placeholder={t('description')}
+                  value={desc}
+                  onChange={(e) => {
+                    setDesc(e.target.value);
+                    autosize(e.target);
+                  }}
+                  onBlur={saveDesc}
+                />
+              </div>
+            </div>
+
+            <div className="blk">
+              {kids.length > 0 && (
+                <div className="blk-h">
+                  {t('subtasks')}{' '}
+                  <span className="c">
+                    {kids.length - openKids.length}/{kids.length}
+                  </span>
+                </div>
+              )}
+              {openKids.map((k) => (
+                <TaskItem key={k.id} task={k} />
+              ))}
+              <AddTaskRow
+                label={t('addSubtask')}
+                defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }}
+              />
+            </div>
+
+            <div className="blk">
+              <div className="blk-h">
+                {t('comments')} {comments && comments.length > 0 && <span className="c">{comments.length}</span>}
+              </div>
+              {comments
+                ?.filter((c) => !c.deleted_at)
+                .map((c) => {
+                  const mine = c.author_id === me?.id;
+                  const author = mine ? me?.name || me?.email || '' : typeof c.author_name === 'string' && c.author_name ? c.author_name : t('someone');
+                  return (
+                    <div className="comment" key={c.id}>
+                      <span className="avatar">{author.slice(0, 1).toUpperCase()}</span>
+                      <div className="cb">
+                        <div className="ch">
+                          <b>{author}</b>
+                          <span className="when">
+                            {new Date(c.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <div className="txt">{c.body}</div>
+                      </div>
+                      {mine && (
+                        <button
+                          className="icon-btn sm del"
+                          aria-label={t('deleteComment')}
+                          onClick={async () => {
+                            setComments((cs) => cs?.filter((x) => x.id !== c.id) ?? null);
+                            try {
+                              await store.client().deleteComment(c.id);
+                            } catch (e) {
+                              // Not deleted on the server: put it back where it was.
+                              setComments((cs) => (cs ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
+                              store.toast(t('commentDeleteFailed', { msg: String((e as Error).message) }));
+                            }
+                          }}
+                        >
+                          <Icon name="trash" size={16} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              {!task.id.startsWith('tmp:') && (
+                <div className="comment-box">
+                  <span className="avatar">{(me?.name || me?.email || '?').slice(0, 1).toUpperCase()}</span>
+                  <div className="inp">
+                    <textarea
+                      rows={1}
+                      placeholder={t('writeComment')}
+                      value={draft}
+                      onChange={(e) => {
+                        setDraft(e.target.value);
+                        autosize(e.target);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendComment();
+                      }}
+                    />
+                    {draft.trim() && (
+                      <div className="row">
+                        <button className="btn secondary" onClick={() => setDraft('')}>
+                          {t('cancel')}
+                        </button>
+                        <button className="btn primary" onClick={sendComment}>
+                          {t('comment')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="right">
+            <div className="prop">
+              <div className="k">{t('project')}</div>
+              <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+                <ProjectGlyph project={project} size={16} />
+                <span className="e">
+                  {project ? project.name : t('inbox')}
+                  {section ? ' / ' + section.name : ''}
+                </span>
+                <Icon name="chevronDown" size={14} />
+              </button>
+            </div>
+            <div className="prop-sep" />
+            <div className="prop">
+              <div className="k">{t('date')}</div>
+              <button className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+                <Icon name="calendar" size={16} />
+                <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
+                {task.recurrence && <Icon name="repeat" size={14} />}
+              </button>
+              {task.recurrence && <div className="hint" style={{ paddingLeft: 8 }}>{task.recurrence}</div>}
+            </div>
+            {task.deadline && (
+              <div className="prop">
+                <div className="k">{t('deadline')}</div>
+                <div className="v">
+                  <Icon name="deadline" size={16} />
+                  <span className="e">{dueLabel({ date: task.deadline })}</span>
+                </div>
+              </div>
+            )}
+            <div className="prop-sep" />
+            <div className="prop">
+              <div className="k">{t('priority')}</div>
+              <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+                <PriorityFlag p={task.priority} size={16} />
+                <span className="e">P{task.priority}</span>
+              </button>
+            </div>
+            <div className="prop-sep" />
+            <div className="prop">
+              <div className="k">{t('reminders')}</div>
+              <TaskReminders task={task} />
+            </div>
+            <div className="prop-sep" />
+            <div className="prop">
+              <div className="k">{t('labels')}</div>
+              {/* Like Reminders below it: with none yet, the row says what it does. */}
+              <button className="v" onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+                {tl.length ? (
+                  <>
+                    <Icon name="tag" size={16} />
+                    <span className="e">{tl.map((l) => l.name).join(', ')}</span>
+                    <Icon name="plus" size={14} />
+                  </>
+                ) : (
+                  <>
+                    <Icon name="plus" size={16} />
+                    <span className="e">{t('addLabel')}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {pop?.kind === 'project' && (
+          <ProjectPicker
+            anchor={pop.a}
+            onClose={() => setPop(null)}
+            projectId={task.project_id}
+            sectionId={task.section_id}
+            onChange={(p, s) => store.updateTask(task.id, { project_id: p, section_id: s, ...(p !== task.project_id ? { parent_id: null } : {}) })}
+          />
+        )}
+        {pop?.kind === 'date' && (
+          <DatePicker
+            anchor={pop.a}
+            onClose={() => setPop(null)}
+            due={task.due}
+            recurrence={task.recurrence}
+            onChange={(due, recurrence) => store.updateTask(task.id, { due, recurrence })}
+          />
+        )}
+        {pop?.kind === 'prio' && (
+          <PriorityPicker anchor={pop.a} onClose={() => setPop(null)} value={task.priority} onChange={(p) => store.updateTask(task.id, { priority: p })} />
+        )}
+        {pop?.kind === 'labels' && (
+          <LabelPicker anchor={pop.a} onClose={() => setPop(null)} value={task.labels ?? []} onChange={(ids) => store.updateTask(task.id, { labels: ids })} />
+        )}
+        {pop?.kind === 'more' && (
+          <Menu
+            anchor={pop.a}
+            align="right"
+            onClose={() => setPop(null)}
+            items={[
+              { label: t('duplicate'), icon: <Icon name="list" size={18} />, run: () => void store.duplicateTask(task.id) },
+              { sep: true },
+              {
+                label: t('delete'),
+                danger: true,
+                icon: <Icon name="trash" size={18} />,
+                run: async () => {
+                  if (await confirmAsk(t('deleteTaskQ', { name: task.title }), t('delete'))) store.deleteTask(task.id);
+                },
+              },
+            ]}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function QuickAdd() {
+  const store = useSlice('quickAdd', 'set');
+  const ref = useRef<HTMLDivElement>(null);
+  const trap = useFocusTrap(ref, store.quickAdd.open);
+  if (!store.quickAdd.open) return null;
+  const close = () => store.set({ quickAdd: { open: false } });
+  return (
+    <div className="scrim sheet" onMouseDown={close}>
+      <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={t('addTask')}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          trap(e);
+          // Escape anywhere in the sheet closes it (the title field also handles it itself).
+          if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pop')) close();
+        }}
+      >
+        <QuickAddEditor onClose={close} />
+      </div>
+    </div>
+  );
+}
+
+function QuickAddEditor({ onClose }: { onClose: () => void }) {
+  const store = useSlice('addTask', 'quickAdd');
+  return (
+    <TaskEditor
+      mode="new"
+      initial={store.quickAdd.defaults ?? defaultsForView()}
+      onCancel={onClose}
+      onSubmit={async (f) => {
+        onClose();
+        await store.addTask(f);
+      }}
+    />
+  );
+}
+
+/** Quick add starts in the project or date of the screen it is opened from, like the original. */
+export function defaultsForView() {
+  const v = useStore.getState().view;
+  if (v.kind === 'project') return { project_id: v.id };
+  if (v.kind === 'label') return { labels: [v.id] };
+  if (v.kind === 'today') return { due: { date: todayYmd() } };
+  if (v.kind === 'upcoming' || v.kind === 'calendar') return { due: { date: useChrome.getState().day || todayYmd() } };
+  return {};
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Task } from '../api/types';
 import { Icon } from '../components/Icon';
+import { Checkbox } from '../components/TaskItem';
 import { addDays, cap, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn } from '../lib/i18n';
 import { useChrome } from '../store/chrome';
@@ -19,6 +20,19 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   );
 }
 
+/** A row of the phone's day list: the ring to complete it, the title to open it, the time at the right. */
+function AgendaRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
+  return (
+    <div className={'cal-agenda-row' + (task.completed_at ? ' done' : '')}>
+      <Checkbox task={task} />
+      <button className="t" dir="auto" onClick={onOpen}>
+        {task.title}
+      </button>
+      {task.due?.time && <span className="cal-time">{task.due.time}</span>}
+    </div>
+  );
+}
+
 /** One-line plates a desktop day cell shows before "+N more". */
 const CELL_TASKS = 3;
 
@@ -29,6 +43,12 @@ const monthFormat = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'nu
 
 function fullDate(date: string): string {
   return fullDateFormat.format(parseYmd(date));
+}
+
+const agendaFormat = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+
+function agendaDate(date: string): string {
+  return agendaFormat.format(parseYmd(date));
 }
 
 function monthTitle(month: Date): string {
@@ -76,6 +96,22 @@ export function CalendarView() {
     for (const arr of m.values()) arr.sort(byTime);
     return m;
   }, [store.tasks, store.projects]);
+
+  // A day's dots on the phone: one per project with tasks that day, in its colour, at most three.
+  const dotsOf = (date: string) => {
+    const colors: string[] = [];
+    for (const x of byDate.get(date) ?? []) {
+      const c = (x.project_id && store.projects.find((p) => p.id === x.project_id)?.color) || 'var(--text-3)';
+      if (!colors.includes(c)) colors.push(c);
+      if (colors.length === 3) break;
+    }
+    return colors;
+  };
+
+  // Tasks of that day already done stay in the phone's list, struck through (a repeating task
+  // has moved on to its next date, so it is not among them).
+  const doneOn = (date: string) =>
+    store.tasks.filter((x) => x.completed_at && !x.parent_id && !x.deleted_at && !x.skipped && x.due?.date === date).sort(byTime);
 
   const weeks = useMemo(() => {
     const first = firstOfMonth(month);
@@ -162,6 +198,7 @@ export function CalendarView() {
   };
 
   const weekdays = Array.from({ length: 7 }, (_, i) => weekdayName(addDays(startOfWeek(new Date()), i), 'short'));
+  const narrow = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i).toLocaleDateString(locale(), { weekday: 'narrow' }));
   const selectedTasks = byDate.get(selected) ?? [];
   const openTask = (task: Task, date: string) => {
     select(date);
@@ -171,6 +208,8 @@ export function CalendarView() {
   return (
     <div className="view calendar">
       <Header title={t('calendar')} />
+      {/* On a phone the month is one card (nav, weekdays and days); on a desktop it is not a box of its own. */}
+      <div className="cal-month">
       <div className="week-nav cal-nav">
         <span className="m" aria-live="polite">{monthTitle(month)}</span>
         <button className="icon-btn sm" aria-label={t('previousMonth')} onClick={() => moveMonth(-1)}>
@@ -185,7 +224,10 @@ export function CalendarView() {
       </div>
       <div className="cal-weekdays" aria-hidden="true">
         {weekdays.map((w, i) => (
-          <span key={i}>{w}</span>
+          <span key={i}>
+            <span className="wd-s">{w}</span>
+            <span className="wd-n">{narrow[i]}</span>
+          </span>
         ))}
       </div>
       <div className="cal-grid" role="grid" aria-label={monthTitle(month)} aria-colcount={7}>
@@ -216,7 +258,13 @@ export function CalendarView() {
                     onKeyDown={(e) => onDateKey(e, date, tasks.length)}
                   >
                     <span className="cal-day-number">{d.getDate()}</span>
-                    {tasks.length > 0 && <span className="cal-dot" aria-hidden="true" />}
+                    {tasks.length > 0 && (
+                      <span className="cal-dots" aria-hidden="true">
+                        {dotsOf(date).map((c) => (
+                          <i key={c} style={{ background: c }} />
+                        ))}
+                      </span>
+                    )}
                   </button>
                   {tasks.length > 0 && (
                     <div className="cal-tasks">
@@ -258,13 +306,18 @@ export function CalendarView() {
           </div>
         ))}
       </div>
+      </div>
       {/* Phones: the month is a picker of dots, and the chosen day's tasks sit under it. */}
       <section className="cal-agenda" aria-label={fullDate(selected)}>
-        <h2>{fullDate(selected)}</h2>
-        {selectedTasks.length > 0 ? (
-          <div className="cal-day-list">
-            {selectedTasks.map((task) => (
-              <CalendarTask key={task.id} task={task} onOpen={() => openTask(task, selected)} />
+        <div className="cal-agenda-h">
+          <h2>{agendaDate(selected)}</h2>
+          {selected === today && <span className="badge-today">{t('today')}</span>}
+          <span className="n">{tn('tasksCount', selectedTasks.length)}</span>
+        </div>
+        {selectedTasks.length + doneOn(selected).length > 0 ? (
+          <div className="cal-agenda-list">
+            {[...selectedTasks, ...doneOn(selected)].map((task) => (
+              <AgendaRow key={task.id} task={task} onOpen={() => openTask(task, selected)} />
             ))}
           </div>
         ) : <p>{t('noTasks')}</p>}

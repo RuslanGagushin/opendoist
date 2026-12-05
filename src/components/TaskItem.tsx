@@ -14,10 +14,17 @@ import { TaskEditor } from './TaskEditor';
 export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRow?: boolean }) {
   const toggle = useStore((s) => s.toggleTask);
   const [ticking, setTicking] = useState(false);
+  // Part of the sub-tasks done: the ring fills in by that share, as a pie.
+  const part = useStore((s) => {
+    if (task.completed_at) return 0;
+    const kids = childrenOf(task.id, s.tasks).filter((x) => !x.skipped);
+    return kids.length ? Math.round((kids.filter((x) => x.completed_at).length / kids.length) * 100) : 0;
+  });
   const p = task.priority < 4 ? 'p' + task.priority : '';
   return (
     <button
-      className={['check', p, (task.completed_at || ticking) && 'on', ticking && 'ticked', big && 'big'].filter(Boolean).join(' ')}
+      className={['check', p, (task.completed_at || ticking) && 'on', ticking && 'ticked', big && 'big', part > 0 && !ticking && 'part'].filter(Boolean).join(' ')}
+      style={part > 0 ? ({ '--part': part + '%' } as React.CSSProperties) : undefined}
       role="checkbox"
       tabIndex={inRow ? -1 : undefined} // in a list, Space or C on the row completes it
       aria-checked={!!(task.completed_at || ticking)}
@@ -112,14 +119,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           <Icon name="cloudUp" size={14} />
         </span>
       )}
-      {kidCount > 0 && (
-        <span className="m">
-          <Icon name="sub" size={12} /> {done}/{kidCount}
-        </span>
-      )}
       {showDue && (
-        <span className={'m tone-' + tone} title={sameDay ? dueLabel(task.due) : undefined}>
-          <Icon name="calendar" size={12} />
+        <span className={'m when tone-' + tone} title={sameDay ? dueLabel(task.due) : undefined}>
           {dueText}
           {task.recurrence && <Icon name="repeat" size={12} />}
           {hasReminder && <Icon name="alarm" size={12} />}
@@ -131,18 +132,24 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           {dueLabel({ date: task.deadline })}
         </span>
       )}
+      {task.priority < 4 && !task.completed_at && <span className={'m prio p' + task.priority}>{t('priorityN', { n: task.priority })}</span>}
+      {/* labels and the project: soft plates in their own colour */}
       {tl.map((l) => (
-        <span key={l.id} className="label-chip">
-          <span className="dot" style={{ color: l.color }} />
+        <span key={l.id} className="label-chip" style={{ '--c': l.color || '#808080' } as React.CSSProperties}>
           {l.name}
         </span>
       ))}
       {showProject && (
-        <span className="proj">
-          <ProjectGlyph project={project} size={14} />
+        <span className="proj" style={{ '--c': project?.color || '#808080' } as React.CSSProperties}>
+          {!project && <ProjectGlyph project={project} size={12} />}
           <bdi>{project ? project.name : t('inbox')}</bdi>
           {section ? ' / ' : ''}
           {section && <bdi>{section.name}</bdi>}
+        </span>
+      )}
+      {kidCount > 0 && (
+        <span className="m sub">
+          {tn('subtasksOf', kidCount, { done })}
         </span>
       )}
     </div>

@@ -221,51 +221,58 @@ function TopBar() {
   const characterShortcuts = useStore((s) => s.characterShortcuts);
   const view = useStore((s) => s.view);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
-  const { title, kind, condensed } = useChrome();
+  const { title, condensed } = useChrome();
   const phone = usePhone();
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
+  if (!phone) {
+    // Desktop: floating islands, as in a native Mac toolbar. The page leads with its own title,
+    // so the bar holds only the ways around: the sidebar, back and forward, search and add.
+    return (
+      <div className="topbar islands">
+        <div className="island">
+          {!sidebarOpen && (
+            <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} title={t('openSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('openSidebar')}>
+              <Icon name="sidebar" size={18} />
+            </button>
+          )}
+          <button className="icon-btn" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
+            <Icon name="chevronLeft" size={18} />
+          </button>
+          <button className="icon-btn" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
+            <Icon name="chevronRight" size={18} />
+          </button>
+        </div>
+        <button className={'top-search' + (view.kind === 'search' ? ' active' : '')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+          <Icon name="search" size={16} />
+          <span className="lbl">{t('searchOrAdd')}</span>
+          {characterShortcuts && <kbd aria-hidden="true">/</kbd>}
+        </button>
+        <div className="island">
+          <button className="icon-btn" onClick={() => set({ quickAdd: { open: true } })} title={t('addTask') + (characterShortcuts ? ' (Q)' : '')} aria-label={t('addTask')}>
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+      </div>
+    );
+  }
   // On a phone, a list opened from Browse gets a way back to it.
-  const back = phone && (view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed' || view.kind === 'calendar');
+  const back = view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed' || view.kind === 'calendar';
   return (
-    // On a phone with nothing to go back to, the bar holds only the condensed title: it floats over
+    // With nothing to go back to, the bar holds only the condensed title: it floats over
     // the list, invisible until the large title scrolls away, instead of taking a blank strip.
-    <div className={'topbar' + (condensed ? ' condensed' : '') + (phone && !back ? ' float' : '')}>
-      {back ? (
+    <div className={'topbar' + (condensed ? ' condensed' : '') + (!back ? ' float' : '')}>
+      {back && (
         <button className="icon-btn" onClick={goBack} aria-label={t('back')}>
           <Icon name="chevronLeft" size={22} />
         </button>
-      ) : (
-        !sidebarOpen &&
-        !phone && (
-          <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} aria-label={t('openSidebar')}>
-            <Icon name="sidebar" size={20} />
-          </button>
-        )
       )}
-      {phone ? (
-        <span className="ttl" aria-hidden={!condensed}>
-          {title}
-        </span>
-      ) : (
-        <span className="crumbs">
-          {kind && (
-            <>
-              <span className="k">{kind}</span>
-              <Icon name="chevronRight" size={14} />
-            </>
-          )}
-          <span className="ttl">{title}</span>
-        </span>
-      )}
+      <span className="ttl" aria-hidden={!condensed}>
+        {title}
+      </span>
       <span className="sp" />
-      {!phone && (
-        <button className="icon-btn" title={t('search') + (characterShortcuts ? ' (/)' : '')} aria-label={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
-          <Icon name="search" size={18} />
-        </button>
-      )}
     </div>
   );
 }

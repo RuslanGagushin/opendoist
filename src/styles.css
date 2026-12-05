@@ -1,18 +1,24 @@
 /* ---------- design tokens ----------
-   The look follows Supstack's design system (docs/design-system.md there): white pages on a
-   cool blue-grey, navy ink, one blue accent, hairlines rather than shadows between columns,
-   rectangular plates rather than pills, colour kept for content (priorities, dates, projects). */
+   The look follows Sencillo Daily Planner's (see DESIGN.md): a white page, a floating sidebar card
+   in a pale blue wash, toolbar islands, rows flat on the page, soft tinted chips; navy ink and one
+   blue accent, colour kept for content (priorities, dates, labels, projects). */
 :root {
   --shade: #0a2540; /* shadows and dims; black in the dark theme */
   --sh-k: 1;
   /* surfaces */
   --bg: #ffffff; /* the page */
   --bg-sidebar: #f9fafb; /* the sidebar, the task panel's side */
-  --lane: #f2f3f5; /* the grey lane under task cards */
+  --lane: #ffffff; /* the main column: white, rows sit on it without cards */
+  /* the sidebar: a floating card in a pale blue wash, inset from the window's edge */
+  --side-a: #eef4fc;
+  --side-b: #e6eefa;
+  --side-line: #dbe4f0;
+  --card-grey: #f5f5f6; /* board cards: grey plates without a shadow */
+  --island: 0 1px 3px color-mix(in srgb, var(--shade) 8%, transparent), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
   --panel: #f2f3f5; /* plates: chips, segment tracks */
   --panel-strong: #e4e7eb;
   --bg-hover: #f2f4f6;
-  --sel-nav: #eaedf1; /* the sidebar's current place */
+  --sel-nav: rgba(10, 37, 64, 0.08); /* the sidebar's current place, over its blue wash */
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
   --bg-chrome: rgba(255, 255, 255, 0.92);
@@ -54,6 +60,7 @@
   --r-s: 8px;
   --r-m: 12px;
   --r-xl: 16px;
+  --r-pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tabbar-h: 0px;
@@ -79,11 +86,16 @@
   --sh-k: 2.5;
   --bg: #15181e;
   --bg-sidebar: #111419;
-  --lane: #111419;
+  --lane: #15181e;
+  --side-a: #1f242c;
+  --side-b: #1b1f26;
+  --side-line: #2c323c;
+  --card-grey: #20242a;
+  --island: 0 0 0 1px rgba(255, 255, 255, 0.07);
   --panel: #20242a;
   --panel-strong: #2f3540;
   --bg-hover: #22272e;
-  --sel-nav: #282e38;
+  --sel-nav: rgba(255, 255, 255, 0.08);
   --bg-elev: #15181e;
   --bg-input: #15181e;
   --bg-chrome: rgba(21, 24, 30, 0.92);
@@ -187,27 +199,34 @@ a {
   height: 100%;
   overflow: hidden;
 }
-/* the sidebar, laid out as Supstack's: brand, search, Create, places, projects, account */
+/* the sidebar: a floating card in a pale blue wash, inset from the window's edge, with the places,
+   the projects and the account; search and "add" live in the top bar's islands */
 .sidebar {
-  width: 264px;
+  width: 248px;
   flex: none;
-  background: var(--bg-sidebar);
+  background: linear-gradient(180deg, var(--side-a), var(--side-b));
   display: flex;
   flex-direction: column;
   transition: margin-left 0.28s var(--ease);
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
-  border-right: 1px solid var(--line);
 }
-.sidebar.closed {
-  margin-left: -264px;
+@media (min-width: 768px) {
+  .sidebar {
+    margin: 8px 0 8px 8px;
+    border: 1px solid var(--side-line);
+    border-radius: 14px;
+  }
+  .sidebar.closed {
+    margin-left: -256px;
+  }
 }
 .sb-brand {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 8px 0 16px;
+  padding: 0 8px 0 14px;
   flex: none;
 }
 .sb-brand img {
@@ -226,37 +245,9 @@ a {
 .sb-tools {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 8px 8px;
+  gap: 2px;
+  padding: 0 8px 6px;
   flex: none;
-}
-.sb-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 6px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
-  background: var(--bg);
-  color: var(--text-3);
-  text-align: left;
-  transition: border-color 0.12s, background 0.12s;
-}
-.sb-search .lbl {
-  flex: 1;
-}
-/* on the Search page: marked like the current nav item, not with a field's focus ring, so it
-   doesn't read as a second search box next to the page's own */
-.sb-search.active {
-  background: var(--sel-nav);
-  border-color: transparent;
-  color: var(--ink);
-}
-@media (hover: hover) {
-  .sb-search:hover {
-    border-color: var(--line-hover);
-  }
 }
 kbd,
 .kbd {
@@ -268,34 +259,40 @@ kbd,
   min-width: 20px;
   text-align: center;
 }
+/* "Add task": a row like the places below it, led by a filled accent disc */
 .sb-new {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 8px 0 12px;
-  border-radius: var(--r-s);
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  color: var(--accent-text);
+  font-weight: 600;
+  transition: background 0.12s;
+}
+.sb-new svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
   background: var(--accent-strong);
   color: var(--on-accent);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
-  transition: background 0.12s;
+  flex: none;
 }
 .sb-new .lbl {
   flex: 1;
   text-align: left;
 }
 .sb-new kbd {
-  background: color-mix(in srgb, var(--shade) 22%, transparent);
-  color: var(--on-accent);
+  background: color-mix(in srgb, var(--shade) 8%, transparent);
 }
 .sb-new:hover {
-  background: var(--accent-strong-hover);
+  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
 }
 .sb-foot {
   flex: none;
-  border-top: 1px solid var(--line);
-  padding: 8px;
+  padding: 6px 8px 8px;
 }
 .sb-user {
   display: flex;
@@ -308,7 +305,7 @@ kbd,
   min-width: 0;
 }
 .sb-user:hover {
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
 }
 .sb-user .n {
   flex: 1;
@@ -400,22 +397,21 @@ kbd,
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 32px;
+  min-height: 34px;
   padding: 4px 8px;
-  border-radius: var(--r-s);
+  border-radius: 9px;
   transition: background 0.12s, color 0.12s;
   text-align: left;
-  color: var(--text-2);
+  color: var(--ink);
   position: relative;
 }
 .nav-item:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
 }
 .nav-item.active {
   background: var(--sel-nav);
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 .nav-item .ico {
   width: 20px;
@@ -426,7 +422,7 @@ kbd,
   color: var(--text-2);
 }
 .nav-item.active .ico {
-  color: var(--ink);
+  color: var(--accent-text);
 }
 .nav-link {
   display: flex;
@@ -481,8 +477,8 @@ kbd,
   white-space: nowrap;
 }
 .nav-item .cnt {
-  font-size: 0.75rem;
-  color: var(--text-3);
+  font-size: 0.8125rem;
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .nav-item.active .cnt {
@@ -500,18 +496,16 @@ kbd,
 .sb-group {
   margin-top: 16px;
 }
-/* a section's heading: a small uppercase label in the faint colour */
+/* a group's heading: a small label in sentence case, quieter than the rows */
 .sb-group-h {
   display: flex;
   align-items: center;
   gap: 2px;
   padding: 0 2px 0 4px;
   border-radius: var(--r-s);
-  color: var(--text-3);
+  color: var(--text-2);
   font-weight: 600;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   min-height: 28px;
 }
 .sb-group-h .t {
@@ -534,7 +528,7 @@ kbd,
   color: var(--text-3);
 }
 .sb-group-h .fold:hover {
-  background: var(--bg-hover);
+  background: var(--sel-nav);
   color: var(--text);
 }
 .proj-dot {
@@ -560,7 +554,7 @@ kbd,
   flex: none;
 }
 .collapser:hover {
-  background: var(--panel-strong);
+  background: var(--sel-nav);
 }
 .sb-scrim {
   display: none;
@@ -587,20 +581,52 @@ kbd,
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-.topbar .crumbs {
+/* desktop: the bar is no strip at all, only floating islands over the white page */
+.topbar.islands {
+  min-height: 56px;
+  gap: 10px;
+  padding: 10px 14px 4px 10px;
+  background: transparent;
+  border-bottom: 0;
+}
+.island {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--bg-elev);
+  box-shadow: var(--island);
+}
+.island .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-pill);
+}
+.top-search {
+  margin: 0 auto;
+  width: min(460px, 46%);
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--bg-elev);
+  box-shadow: var(--island);
+  color: var(--text-2);
+  text-align: left;
+  transition: box-shadow 0.12s;
+}
+.top-search .lbl {
+  flex: 1;
   min-width: 0;
-  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.topbar .crumbs .k {
-  color: var(--text-2);
-}
-.topbar .crumbs svg {
-  color: var(--text-3);
-  flex: none;
+.top-search:hover,
+.top-search.active {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, var(--line)), var(--shadow-1);
 }
 .topbar .ttl {
   color: var(--ink);
@@ -617,9 +643,9 @@ kbd,
   position: relative; /* keep off-screen status regions inside the list's scrollport */
 }
 .view {
-  max-width: 800px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 32px 32px 120px;
+  padding: 16px 40px 120px;
   animation: view-in 0.24s var(--ease);
 }
 @keyframes view-in {
@@ -640,7 +666,7 @@ kbd,
   margin: 0 0 4px;
 }
 .view-h h1 {
-  font-size: min(1.5rem, 36px) /* large titles grow less than body text */;
+  font-size: min(2.125rem, 48px) /* large titles grow less than body text */;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -748,10 +774,10 @@ kbd,
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 0 4px;
-  margin-bottom: 4px;
-  font-weight: 600;
-  font-size: 0.875rem;
+  padding: 0 8px;
+  margin-bottom: 2px;
+  font-weight: 700;
+  font-size: 0.9375rem;
   color: var(--ink);
 }
 .section-h .title {
@@ -759,13 +785,10 @@ kbd,
   cursor: default;
 }
 .section-h .cnt {
-  color: var(--text-2); /* --text-3 is 4.4:1 on this plate */
+  color: var(--text-2);
   font-weight: 500;
-  font-size: 0.75rem;
-  background: var(--panel-strong);
-  border-radius: 999px;
-  padding: 0 7px;
-  line-height: 1.125rem;
+  font-size: 0.8125rem;
+  margin-left: 4px;
 }
 .section-h .cnt:empty {
   display: none;
@@ -810,41 +833,37 @@ kbd,
   background: var(--accent);
 }
 
-/* ---------- task row: a white card on the grey lane ---------- */
+/* ---------- task row: flat on the white page, a soft plate on hover ---------- */
 .task-wrap {
   position: relative;
-  margin-bottom: 6px;
 }
 .task {
   display: flex;
   gap: 12px;
-  padding: 9px 12px; /* compact: about 9 tasks on a laptop screen instead of 6 */
-  background: var(--bg);
-  border-radius: var(--r-m);
-  /* at rest a hairline on the grey lane; the shadow is kept for hover (the State Lift Rule) */
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 8px 8px; /* compact: about 9 tasks on a laptop screen */
+  background: transparent;
+  border-radius: 10px;
   position: relative;
   cursor: pointer;
-  transition: box-shadow 0.12s;
+  transition: background 0.12s, box-shadow 0.12s;
 }
 .task::before {
   display: none;
 }
 @media (hover: hover) {
   .task:hover {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--line)), var(--shadow-2);
+    background: var(--bg-hover);
   }
 }
 .task:has(:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
-/* picked for a bulk action: the accent's soft tint, with a hairline of the accent */
+/* picked for a bulk action: the accent's soft tint */
 .task.selected {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 .task.selected:has(:focus-visible) {
-  box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-2);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* ---------- bulk bar: a floating toolbar while tasks are selected ---------- */
@@ -985,23 +1004,53 @@ kbd,
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-2);
-  margin-top: 5px;
+  margin-top: 4px;
 }
-/* chips: one plate for dates, labels and counts; the colour is in the text or a dot */
-.task .meta .m,
-.label-chip {
+/* the date and the sub-task count are plain text: only the date's colour speaks */
+.task .meta .m {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-height: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-xs);
-  background: var(--panel);
-  color: var(--tag);
-  font-weight: 500;
   white-space: nowrap;
+}
+.task .meta .m.when {
+  font-weight: 500;
+}
+/* plates: a priority, a label, the project; each a soft tint of its own colour, the text in a
+   deep shade of it so it stays readable (mixed with the ink, or with white in the dark theme) */
+.task .meta .m.prio,
+.label-chip,
+.task .proj {
+  --c: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--c) 14%, var(--bg));
+  color: color-mix(in srgb, var(--c) 45%, var(--ink));
+  font-weight: 500;
+  font-size: 0.78125rem;
+  white-space: nowrap;
+}
+:root[data-theme='dark'] .task .meta .m.prio,
+:root[data-theme='dark'] .label-chip,
+:root[data-theme='dark'] .task .proj {
+  background: color-mix(in srgb, var(--c) 22%, var(--bg));
+  color: color-mix(in srgb, var(--c) 55%, #ffffff);
+}
+.task .meta .m.prio.p1 {
+  --c: var(--p1);
+}
+.task .meta .m.prio.p2 {
+  --c: var(--p2);
+}
+.task .meta .m.prio.p3 {
+  --c: var(--p3);
 }
 /* still on this device only: the amber of the sync dot, no plate */
 .task .meta .m.unsynced {
@@ -1009,24 +1058,7 @@ kbd,
   padding: 0;
   color: var(--p2);
 }
-.task .meta .m.tone-overdue {
-  background: var(--due-bg);
-  color: var(--due-fg) !important;
-}
-.label-chip .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: none;
-}
 .task .proj {
-  margin-left: 4px; /* follows the chips, a little apart since it has no plate */
-  font-size: 0.75rem;
-  color: var(--text-2);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
 }
 /* a long project or section name shortens instead of pushing out of the card */
@@ -1088,6 +1120,7 @@ kbd,
   margin-top: calc((1.25rem - 18px) / 2) /* centred on the title's first line, at any text size */;
   border-radius: 50%;
   border: 1.5px solid var(--p4);
+  --ring: var(--p4);
   flex: none;
   display: grid;
   place-items: center;
@@ -1115,16 +1148,28 @@ kbd,
   color: var(--p4);
 }
 .check.p1 {
-  border: 2px solid var(--p1);
-  background: color-mix(in srgb, var(--p1) 10%, transparent);
+  border: 1.75px solid var(--p1);
+  --ring: var(--p1);
 }
 .check.p2 {
-  border: 2px solid var(--p2);
-  background: color-mix(in srgb, var(--p2) 10%, transparent);
+  border: 1.75px solid var(--p2);
+  --ring: var(--p2);
 }
 .check.p3 {
-  border: 2px solid var(--p3);
-  background: color-mix(in srgb, var(--p3) 10%, transparent);
+  border: 1.75px solid var(--p3);
+  --ring: var(--p3);
+}
+/* some sub-tasks done: the ring fills in by that share, as a pie */
+.check.part:not(.on)::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) var(--part), transparent 0);
+  pointer-events: none;
+}
+.check.part:not(.on):hover::after {
+  display: none;
 }
 .check.p1:hover {
   color: var(--p1);
@@ -1195,26 +1240,25 @@ kbd,
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 8px;
   width: 100%;
-  color: var(--text-3);
+  color: var(--text-2);
   text-align: left;
-  background: var(--bg);
-  border-radius: var(--r-m);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow 0.12s, color 0.12s;
+  background: transparent;
+  border-radius: 10px;
+  transition: background 0.12s, color 0.12s;
 }
 .add-task-row .plus {
   width: 18px;
   height: 18px;
-  color: var(--text-2);
+  color: var(--accent);
   display: grid;
   place-items: center;
 }
 .add-task-row:hover {
-  color: var(--text-2);
-  box-shadow: inset 0 0 0 1px var(--line-hover);
+  color: var(--ink);
+  background: var(--bg-hover);
 }
 .add-task-row:hover .plus {
   color: var(--accent);
@@ -1222,11 +1266,9 @@ kbd,
 
 /* ---------- task group: one card per list (a day, a section), its rows split by hairlines ---------- */
 .task-group {
-  --group-r: calc(var(--r-m) - 1px); /* a row's corner inside the card's 1px border */
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m); /* at rest a hairline only, like the board's cards */
-  transition: border-color 0.12s;
+  --group-r: 10px;
+  border-radius: var(--r-m);
+  transition: box-shadow 0.12s;
 }
 .task-group:not(:has(.task, .editor, .add-task-row)) {
   display: none;
@@ -1236,12 +1278,12 @@ kbd,
 }
 .task-group .task {
   background: transparent;
-  border-radius: 0;
+  border-radius: 10px;
   box-shadow: none;
 }
-/* the hairline over every row but the first; a sub-task's starts at its indent */
+/* rows sit on the page without hairlines between them */
 .task-group .task::before {
-  display: block;
+  display: none;
   content: '';
   position: absolute;
   left: 0;
@@ -1282,12 +1324,12 @@ kbd,
 }
 .task-group > .add-task-row {
   background: transparent;
-  border-radius: 0;
-  box-shadow: inset 0 1px 0 var(--line);
+  border-radius: 10px;
+  box-shadow: none;
 }
 .task-group > .add-task-row:hover {
   background: var(--bg-hover);
-  box-shadow: inset 0 1px 0 var(--line);
+  box-shadow: none;
 }
 .task-group > .add-task-row:first-child {
   box-shadow: none;
@@ -1299,7 +1341,7 @@ kbd,
 }
 /* dragging a task: the target card takes the accent, the drop line sits on the hairline */
 .task-group:has(.dnd-row.drop-before, .drop-end.on) {
-  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .task-group .dnd-row.drop-before::before,
 .task-group .drop-end.on::before {
@@ -1945,12 +1987,12 @@ body.task-dragging .task-group .drop-end {
   padding: 24px 28px 28px;
   min-width: 0;
 }
-/* the task's panel, as Supstack's note panel: --bg-sidebar, a hairline at its left, keys over values */
+/* the task's properties: a table of key and value, rows split by hairlines */
 .detail .right {
-  width: 280px;
+  width: 300px;
   flex: none;
-  background: var(--bg-sidebar);
-  padding: 8px;
+  background: var(--bg);
+  padding: 8px 16px;
   overflow-y: auto;
   border-left: 1px solid var(--line);
 }
@@ -1960,19 +2002,19 @@ body.task-dragging .task-group .drop-end {
   align-items: flex-start;
 }
 .detail .tline .check {
-  margin-top: 7px;
+  margin-top: 13px;
 }
 .detail .ttitle {
   overflow: hidden;
   flex: 1;
   font-size: min(1.5rem, 36px) /* large titles grow less than body text */;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
   border: 1px solid transparent;
-  border-radius: var(--r-s);
-  padding: 2px 6px;
-  background: transparent;
+  border-radius: var(--r-m);
+  padding: 8px 12px;
+  background: var(--panel);
   width: 100%;
   resize: none;
   outline: none;
@@ -1983,7 +2025,7 @@ body.task-dragging .task-group .drop-end {
   width: 100%;
   border: 1px solid transparent;
   border-radius: var(--r-s);
-  padding: 4px 6px;
+  padding: 4px 12px;
   background: transparent;
   resize: none;
   outline: none;
@@ -2020,13 +2062,20 @@ body.task-dragging .task-group .drop-end {
   font-weight: 400;
 }
 .prop {
-  margin-bottom: 4px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 3px 0;
+}
+.prop > :not(.k) {
+  grid-column: 2;
 }
 .prop .k {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--text-3);
-  padding: 8px 8px 2px;
+  color: var(--text-2);
+  padding: 0;
 }
 .prop .v {
   display: flex;
@@ -2050,9 +2099,7 @@ body.task-dragging .task-group .drop-end {
   white-space: nowrap;
 }
 .prop-sep {
-  height: 1px;
-  background: var(--line);
-  margin: 8px -8px;
+  display: none;
 }
 .comment {
   display: flex;
@@ -2121,16 +2168,292 @@ body.task-dragging .task-group .drop-end {
   padding: 6px;
 }
 
+/* ---------- today: the day strip, the summary and the Inbox beside them ---------- */
+.today-wrap {
+  display: flex;
+  min-height: 100%;
+}
+.today-wrap > .view {
+  flex: 1;
+  min-width: 0;
+}
+.btn.pill {
+  border-radius: var(--r-pill);
+  padding: 0 14px;
+}
+.day-strip {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.day-strip::-webkit-scrollbar {
+  display: none;
+}
+.day-strip button {
+  flex: none;
+  width: 50px;
+  padding: 7px 0 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  transition: background 0.12s;
+}
+.day-strip button:hover {
+  background: var(--bg-hover);
+}
+.day-strip b {
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.day-strip i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-3);
+  margin-top: 3px;
+}
+.day-strip i.none {
+  visibility: hidden;
+}
+.day-strip button.on {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  cursor: default;
+}
+.day-strip button.on b {
+  color: var(--on-accent);
+}
+.day-strip button.on i {
+  background: var(--on-accent);
+}
+
+/* the summary: a grey plate holding white tiles, as a dashboard's head */
+.summary {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  margin: 0 0 28px;
+}
+.summary-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 4px 12px;
+}
+.summary-h b {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.summary-h span {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tile {
+  background: var(--bg);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+  padding: 14px 16px;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+}
+button.tile {
+  transition: box-shadow 0.12s;
+}
+button.tile:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--line-2), var(--shadow-2);
+}
+button.tile:disabled {
+  cursor: default;
+}
+.tile.wide {
+  grid-column: span 2;
+}
+.tile .lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tile .lbl.prio-ink {
+  color: color-mix(in srgb, var(--p2) 70%, var(--ink));
+}
+:root[data-theme='dark'] .tile .lbl.prio-ink {
+  color: var(--p2);
+}
+.tile .lbl.accent {
+  color: var(--accent-text);
+}
+.tile .big {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tile .big small {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tile .sub {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+  margin-top: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tile .bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel);
+  margin-top: 12px;
+  overflow: hidden;
+}
+.tile .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--d-today);
+  transition: width 0.3s var(--ease);
+}
+.tile .qa-field {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text-3);
+  text-align: left;
+  transition: box-shadow 0.12s;
+}
+.tile .qa-field:hover {
+  box-shadow: inset 0 0 0 1px var(--line-hover);
+}
+
+/* the Inbox beside Today, on windows wide enough for both */
+.rail {
+  display: none;
+}
+@media (min-width: 1240px) {
+  .rail {
+    display: flex;
+    flex-direction: column;
+    width: 320px;
+    flex: none;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: calc(100dvh - 56px);
+    border-left: 1px solid var(--line);
+    background: var(--bg-sidebar);
+  }
+}
+.rail-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 18px 8px;
+}
+.rail-h h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.rail-h h2 button:hover {
+  color: var(--accent-text);
+}
+.rail-h .cnt {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.rail-b {
+  overflow-y: auto;
+  padding: 0 10px 24px;
+}
+.rail-gh {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 14px 8px 2px;
+}
+.rail .add-task-row,
+.rail .task:hover,
+.rail .add-task-row:hover {
+  background: var(--bg);
+}
+.rail .add-task-row {
+  box-shadow: 0 0 0 1px var(--line);
+  margin-top: 4px;
+}
+.rail-empty {
+  color: var(--text-2);
+  padding: 16px 8px;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .hide-phone {
+    display: none !important;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tile {
+    min-height: 0;
+    padding: 12px 14px;
+  }
+  .tile .big {
+    margin-top: 10px;
+    font-size: 1.625rem;
+  }
+  .summary {
+    padding: 12px;
+    margin-bottom: 20px;
+  }
+  .day-strip {
+    margin: 0 -16px 16px;
+    padding: 0 16px;
+  }
+}
+
 /* ---------- upcoming ---------- */
 .week-strip {
   position: sticky;
-  top: 8px;
+  top: 0;
   z-index: 2;
   background: var(--bg);
-  border-radius: var(--r-m);
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
-  padding: 8px;
-  margin-bottom: 20px;
+  padding: 4px 0 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
 .week-nav {
   display: flex;
@@ -2160,8 +2483,8 @@ body.task-dragging .task-group .drop-end {
 }
 .week-days button {
   padding: 6px 0;
-  border-radius: var(--r-s);
-  font-size: 0.75rem;
+  border-radius: 12px;
+  font-size: 0.8125rem;
   color: var(--text-2);
   display: flex;
   flex-direction: column;
@@ -2169,7 +2492,7 @@ body.task-dragging .task-group .drop-end {
   gap: 2px;
 }
 .week-days button b {
-  font-size: 0.875rem;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--ink);
   min-width: 28px;
@@ -2180,11 +2503,14 @@ body.task-dragging .task-group .drop-end {
   background: var(--bg-hover);
 }
 .week-days button.sel {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--accent-strong);
+  color: var(--on-accent);
 }
 .week-days button.sel b {
-  color: var(--accent-text);
+  color: var(--on-accent);
+}
+.week-days button.sel .dot {
+  background: var(--on-accent);
 }
 .week-days button.past {
   opacity: 0.45;
@@ -2352,7 +2678,13 @@ body.task-dragging .task-group .drop-end {
 .cal-more:hover {
   background: var(--bg-hover);
 }
-.cal-dot,
+.cal-month {
+  display: contents;
+}
+.cal-weekdays .wd-n {
+  display: none;
+}
+.cal-dots,
 .cal-day,
 .cal-agenda {
   display: none;
@@ -2403,11 +2735,42 @@ body.task-dragging .task-group .drop-end {
   background: var(--bg-hover);
 }
 @container (max-width: 720px) {
-  /* Phones: a month of dots to pick a day; the day's tasks are listed under the grid. */
+  /* Phones: the month is a card of numbers and coloured dots, to pick a day; the day's tasks are
+     listed under it, each with its ring to tick it off and its time at the right. */
+  .cal-month {
+    display: block;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px 10px 8px;
+  }
+  .cal-nav {
+    margin: 0 0 4px;
+    padding: 0 4px 0 8px;
+  }
+  .cal-nav .m {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    padding-left: 0;
+  }
+  .cal-nav .btn.ghost {
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--panel-strong);
+    color: var(--ink);
+  }
   .cal-weekdays {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--text-3);
+    padding: 4px 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .cal-weekdays .wd-s {
+    display: none;
+  }
+  .cal-weekdays .wd-n {
+    display: inline;
   }
   .cal-grid {
     border: 0;
@@ -2429,43 +2792,50 @@ body.task-dragging .task-group .drop-end {
   }
   .cal-date {
     display: grid;
-    grid-template-rows: auto 6px;
+    grid-template-rows: auto 5px;
     justify-items: center;
     align-content: center;
     gap: 3px;
-    min-height: 3.25rem;
-    padding: 4px 0;
+    min-height: 3rem;
+    padding: 3px 0;
     border-radius: var(--r-s);
   }
   .cal-date:hover {
     background: none;
   }
   .cal-day-number {
-    min-width: 2rem;
-    min-height: 2rem;
-    border-radius: var(--r-s);
+    min-width: 2.125rem;
+    min-height: 2.125rem;
+    border-radius: 50%;
     font-size: 1rem;
-    font-weight: 500;
-    transition: background-color 0.12s, color 0.12s;
+    font-weight: 400;
+    color: var(--ink);
+    transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
   }
   .cal-cell.out .cal-day-number {
     color: var(--text-3);
   }
+  /* today: a filled accent disc; another chosen day: an accent ring */
   .cal-cell.today .cal-day-number {
-    font-weight: 600;
-  }
-  .cal-cell.sel .cal-day-number {
     background: var(--accent-strong);
-    color: #fff;
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+  .cal-cell.sel:not(.today) .cal-day-number {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
-  .cal-dot {
-    display: block;
+  .cal-dots {
+    display: flex;
     grid-row: 2;
-    width: 6px;
-    height: 6px;
+    gap: 3px;
+    height: 5px;
+  }
+  .cal-dots i {
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: var(--text-3);
   }
   .cal-tasks,
   .cal-more,
@@ -2474,59 +2844,137 @@ body.task-dragging .task-group .drop-end {
     display: none;
   }
   .cal-agenda {
-    display: grid;
-    gap: 8px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
+    display: block;
+    margin-top: 20px;
   }
-  .cal-agenda h2 {
+  .cal-agenda-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px 6px;
+  }
+  .cal-agenda-h h2 {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.5;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
     color: var(--ink);
+  }
+  .badge-today {
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--accent-strong);
+    color: var(--on-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .cal-agenda-h .n {
+    margin-left: auto;
+    font-size: 0.875rem;
+    color: var(--text-2);
+    white-space: nowrap;
   }
   .cal-agenda p {
     margin: 0;
-    padding: 0;
+    padding: 8px 4px;
   }
-  .cal-day-list .cal-task {
-    padding: 11px 14px;
+  .cal-agenda-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 4px;
+  }
+  .cal-agenda-row .check {
+    margin-top: 0;
+  }
+  .cal-agenda-row .t {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0;
+    text-align: start;
     font-size: 1rem;
-    line-height: 1.375;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .cal-agenda-row.done .check.on:not(.ticked) {
+    background: var(--p4);
+    border-color: var(--p4);
+  }
+  .cal-agenda-row.done .t {
+    color: var(--text-3);
+    text-decoration: line-through;
+  }
+  .cal-agenda-row .cal-time {
+    font-size: 0.9375rem;
+    color: var(--text-2);
   }
 }
 
 /* ---------- board ---------- */
+/* columns side by side on the white page, split by hairlines; cards are grey plates */
 .board {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  gap: 0;
+  align-items: stretch;
   overflow-x: auto;
   padding-bottom: 24px;
+  min-height: calc(100dvh - 200px);
 }
 .column {
   width: 280px;
   flex: none;
-  background: color-mix(in srgb, var(--panel-strong) 45%, transparent);
-  border-radius: var(--r-m);
-  padding: 4px 8px 8px;
+  padding: 0 12px 8px;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  transition: background 0.12s;
 }
-:root[data-theme='dark'] .column:not(.drop) {
-  background: color-mix(in srgb, var(--panel) 60%, transparent);
+.column:first-child {
+  padding-left: 0;
+}
+.column:last-child {
+  border-right: 0;
 }
 .column .section-h {
   margin-left: 0;
   border: 0;
 }
+.col-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 4px 8px;
+}
+.col-h b {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.col-h b.td {
+  color: var(--accent-text);
+}
+.col-h .dt {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+.ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+  background: conic-gradient(var(--d-today) var(--v), var(--line-2) 0);
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+  mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+}
 .card {
-  background: var(--bg-elev);
+  background: var(--card-grey);
   border-radius: var(--r-m);
-  padding: 12px;
+  padding: 11px 12px;
   margin-bottom: 8px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow 0.12s;
+  transition: background 0.12s, box-shadow 0.12s;
 }
 .card .task {
   border: 0;
@@ -2539,7 +2987,7 @@ body.task-dragging .task-group .drop-end {
 }
 @media (hover: hover) {
   .card:hover {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--line)), var(--shadow-2);
+    background: color-mix(in srgb, var(--card-grey) 85%, var(--ink) 5%);
   }
 }
 .column .add-task-row {
@@ -2549,7 +2997,7 @@ body.task-dragging .task-group .drop-end {
   padding: 0 8px;
 }
 .column .add-task-row:hover {
-  background: var(--bg);
+  background: var(--bg-hover);
 }
 .column.drop {
   background: var(--accent-soft);
@@ -3113,7 +3561,7 @@ body.task-dragging .task-group .drop-end {
     font-size: min(1.25rem, 30px) /* large titles grow less than body text */;
   }
   .detail .tline .check {
-    margin-top: 5px;
+    margin-top: 11px;
   }
   .swatches {
     grid-template-columns: repeat(7, 1fr);

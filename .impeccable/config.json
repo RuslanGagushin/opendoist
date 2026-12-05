@@ -1,3 +1,18 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "design/mockup-sencillo.html"
+        ],
+        "createdAt": "2026-12-05T09:15:26.150Z",
+        "reason": "Claude: the grey summary panel holding white tiles copies the Sencillo Today screen the user asked to port (their screenshots)"
+      }
+    ]
+  }
 }

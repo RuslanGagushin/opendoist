@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
-import { addDays, cap, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
@@ -178,6 +178,7 @@ export function TodayView() {
   const all = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
   const updateTask = useStore((s) => s.updateTask);
+  const set = useStore((s) => s.set);
   const [resched, setResched] = useState<Anchor>(null);
   const today = todayYmd();
   const open = liveTasks(all, projects);
@@ -196,67 +197,241 @@ export function TodayView() {
   const total = overdue.length + todays.length;
 
   return (
-    <div className="view">
-      <Header
-        title={t('today')}
-        // The date is said once, here; the list below needs only "Overdue" and "Today".
-        sub={
-          <>
-            <span>{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
-            {total > 0 && (
-              <>
-                <span className="sep" aria-hidden="true">·</span>
-                <Icon name="checkCircle" size={16} /> {tn('tasksCount', total)}
-                <SortNote sortKey="today" />
-              </>
-            )}
-          </>
-        }
-      >
-        <ViewMenu sortKey="today" manualLabel="sortDefault" />
-      </Header>
-      {overdue.length > 0 && (
-        <div className="section">
-          <div className="section-h">
-            <span className="title">{t('overdue')}</span>
-            <button className="link" onClick={(e) => setResched(anchorOf(e))}>
-              {t('reschedule')}
-            </button>
-          </div>
-          <TaskGroup>
-            {overdue.map((x) => (
-              <TaskItem key={x.id} task={x} showProject nested={false} />
-            ))}
-          </TaskGroup>
-        </div>
-      )}
-      <div className="section">
+    <div className="today-wrap">
+      <div className="view">
+        <Header
+          title={t('today')}
+          // The date is said once, here; the list below needs only "Overdue" and "Today".
+          sub={
+            <>
+              <span>{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>
+              <SortNote sortKey="today" />
+            </>
+          }
+        >
+          <ViewMenu sortKey="today" manualLabel="sortDefault" />
+          <button className="btn pill primary hide-phone" onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}>
+            <Icon name="plus" size={16} /> {t('newTask')}
+          </button>
+        </Header>
+        <DayStrip />
+        <TodaySummary overdue={overdue} todays={todays} />
         {overdue.length > 0 && (
-          <div className="section-h">
-            <span className="title">{t('today')}</span>
+          <div className="section" id="today-overdue">
+            <div className="section-h">
+              <span className="title">
+                <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
+              </span>
+              <button className="link" onClick={(e) => setResched(anchorOf(e))}>
+                {t('reschedule')}
+              </button>
+            </div>
+            <TaskGroup>
+              {overdue.map((x) => (
+                <TaskItem key={x.id} task={x} showProject nested={false} />
+              ))}
+            </TaskGroup>
           </div>
         )}
-        <TaskGroup>
-          {todays.map((x) => (
-            <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
-          ))}
-          <AddTaskRow defaults={{ due: { date: today } }} />
-        </TaskGroup>
+        <div className="section">
+          {overdue.length > 0 && (
+            <div className="section-h">
+              <span className="title">
+                {t('today')} <span className="cnt">{todays.length || ''}</span>
+              </span>
+            </div>
+          )}
+          <TaskGroup>
+            {todays.map((x) => (
+              <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
+            ))}
+            <AddTaskRow defaults={{ due: { date: today } }} />
+          </TaskGroup>
+        </div>
+        {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
+        {resched && (
+          <DatePicker
+            anchor={resched}
+            onClose={() => setResched(null)}
+            due={null}
+            recurrence={null}
+            onChange={(due) => {
+              if (!due) return;
+              for (const x of overdue) updateTask(x.id, { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } });
+            }}
+          />
+        )}
       </div>
-      {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
-      {resched && (
-        <DatePicker
-          anchor={resched}
-          onClose={() => setResched(null)}
-          due={null}
-          recurrence={null}
-          onChange={(due) => {
-            if (!due) return;
-            for (const x of overdue) updateTask(x.id, { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } });
-          }}
-        />
-      )}
+      <InboxRail />
     </div>
+  );
+}
+
+/** Today's strip of the next two weeks: today is marked, a dot says a day has tasks; any other day opens Upcoming there. */
+function DayStrip() {
+  const all = useStore((s) => s.tasks);
+  const projects = useStore((s) => s.projects);
+  const go = useStore((s) => s.go);
+  const today = todayYmd();
+  const busy = useMemo(() => new Set(liveTasks(all, projects).filter((x) => x.due).map((x) => x.due!.date)), [all, projects]);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(parseYmd(today), i));
+  return (
+    <div className="day-strip" role="group" aria-label={t('weekDays')}>
+      {days.map((d) => {
+        const s = ymd(d);
+        const on = s === today;
+        return (
+          <button
+            key={s}
+            className={on ? 'on' : ''}
+            aria-current={on ? 'date' : undefined}
+            aria-label={dayHeading(s)}
+            onClick={() => {
+              if (on) return;
+              useChrome.setState({ focus: s });
+              go({ kind: 'upcoming' });
+            }}
+          >
+            <b>{d.getDate()}</b>
+            <span>{weekdayName(d, 'short')}</span>
+            <i className={busy.has(s) ? '' : 'none'} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return t(h < 12 ? 'goodMorning' : h < 18 ? 'goodAfternoon' : 'goodEvening');
+};
+
+/** The day at a glance: what's late, what matters, how far along the day is, quick add, and tomorrow. */
+function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) {
+  const all = useStore((s) => s.tasks);
+  const projects = useStore((s) => s.projects);
+  const set = useStore((s) => s.set);
+  const go = useStore((s) => s.go);
+  const today = todayYmd();
+  const tomorrow = ymd(addDays(parseYmd(today), 1));
+  const startOfToday = parseYmd(today).getTime();
+  // Done today: top-level tasks completed since midnight (a recurring one counts once it moved on).
+  const done = all.filter((x) => x.completed_at && x.completed_at >= startOfToday && !x.parent_id && !x.skipped && !x.deleted_at).length;
+  const left = overdue.length + todays.length;
+  const totalDay = done + left;
+  const important = [...overdue, ...todays].filter((x) => x.priority <= 2);
+  const nextImportant = [...important].sort((a, b) => (a.due?.time ?? '99').localeCompare(b.due?.time ?? '99'))[0];
+  const tomorrowTasks = roots(liveTasks(all, projects).filter((x) => x.due?.date === tomorrow), all).sort(
+    (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority,
+  );
+  const first = tomorrowTasks[0];
+  const named = (x: Task, at: Key, plain: Key) => (x.due?.time ? t(at, { name: x.title, time: x.due.time }) : t(plain, { name: x.title }));
+  return (
+    <section className="summary" aria-label={greeting()}>
+      <div className="summary-h">
+        <b>{greeting()}</b>
+        {totalDay > 0 && <span>{t('doneToday', { done, n: totalDay })}</span>}
+      </div>
+      <div className="tiles">
+        <button className="tile" disabled={!overdue.length} onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <span className="lbl tone-overdue">
+            <Icon name="alert" size={16} /> {t('overdue')}
+          </span>
+          <span className="big">{overdue.length}</span>
+          <span className="sub">{overdue.length ? t('oldestTask', { name: overdue[0].title }) : t('nothingOverdue')}</span>
+        </button>
+        <div className="tile">
+          <span className="lbl prio-ink">
+            <Icon name="flag" size={16} /> {t('important')}
+          </span>
+          <span className="big">{important.length}</span>
+          <span className="sub">{nextImportant ? named(nextImportant, 'nextUpAt', 'nextUp') : t('noImportant')}</span>
+        </div>
+        <div className="tile">
+          <span className="lbl">
+            <Icon name="checkCircle" size={16} /> {t('tasks')}
+          </span>
+          <span className="big">
+            {done}
+            <small> / {totalDay}</small>
+          </span>
+          <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={totalDay} aria-valuenow={done} aria-label={t('doneToday', { done, n: totalDay })}>
+            <i style={{ width: totalDay ? (done / totalDay) * 100 + '%' : 0 }} />
+          </span>
+          <span className="sub">{left ? tn('leftToday', left) : t('allDoneShort')}</span>
+        </div>
+        <div className="tile wide hide-phone">
+          <span className="lbl accent">
+            <Icon name="plus" size={16} /> {t('quickAddTitle')}
+          </span>
+          <button className="qa-field" onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}>
+            {t('quickAddExample')}
+          </button>
+          <span className="sub">{t('quickAddHint')}</span>
+        </div>
+        <button
+          className="tile"
+          onClick={() => {
+            useChrome.setState({ focus: tomorrow });
+            go({ kind: 'upcoming' });
+          }}
+        >
+          <span className="lbl">
+            <Icon name="upcoming" size={16} /> {t('tomorrow')}
+          </span>
+          <span className="big">{tomorrowTasks.length}</span>
+          <span className="sub">{first ? named(first, 'firstTaskAt', 'firstTask') : t('nothingPlanned')}</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Beside Today on a wide window: the Inbox, to file or schedule what came in. Tasks already in
+ *  Today (overdue or due today) stay out of it, so nothing shows twice. */
+function InboxRail() {
+  const all = useStore((s) => s.tasks);
+  const go = useStore((s) => s.go);
+  const today = todayYmd();
+  const inbox = useMemo(() => roots(openTasks(all).filter((x) => !x.project_id), all), [all]);
+  const scheduled = inbox.filter((x) => x.due && x.due.date > today).sort((a, b) => a.due!.date.localeCompare(b.due!.date) || byTime(a, b));
+  const undated = inbox.filter((x) => !x.due).sort(byPos);
+  return (
+    <aside className="rail" aria-label={t('inbox')}>
+      <div className="rail-h">
+        <h2>
+          <button onClick={() => go({ kind: 'inbox' })}>{t('inbox')}</button>
+        </h2>
+        <span className="cnt">{inbox.length || ''}</span>
+      </div>
+      <div className="rail-b">
+        <TaskGroup>
+          <AddTaskRow defaults={{ project_id: null }} />
+        </TaskGroup>
+        {undated.length > 0 && (
+          <div className="rail-g">
+            <div className="rail-gh">{t('noDate')}</div>
+            <TaskGroup>
+              {undated.map((x) => (
+                <TaskItem key={x.id} task={x} showProject={false} nested={false} />
+              ))}
+            </TaskGroup>
+          </div>
+        )}
+        {scheduled.length > 0 && (
+          <div className="rail-g">
+            <div className="rail-gh">{t('scheduled')}</div>
+            <TaskGroup>
+              {scheduled.map((x) => (
+                <TaskItem key={x.id} task={x} showProject={false} nested={false} />
+              ))}
+            </TaskGroup>
+          </div>
+        )}
+        {!inbox.length && <p className="rail-empty">{t('inboxEmpty')}</p>}
+      </div>
+    </aside>
   );
 }
 
@@ -271,9 +446,17 @@ export function UpcomingView() {
   const layout = store.projectLayout.upcoming ?? 'list';
   // The list's first day (never before today), the week the strip shows, and the day it marks.
   // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
-  const [base, setBase] = useState(today);
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  const [active, setActive] = useState(today);
+  // A day picked elsewhere (Today's strip, the Tomorrow tile) opens the list at it, once.
+  const [focus] = useState(() => {
+    const f = useChrome.getState().focus;
+    return f && f > today ? f : '';
+  });
+  useEffect(() => {
+    if (useChrome.getState().focus) useChrome.setState({ focus: '' });
+  }, []);
+  const [base, setBase] = useState(focus || today);
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(focus ? parseYmd(focus) : new Date()));
+  const [active, setActive] = useState(focus || today);
   useEffect(() => {
     useChrome.setState({ day: active });
     return () => useChrome.setState({ day: '' });
@@ -481,11 +664,7 @@ export function UpcomingView() {
                 onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === d ? null : cur))}
                 onDrop={drop(d)}
               >
-                <div className="section-h">
-                  <span className="title">
-                    {dayHeading(d)} <span className="cnt">{list.length || ''}</span>
-                  </span>
-                </div>
+                <ColumnHead date={d} open={list.length} />
                 {list.map((x) => card(x, d))}
                 <AddTaskRow defaults={{ due: { date: d } }} />
               </div>
@@ -542,6 +721,29 @@ export function UpcomingView() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** A board day's head: its name large (Today in the accent), the date, and a ring of how much of it is done. */
+function ColumnHead({ date, open }: { date: string; open: number }) {
+  const done = useStore((s) => s.tasks.filter((x) => x.completed_at && !x.parent_id && !x.deleted_at && !x.skipped && x.due?.date === date).length);
+  const today = todayYmd();
+  const d = parseYmd(date);
+  const diff = dayDiff(date, today);
+  const name = diff === 0 ? t('today') : diff === 1 ? t('tomorrow') : cap(weekdayName(d));
+  const total = done + open;
+  const share = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className="col-h">
+      <b className={diff === 0 ? 'td' : ''}>{name}</b>
+      <span className="dt">{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
+      <span
+        className="ring"
+        role="img"
+        aria-label={total ? t('doneToday', { done, n: total }) : t('nothingPlanned')}
+        style={{ '--v': share + '%' } as React.CSSProperties}
+      />
     </div>
   );
 }

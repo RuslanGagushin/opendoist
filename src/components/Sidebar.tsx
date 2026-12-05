@@ -238,11 +238,6 @@ export function Sidebar() {
           </button>
         </div>
         <div className="sb-tools">
-          <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
-            <Icon name="search" size={16} />
-            <span className="lbl">{t('search')}…</span>
-            {store.characterShortcuts && <kbd aria-hidden="true">/</kbd>}
-          </button>
           <button className="sb-new" onClick={() => store.set({ quickAdd: { open: true } })}>
             <Icon name="plus" size={16} />
             <span className="lbl">{t('addTask')}</span>

@@ -203,12 +203,8 @@ function checkReminders() {
 
 // ---- updates ----------------------------------------------------------------
 //
-// Updates come from the project's GitHub releases: electron-builder writes
-// latest.yml (Windows) and latest-mac.yml (macOS) next to the installers, and the
-// updater compares their version with the running app. Downloading and restarting
-// are separate steps, so the user decides when to spend the traffic and when to
-// close the app. Only the installed app can update itself; a browser or a dev run
-// reports "unsupported".
+// Updates come from GitHub Releases. macOS preview builds with an embedded
+// update key use a signed ZIP. Windows and Developer ID builds use electron-updater.
 
 const update = {
   status: 'idle', // idle | checking | available | downloading | ready | current | error | unsupported
@@ -218,6 +214,9 @@ const update = {
   error: null,
 };
 let updaterBound = false;
+let macUpdater;
+const useSignedArchive = process.platform === 'darwin' &&
+  fs.existsSync(path.join(__dirname, 'mac-update-public.pem'));
 
 function setUpdate(patch) {
   Object.assign(update, patch);
@@ -230,6 +229,10 @@ function updateSupported() {
 }
 
 function updater() {
+  if (useSignedArchive) {
+    macUpdater ??= require('./mac-update.cjs').createMacUpdater(app, setUpdate);
+    return macUpdater;
+  }
   const { autoUpdater } = require('electron-updater');
   autoUpdater.autoDownload = false;
   // An update fetched but not installed restarts into the new version on the next quit.
@@ -267,16 +270,27 @@ ipcMain.handle('ot:update:download', async () => {
   }
 });
 
-ipcMain.handle('ot:update:install', () => {
-  if (!updateSupported()) return;
+ipcMain.handle('ot:update:install', async () => {
+  if (!updateSupported() || update.status !== 'ready') return;
   quitting = true;
-  updater().quitAndInstall(false, true);
+  try {
+    await updater().quitAndInstall(false, true);
+  } catch (e) {
+    quitting = false;
+    setUpdate({ status: 'error', error: String(e?.message || e) });
+  }
 });
 
 function checkForUpdatesOnStart() {
   if (!updateSupported()) return;
   // Not during the first seconds: opening the window matters more than a check.
-  setTimeout(() => updater().checkForUpdates().catch((e) => debug('update check failed', e)), 20_000);
+  setTimeout(async () => {
+    try {
+      await updater().checkForUpdates();
+    } catch (e) {
+      setUpdate({ status: 'error', error: String(e?.message || e) });
+    }
+  }, 20_000);
 }
 
 // ---- start ------------------------------------------------------------------

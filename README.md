@@ -189,6 +189,18 @@ Keep certificates and keys outside the repository. The build verifies timestampe
 
 With no signing secrets for a platform, its Actions artifacts are marked `preview`. Windows builds are unsigned, macOS builds use no Developer ID or notarization, and Android builds use a debug key. Publishing requires a release-signed Android APK. Signing is optional for Windows and macOS. A partial set of secrets fails that platform's build.
 
+### Signed updates for macOS preview builds
+
+To enable in-app updates for macOS builds distributed without an Apple Developer ID, generate an Ed25519 key and save its base64-encoded PEM as the GitHub Actions secret `MACOS_UPDATE_PRIVATE_KEY`.
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out opendoist-mac-update.pem
+base64 < opendoist-mac-update.pem | tr -d '\n' | gh secret set MACOS_UPDATE_PRIVATE_KEY
+```
+
+Keep the private key backed up outside the repository. Use the same key for future releases so existing installations can verify updates. CI embeds the public key in preview builds and publishes a signed manifest for the macOS ZIP. Install the first build with the embedded key from its DMG. After that, use **Settings → Updates** to install new versions from the app.
+
 ### Releases
 
 The [Release workflow](.github/workflows/release.yml) publishes artifacts from an existing `main` build.
@@ -209,10 +221,11 @@ For an existing tag, select **Actions → Release → Run workflow**. If the art
 
 ### In-app updates
 
-The installed desktop app uses [electron-updater](https://www.electron.build/auto-update) to check GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version. A downloaded update also installs when you quit the app normally.
+The installed desktop app checks GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version.
 
 - Automatic updates are available in installed Windows and macOS builds. The browser, Android, and `npm run electron:dev` show the current version only.
-- macOS verifies the app signature when updating, so a `preview` build without a Developer ID cannot update in place.
+- Windows and macOS builds signed with Developer ID use [electron-updater](https://www.electron.build/auto-update). A downloaded update also installs when you quit normally.
+- macOS preview builds with an embedded update key verify the signed manifest and archive before installing. Select **Restart and install** to apply the update.
 - **Release** publishes `latest.yml`, `latest-mac.yml`, and `.blockmap` files with the installers. The updater uses these files to find and download the new version.
 - Versions published before those files were introduced require a manual update.
 

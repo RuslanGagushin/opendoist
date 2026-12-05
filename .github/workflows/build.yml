@@ -98,6 +98,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MACOS_UPDATE_PRIVATE_KEY: ${{ secrets.MACOS_UPDATE_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           signing=preview
@@ -115,7 +116,14 @@ jobs:
             unset CSC_LINK
             args+=(-c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false)
           fi
-          npx electron-builder "${args[@]}"
+          if [[ "$signing" == preview && -n "$MACOS_UPDATE_PRIVATE_KEY" ]]; then
+            node scripts/sign-mac-update.cjs
+          fi
+          env -u MACOS_UPDATE_PRIVATE_KEY npx electron-builder "${args[@]}"
+          if [[ -n "$MACOS_UPDATE_PRIVATE_KEY" ]]; then
+            zip=(release/OpenDoist-*-arm64.zip)
+            node scripts/sign-mac-update.cjs "${zip[0]}"
+          fi
           dmg=(release/OpenDoist-*-arm64.dmg)
           test -f "${dmg[0]}"
           codesign --verify --deep --strict release/mac-arm64/OpenDoist.app
@@ -133,6 +141,7 @@ jobs:
             release/*.zip
             release/*.blockmap
             release/latest-mac.yml
+            release/mac-update.json
           if-no-files-found: error
           retention-days: 30
 

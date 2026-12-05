@@ -184,6 +184,9 @@ jobs:
             one "artifacts/$MACOS/OpenDoist-*-arm64.zip" "out/OpenDoist-$VERSION-arm64.zip"
             one "artifacts/$WINDOWS/latest.yml" "out/latest.yml"
             one "artifacts/$MACOS/latest-mac.yml" "out/latest-mac.yml"
+            if [[ -f "artifacts/$MACOS/mac-update.json" ]]; then
+              one "artifacts/$MACOS/mac-update.json" "out/mac-update.json"
+            fi
             one "artifacts/$WINDOWS/*.exe.blockmap" "out/OpenDoist-Setup-$VERSION.exe.blockmap"
             one "artifacts/$MACOS/*.dmg.blockmap" "out/OpenDoist-$VERSION-arm64.dmg.blockmap"
             one "artifacts/$MACOS/*.zip.blockmap" "out/OpenDoist-$VERSION-arm64.zip.blockmap"

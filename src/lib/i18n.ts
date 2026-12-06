@@ -186,7 +186,6 @@ const en = {
   nothingPlanned: 'Nothing planned yet',
   newTask: 'New task',
   scheduled: 'Scheduled',
-  weekDays: 'Next two weeks',
   subtasksOf: '{done} of {n} subtasks',
   subtasksOf_one: '{done} of 1 subtask',
   searchOrAdd: 'Search tasks…',

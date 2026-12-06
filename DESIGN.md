@@ -1,6 +1,6 @@
 ---
 name: OpenDoist
-description: A quiet, Todoist-shaped task workspace for a self-hosted OpenTodo server.
+description: A quiet task workspace for a self-hosted OpenTodo server.
 colors:
   signal-blue: "#0061c2"
   signal-blue-hover: "#0054a8"
@@ -168,12 +168,12 @@ OpenDoist looks like a quiet Mac planner: a white page, a floating sidebar card 
 
 The voice is **calm, precise, composed**. Labels are short and literal, headings state facts ("3 of 8 done today"), and nothing exclaims. Density is deliberate: a task row is 8px/8px padding with a 20px title line; on a phone it relaxes to a 16px title and 44px touch targets. Shapes are soft: 10–14px corners on rows, tiles and cards, pills for the toolbar islands, the search field and filled buttons. Motion is short and functional, and fades instead of sliding when reduced motion is requested.
 
-One signal colour, Signal Blue, marks action and selection: a primary button, the focus ring, today in the day strip, the current nav item's icon. Everything else earns its colour from the task itself.
+One signal colour, Signal Blue, marks action and selection: a primary button, the focus ring, the selected day in Upcoming, the current nav item's icon. Everything else earns its colour from the task itself.
 
 **Key Characteristics:**
 - A white page; the sidebar is a floating card in a pale blue wash, inset 8px from the window's edge.
 - The desktop toolbar is islands, not a bar: back and forward on the left, a search pill in the middle, add on the right.
-- Today leads with a strip of the next two weeks and a grey summary plate of white tiles; the Inbox sits beside it on wide windows.
+- Today leads with a grey summary plate of white tiles that folds down to its greeting line; the Inbox sits beside it on wide windows.
 - Rows flat on the page, a soft grey plate on hover; board cards are grey plates without shadows.
 - Chips are soft tints of their own colour; dates and counts are plain text.
 - Two full themes (light/dark) driven by the same semantic tokens.
@@ -277,7 +277,7 @@ Flat at rest. The page is white, rows sit on it without cards, and grouping come
 
 ## Shapes
 
-Soft and rounded. Radii: **6px** for chips and keycaps; **8px** for fields, menu items and the editor; **9–10px** for nav items and task rows; **12px** for board cards, popovers and the day strip's days; **14px** for the sidebar card and summary tiles; **16–18px** for dialogs, the summary plate and the phone calendar's month card. Pills are for the toolbar islands, the search pill, icon buttons inside islands and filled page buttons ("New task"). Circles: the task checkbox (18px, 1.5px ring, 1.75px in a priority colour; a pie fill shows how many sub-tasks are done), the board's day ring, project and label dots, avatars, swatches and the sync dot.
+Soft and rounded. Radii: **6px** for chips and keycaps; **8px** for fields, menu items and the editor; **9–10px** for nav items and task rows; **12px** for board cards and popovers; **14px** for the sidebar card and summary tiles; **16–18px** for dialogs, the summary plate and the phone calendar's month card. Pills are for the toolbar islands, the search pill, icon buttons inside islands and filled page buttons ("New task"). Circles: the task checkbox (18px, 1.5px ring, 1.75px in a priority colour; a pie fill shows how many sub-tasks are done), the board's day ring, project and label dots, avatars, swatches and the sync dot.
 
 Icons are a hand-drawn line set on a 24px grid with 1.6px strokes, round caps and joins. The empty state is a 140×120 line drawing — never a 3D illustration or stock mascot.
 
@@ -326,7 +326,7 @@ Toasts are white 12px plates with a hairline and Shadow 3, 8px/16px padding, an 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep Signal Blue for action, selection, focus and links, plus today in the day strip and the board.
+- **Do** keep Signal Blue for action, selection, focus and links, plus the selected day in Upcoming and the board.
 - **Do** keep the page white and rows flat; group with headings and space, not cards.
 - **Do** tint a chip in its own colour and keep dates and counts as plain text.
 - **Do** keep the toolbar as islands and the sidebar as a floating card on desktop.

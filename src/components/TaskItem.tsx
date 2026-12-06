@@ -34,7 +34,7 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
       onClick={(e) => {
         e.stopPropagation();
         // In a list, completing shows the tick, the row slides away, and the list closes the gap
-        // before the task actually goes (as in Things). With reduced motion the row only fades.
+        // before the task actually goes. With reduced motion the row only fades.
         const row = e.currentTarget.closest<HTMLElement>('.task');
         if (ticking) return;
         if (task.completed_at || !row) return toggle(task.id);
@@ -222,7 +222,7 @@ export const TaskItem = memo(function TaskItem({
   };
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
   const selected = useStore((s) => s.selected.has(task.id));
-  // A click opens the task at once, as in Todoist. Shift-, Ctrl- or Cmd-click picks it for a
+  // A click opens the task at once. Shift-, Ctrl- or Cmd-click picks it for a
   // bulk action instead; with a selection under way, a plain click adds to it too.
   const open = (e: React.MouseEvent) => {
     const s = useStore.getState();

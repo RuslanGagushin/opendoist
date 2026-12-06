@@ -12,11 +12,11 @@ The author first: the everyday user of their own OpenDoist build on Windows, mac
 
 ## Product Purpose
 
-OpenDoist is a desktop and Android client for a self-hosted OpenTodo server with a Todoist-shaped interface. It exists so the author can run their own task system without a SaaS account: every change is visible immediately, saved on the device and sent to the server in order, so the app stays usable offline. Success means daily use with no lost edits and no dependence on the official client.
+OpenDoist is a desktop and Android client for a self-hosted OpenTodo server: an independent third-party client with its own interface and visual style. It exists so the author can run their own task system without a SaaS account: every change is visible immediately, saved on the device and sent to the server in order, so the app stays usable offline. Success means daily use with no lost edits and no dependence on the official client.
 
 ## Positioning
 
-A personal client, not a commercial competitor to Todoist or to the official OpenTodo client. Its distinguishing combination is a full Todoist-shaped workflow (Today, Upcoming, projects and sections, board view, labels, priorities, quick add, keyboard operation) on top of the OpenTodo REST API with an offline-first change queue.
+A personal, independent client, not a commercial competitor to the official OpenTodo client. Its distinguishing combination is a full task workflow (Today, Upcoming, projects and sections, board view, labels, priorities, quick add, keyboard operation) on top of the OpenTodo REST API with an offline-first change queue.
 
 ## Operating Context
 
@@ -42,8 +42,8 @@ Constraints:
 ## Brand Commitments
 
 - Name: OpenDoist.
-- The structure follows Todoist's model, but no Todoist assets, trademarks or copy are used; icons and visual identity are the project's own.
-- The current visual language was restyled after Supstack's design system (see commit history). The existing implementation is the incumbent look to preserve in refinements; it is not a binding brand rule.
+- OpenDoist is a standalone third-party client with its own style; it does not imitate other task apps. Icons and visual identity are the project's own.
+- The existing implementation is the incumbent look to preserve in refinements; it is not a binding brand rule.
 
 ## Evidence on Hand
 

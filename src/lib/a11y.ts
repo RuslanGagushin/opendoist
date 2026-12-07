@@ -67,10 +67,13 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, active = true, initial
     const first = list[0];
     const last = list[list.length - 1];
     const cur = document.activeElement;
-    if (e.shiftKey && (cur === first || !ref.current.contains(cur))) {
+    // A touch screen parks focus on the layer itself (root), which is not in the list:
+    // treat that as the edge so the first Tab enters the layer and Shift+Tab wraps.
+    const atRoot = cur === ref.current;
+    if (e.shiftKey && (atRoot || cur === first || !ref.current.contains(cur))) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && (cur === last || !ref.current.contains(cur))) {
+    } else if (!e.shiftKey && (atRoot || cur === last || !ref.current.contains(cur))) {
       e.preventDefault();
       first.focus();
     }

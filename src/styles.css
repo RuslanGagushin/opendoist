@@ -1870,6 +1870,18 @@ body.task-dragging .task-group .drop-end {
   overflow: hidden;
   animation: modal-in 0.22s var(--ease);
 }
+.modal.dialog {
+  max-width: 460px;
+}
+.modal.settings-modal {
+  max-width: 540px;
+}
+.modal.alert {
+  max-width: 420px;
+}
+.modal.alert .modal-b {
+  font-size: 0.9375rem;
+}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -3806,6 +3818,276 @@ body.reordering {
 }
 .reminder-row:hover .icon-btn {
   opacity: 1;
+}
+
+/* ---------- settings ---------- */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.settings-group + .settings-group {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.settings-h {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+}
+label.settings-row {
+  cursor: pointer;
+}
+.settings-row .txt {
+  flex: 1;
+  min-width: 0;
+}
+.settings-row .lbl {
+  display: block;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+.settings-row .hint {
+  display: block;
+  margin-top: 2px;
+}
+.settings-row .ctl {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.settings-value {
+  font-size: 0.875rem;
+  color: var(--text-2);
+  text-align: right;
+}
+.settings-value.wrap {
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.settings-value.muted {
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 0 8px;
+}
+.settings-account .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.settings-account .n {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.settings-account .n b,
+.settings-account .n small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-account .n b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.settings-account .n small {
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.settings-signout {
+  margin-left: -10px;
+}
+/* a secondary control's edge is a control boundary: Field Edge keeps it above 3:1 */
+.settings .btn.secondary {
+  box-shadow: inset 0 0 0 1px var(--line-input);
+}
+.settings .btn.secondary:hover {
+  box-shadow: inset 0 0 0 1px var(--line-input);
+}
+.settings-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.settings-status.ok {
+  color: var(--d-today);
+}
+.settings-status.ok svg {
+  flex: none;
+}
+
+/* the theme choice: a segmented track, the selected segment a raised white plate */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-s);
+  background: var(--panel);
+}
+.seg label {
+  position: relative;
+  display: block;
+}
+.seg input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-xs);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.seg input:checked + span {
+  background: var(--bg-elev);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.seg input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:root[data-theme='dark'] .seg input:checked + span {
+  background: var(--panel-strong);
+}
+
+/* a checkbox-like control: 16px square, visible edge, filled accent when on */
+.settings-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-input);
+  border-radius: 4px;
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.settings-check:checked {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+/* the dark theme's fill is deep blue and close to the page: the lighter accent edge
+   draws the 16px boundary, while the white tick keeps 5.9:1 on the fill */
+:root[data-theme='dark'] .settings-check:checked {
+  border-color: var(--accent);
+}
+.settings-check:checked::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.settings-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sheet-handle {
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: var(--r-pill);
+    background: var(--line-2);
+  }
+  .scrim.sheet .settings .settings-row {
+    min-height: 48px;
+  }
+  /* With large system text a label and its control no longer share a line on a phone:
+     the label takes the full width and the control sits under it. Checkbox rows keep
+     the box beside the label, which already wraps. */
+  .scrim.sheet .settings .settings-row:not(label) {
+    flex-wrap: wrap;
+  }
+  .scrim.sheet .settings .settings-row:not(label) .txt {
+    flex: 1 1 100%;
+  }
+  .scrim.sheet .settings .settings-row:not(label) .ctl {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .scrim.sheet .settings .settings-value {
+    text-align: left;
+    max-width: none;
+  }
+  .scrim.sheet .settings .settings-row .btn {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+  .scrim.sheet .settings .seg {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .scrim.sheet .settings .seg label {
+    flex: 1 1 auto;
+  }
+  .scrim.sheet .settings .seg span {
+    width: 100%;
+    min-height: 44px;
+  }
+  .settings-value.wrap {
+    max-width: 50vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg span,
+  .settings-check {
+    transition: none;
+  }
 }
 
 .check-row {

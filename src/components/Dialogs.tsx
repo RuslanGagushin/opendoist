@@ -4,7 +4,10 @@ import { create } from 'zustand';
 import { version as appVersion } from '../../package.json';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t, tn } from '../lib/i18n';
+import type { Key } from '../lib/i18n';
 import { useStore, useSlice } from '../store/store';
+import type { Theme } from '../store/store';
+import { serverHost } from '../lib/dates';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
 import { androidNotifications } from '../lib/widget';
@@ -45,18 +48,18 @@ function ConfirmDialog({ q }: { q: Ask }) {
     <div className="scrim center" onMouseDown={() => done(false)}>
       <div
         ref={ref}
-        className="modal"
+        className="modal alert"
         role="alertdialog"
         aria-modal="true"
         aria-describedby="confirm-text"
-        style={{ maxWidth: 420 }}
+        tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           trap(e);
           if (e.key === 'Escape') done(false);
         }}
       >
-        <div className="modal-b" id="confirm-text" style={{ fontSize: '0.9375rem' }}>
+        <div className="modal-b" id="confirm-text">
           {q.text}
         </div>
         <div className="modal-f">
@@ -96,7 +99,21 @@ function ColorField({ value, onChange }: { value: string; onChange: (c: string) 
   );
 }
 
-export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  footer,
+  className = '',
+  sheet = false,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
+  sheet?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref);
   // One listener for the dialog's life, reading the latest onClose: re-adding it on every
@@ -111,17 +128,18 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
     return () => window.removeEventListener('keydown', h);
   }, []);
   return (
-    <div className="scrim center" onMouseDown={onClose}>
+    <div className={'scrim center' + (sheet ? ' sheet' : '')} onMouseDown={onClose}>
       <div
         ref={ref}
-        className="modal"
+        className={'modal dialog' + (className ? ' ' + className : '')}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        style={{ maxWidth: 460 }}
+        tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={trap}
       >
+        {sheet && <div className="sheet-handle" aria-hidden="true" />}
         <div className="modal-h">
           <span className="t" id="modal-title">
             {title}
@@ -131,7 +149,7 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
           </button>
         </div>
         <div className="modal-b">{children}</div>
-        <div className="modal-f">{footer}</div>
+        {footer && <div className="modal-f">{footer}</div>}
       </div>
     </div>
   );
@@ -259,14 +277,116 @@ export function LabelDialogHost() {
 
 // ---------------------------------------------------------------- settings
 
+function SettingsGroup({ title, children }: { title: Key; children: React.ReactNode }) {
+  const id = 'settings-' + title;
+  return (
+    <section className="settings-group" aria-labelledby={id}>
+      <h3 className="settings-h" id={id}>
+        {t(title)}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function SettingsRow({ label, hint, children }: { label: string; hint?: string; children?: React.ReactNode }) {
+  return (
+    <div className="settings-row">
+      <span className="txt">
+        <span className="lbl">{label}</span>
+        {hint && <span className="hint">{hint}</span>}
+      </span>
+      {children && <span className="ctl">{children}</span>}
+    </div>
+  );
+}
+
+/** A checkbox row: the whole 44px row takes the tap, the box follows the DESIGN.md spec. */
+function CheckRow({ label, hint, hintId, checked, onChange }: { label: string; hint?: string; hintId?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="settings-row">
+      <span className="txt">
+        <span className="lbl">{label}</span>
+        {hint && (
+          <span className="hint" id={hintId}>
+            {hint}
+          </span>
+        )}
+      </span>
+      <input
+        className="settings-check"
+        type="checkbox"
+        checked={checked}
+        aria-describedby={hintId}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
+  );
+}
+
+const THEMES: { id: Theme; label: Key }[] = [
+  { id: 'system', label: 'themeSystem' },
+  { id: 'light', label: 'themeLight' },
+  { id: 'dark', label: 'themeDark' },
+];
+
+/** System / Light / Dark as a segmented track; native radios keep arrow-key switching. */
+function ThemeControl() {
+  const store = useSlice('setTheme', 'theme');
+  return (
+    <div className="seg" role="radiogroup" aria-label={t('theme')}>
+      {THEMES.map((x) => (
+        <label key={x.id}>
+          <input type="radio" name="settings-theme" value={x.id} checked={store.theme === x.id} onChange={() => store.setTheme(x.id)} />
+          <span>{t(x.label)}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function AccountSettings() {
+  const store = useSlice('server', 'serverVersion', 'user');
+  const name = store.user?.name || store.user?.email || '';
+  return (
+    <SettingsGroup title="account">
+      <div className="settings-account">
+        <span className="avatar" aria-hidden="true">
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+        <span className="n">
+          <b>{name}</b>
+          {store.user?.name && store.user.email && <small>{store.user.email}</small>}
+        </span>
+      </div>
+      <SettingsRow label={t('server')}>
+        <span className="settings-value wrap" title={store.server ?? undefined}>
+          {serverHost(store.server ?? '')}
+        </span>
+      </SettingsRow>
+      {store.serverVersion && (
+        <SettingsRow label={t('version')}>
+          <span className="settings-value">{store.serverVersion}</span>
+        </SettingsRow>
+      )}
+      <div className="settings-row">
+        <button className="btn ghost settings-signout" onClick={() => void askSignOut()}>
+          <Icon name="logout" size={16} /> {t('signOut')}
+        </button>
+      </div>
+    </SettingsGroup>
+  );
+}
+
 /** Notification options: tray and login on the desktop, permissions on Android. */
 function NotificationSettings() {
   const native = window.otNative;
+  const onAndroid = androidNotifications.available();
   const [desk, setDesk] = useState<{ background: boolean; openAtLogin: boolean } | null>(null);
   const [android, setAndroid] = useState<{ notifications: string; exactAlarms: boolean } | null>(null);
   const reload = () => {
     native?.getSettings?.().then((s) => setDesk({ background: s.background, openAtLogin: s.openAtLogin }));
-    if (androidNotifications.available()) androidNotifications.status().then(setAndroid).catch(() => {});
+    if (onAndroid) androidNotifications.status().then(setAndroid).catch(() => {});
   };
   useEffect(() => {
     reload();
@@ -281,52 +401,58 @@ function NotificationSettings() {
       setDesk({ ...desk, ...patch });
     };
     return (
-      <div className="field">
-        <span>{t('notifications')}</span>
-        <label className="check-row">
-          <input type="checkbox" checked={desk.background} onChange={(e) => change({ background: e.target.checked })} />
-          {t('backgroundRun')}
-        </label>
-        <div className="hint" style={{ margin: '0 0 8px 24px' }}>
-          {t('backgroundRunHint')}
-        </div>
-        <label className="check-row">
-          <input type="checkbox" checked={desk.openAtLogin} onChange={(e) => change({ openAtLogin: e.target.checked })} />
-          {t('launchAtLogin')}
-        </label>
-      </div>
+      <SettingsGroup title="notifications">
+        <CheckRow
+          label={t('backgroundRun')}
+          hint={t('backgroundRunHint')}
+          hintId="background-run-hint"
+          checked={desk.background}
+          onChange={(v) => void change({ background: v })}
+        />
+        <CheckRow label={t('launchAtLogin')} checked={desk.openAtLogin} onChange={(v) => void change({ openAtLogin: v })} />
+      </SettingsGroup>
     );
   }
-  if (android) {
+  if (onAndroid) {
+    if (!android) return null;
     return (
-      <div className="field">
-        <span>{t('notifications')}</span>
+      <SettingsGroup title="notifications">
         {android.notifications !== 'granted' && (
-          <button className="btn secondary" style={{ marginBottom: 8 }} onClick={() => androidNotifications.request().then(reload)}>
-            <Icon name="bell" size={16} /> {t('allowNotifications')}
-          </button>
+          <SettingsRow label={t('notifications')}>
+            <button className="btn secondary" onClick={() => androidNotifications.request().then(reload)}>
+              <Icon name="bell" size={16} /> {t('allowNotifications')}
+            </button>
+          </SettingsRow>
         )}
         {!android.exactAlarms && (
-          <>
-            <div className="hint" style={{ marginBottom: 6 }}>
-              {t('exactAlarmsHint')}
-            </div>
+          <SettingsRow label={t('exactAlarms')} hint={t('exactAlarmsHint')}>
             <button className="btn secondary" onClick={() => androidNotifications.openExactAlarmSettings()}>
               <Icon name="alarm" size={16} /> {t('openAlarmSettings')}
             </button>
-          </>
+          </SettingsRow>
         )}
-        {android.notifications === 'granted' && android.exactAlarms && <div className="hint">{t('exactAlarms')}: ✓</div>}
-      </div>
+        {android.notifications === 'granted' && android.exactAlarms && (
+          <SettingsRow label={t('notifications')}>
+            <span className="settings-status ok">
+              <Icon name="check" size={16} /> {t('exactAlarms')}
+            </span>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
     );
   }
-  return null;
+  return (
+    <SettingsGroup title="notifications">
+      <SettingsRow label={t('notifications')} hint={t('notificationsWebHint')} />
+    </SettingsGroup>
+  );
 }
 
 /** In-app updates from the project's GitHub releases (desktop). */
 function UpdateSettings() {
   const native = window.otNative;
   const [state, setState] = useState<UpdateState | null>(null);
+  const supported = !!native?.getUpdateState;
 
   useEffect(() => {
     if (!native?.getUpdateState) return;
@@ -339,6 +465,15 @@ function UpdateSettings() {
     };
   }, []);
 
+  if (!supported) {
+    // Android ships without the desktop updater: an in-app update section would be a lie.
+    if (androidNotifications.available()) return null;
+    return (
+      <SettingsGroup title="updates">
+        <SettingsRow label={t('updates')} hint={t('updateWebHint')} />
+      </SettingsGroup>
+    );
+  }
   if (!state) return null;
   const { status } = state;
   const check = () => void native?.checkForUpdates?.().then(setState);
@@ -350,88 +485,61 @@ function UpdateSettings() {
   if (status === 'ready' && state.version) text = t('updateReady', { version: state.version });
   if (status === 'current') text = t('updateCurrent');
   if (status === 'error') text = t('updateError', { msg: state.error || '—' });
+  if (status === 'unsupported') text = t('updateInstalledOnly');
 
   return (
-    <div className="field">
-      <span>{t('updates')}</span>
-      {text && <div style={{ marginBottom: 8 }}>{text}</div>}
-      {status === 'unsupported' && <div className="hint">{t('updateInstalledOnly')}</div>}
-      {(status === 'idle' || status === 'current' || status === 'error') && (
-        <button className="btn secondary" onClick={check}>
-          <Icon name="refresh" size={16} /> {t('checkForUpdates')}
-        </button>
-      )}
-      {status === 'available' && (
-        <button className="btn secondary" onClick={() => void native?.downloadUpdate?.()}>
-          <Icon name="download" size={16} /> {t('updateDownload')}
-        </button>
-      )}
-      {status === 'ready' && (
-        <button className="btn primary" onClick={() => void native?.installUpdate?.()}>
-          <Icon name="refresh" size={16} /> {t('updateInstall')}
-        </button>
-      )}
-    </div>
+    <SettingsGroup title="updates">
+      <SettingsRow label={text ?? t('updates')} hint={status === 'idle' ? t('updateIdle') : undefined}>
+        {(status === 'idle' || status === 'current' || status === 'error') && (
+          <button className="btn secondary" onClick={check}>
+            <Icon name="refresh" size={16} /> {t('checkForUpdates')}
+          </button>
+        )}
+        {status === 'available' && (
+          <button className="btn secondary" onClick={() => void native?.downloadUpdate?.()}>
+            <Icon name="download" size={16} /> {t('updateDownload')}
+          </button>
+        )}
+        {status === 'ready' && (
+          <button className="btn primary" onClick={() => void native?.installUpdate?.()}>
+            <Icon name="refresh" size={16} /> {t('updateInstall')}
+          </button>
+        )}
+      </SettingsRow>
+    </SettingsGroup>
   );
 }
 
 export function SettingsHost() {
-  const store = useSlice('characterShortcuts', 'server', 'serverVersion', 'set', 'setCharacterShortcuts', 'setTheme', 'settingsOpen', 'theme', 'user');
+  const store = useSlice('characterShortcuts', 'set', 'setCharacterShortcuts', 'settingsOpen');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
   return (
-    <Modal
-      title={t('settings')}
-      onClose={close}
-      footer={
-        <button className="btn primary" onClick={close}>
-          {t('ok')}
-        </button>
-      }
-    >
-      <div className="field">
-        <span>{t('account')}</span>
-        <div>{store.user?.name || store.user?.email}</div>
-        <div className="hint">{store.user?.email}</div>
-      </div>
-      <div className="field">
-        <span>{t('server')}</span>
-        <div style={{ overflowWrap: 'anywhere' }}>{store.server}</div>
-        {store.serverVersion && (
-          <div className="hint">
-            {t('version')}: {store.serverVersion}
-          </div>
-        )}
-      </div>
-      <div className="field">
-        <span>{t('appVersion')}</span>
-        <div>{appVersion}</div>
-      </div>
-      <label className="field">
-        <span>{t('theme')}</span>
-        <select value={store.theme} onChange={(e) => store.setTheme(e.target.value as 'system')}>
-          <option value="system">{t('themeSystem')}</option>
-          <option value="light">{t('themeLight')}</option>
-          <option value="dark">{t('themeDark')}</option>
-        </select>
-      </label>
-      <div className="field">
-        <label className="check-row">
-          <input
-            type="checkbox"
+    <Modal title={t('settings')} onClose={close} className="settings-modal" sheet>
+      <div className="settings">
+        <AccountSettings />
+        <SettingsGroup title="appearance">
+          <SettingsRow label={t('theme')}>
+            <ThemeControl />
+          </SettingsRow>
+        </SettingsGroup>
+        <SettingsGroup title="keyboard">
+          <CheckRow
+            label={t('characterShortcuts')}
+            hint={t('characterShortcutsHint')}
+            hintId="character-shortcuts-hint"
             checked={store.characterShortcuts}
-            aria-describedby="character-shortcuts-hint"
-            onChange={(e) => store.setCharacterShortcuts(e.target.checked)}
+            onChange={store.setCharacterShortcuts}
           />
-          {t('characterShortcuts')}
-        </label>
-        <div className="hint" id="character-shortcuts-hint">{t('characterShortcutsHint')}</div>
+        </SettingsGroup>
+        <NotificationSettings />
+        <UpdateSettings />
+        <SettingsGroup title="about">
+          <SettingsRow label={t('appVersion')}>
+            <span className="settings-value muted">{appVersion}</span>
+          </SettingsRow>
+        </SettingsGroup>
       </div>
-      <NotificationSettings />
-      <UpdateSettings />
-      <button className="btn secondary" onClick={() => void askSignOut()}>
-        <Icon name="logout" size={16} /> {t('signOut')}
-      </button>
     </Modal>
   );
 }

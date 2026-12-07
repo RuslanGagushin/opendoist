@@ -288,7 +288,7 @@ export function ProjectGlyph({ project, size = 18 }: { project: Project | null |
         <Icon name="inbox" size={size} />
       </span>
     );
-  // A project is its colour: a dot, as a tag's hue in Supstack.
+  // A project is its colour: a dot.
   const d = Math.max(6, Math.round(size * 0.45));
   return (
     <span style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>

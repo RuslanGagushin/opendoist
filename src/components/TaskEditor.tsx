@@ -77,7 +77,7 @@ export function TaskEditor({
     sectionId: sectionFrom(pf),
   };
   const touch = (f: Field) => setTouched((s) => new Set(s).add(f));
-  // After a menu closes, typing and Enter go back to the task name, as in Todoist.
+  // After a menu closes, typing and Enter go back to the task name.
   const closePop = () => {
     setPop(null);
     setTimeout(() => inputRef.current?.focus(), 0);

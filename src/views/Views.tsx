@@ -38,7 +38,7 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
 export function Header({ title, kind = '', children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const plain = typeof title === 'string' ? title : '';
-  // When the large title scrolls away, the top bar takes it over (as on iOS and in Todoist).
+  // When the large title scrolls away, the top bar takes it over.
   useEffect(() => {
     useChrome.setState({ title: plain, kind });
     const el = h1.current;
@@ -214,7 +214,6 @@ export function TodayView() {
             <Icon name="plus" size={16} /> {t('newTask')}
           </button>
         </Header>
-        <DayStrip />
         <TodaySummary overdue={overdue} todays={todays} />
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">
@@ -267,40 +266,21 @@ export function TodayView() {
   );
 }
 
-/** Today's strip of the next two weeks: today is marked, a dot says a day has tasks; any other day opens Upcoming there. */
-function DayStrip() {
-  const all = useStore((s) => s.tasks);
-  const projects = useStore((s) => s.projects);
-  const go = useStore((s) => s.go);
-  const today = todayYmd();
-  const busy = useMemo(() => new Set(liveTasks(all, projects).filter((x) => x.due).map((x) => x.due!.date)), [all, projects]);
-  const days = Array.from({ length: 14 }, (_, i) => addDays(parseYmd(today), i));
-  return (
-    <div className="day-strip" role="group" aria-label={t('weekDays')}>
-      {days.map((d) => {
-        const s = ymd(d);
-        const on = s === today;
-        return (
-          <button
-            key={s}
-            className={on ? 'on' : ''}
-            aria-current={on ? 'date' : undefined}
-            aria-label={dayHeading(s)}
-            onClick={() => {
-              if (on) return;
-              useChrome.setState({ focus: s });
-              go({ kind: 'upcoming' });
-            }}
-          >
-            <b>{d.getDate()}</b>
-            <span>{weekdayName(d, 'short')}</span>
-            <i className={busy.has(s) ? '' : 'none'} />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+// Whether the day's summary is folded; kept on this device only.
+const SUMMARY_KEY = 'ot.todaySummaryCollapsed';
+const readFlag = (key: string) => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+};
+const writeFlag = (key: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+  } catch {}
+};
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -327,13 +307,20 @@ function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) 
   );
   const first = tomorrowTasks[0];
   const named = (x: Task, at: Key, plain: Key) => (x.due?.time ? t(at, { name: x.title, time: x.due.time }) : t(plain, { name: x.title }));
+  const [collapsed, setCollapsed] = useState(() => readFlag(SUMMARY_KEY));
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    writeFlag(SUMMARY_KEY, next);
+  };
   return (
-    <section className="summary" aria-label={greeting()}>
-      <div className="summary-h">
+    <section className={'summary' + (collapsed ? ' collapsed' : '')} aria-label={greeting()}>
+      <button className="summary-h" aria-expanded={!collapsed} aria-controls="today-tiles" onClick={toggle}>
         <b>{greeting()}</b>
         {totalDay > 0 && <span>{t('doneToday', { done, n: totalDay })}</span>}
-      </div>
-      <div className="tiles">
+        <Icon name="chevronDown" size={16} className="chev" />
+      </button>
+      <div className="tiles" id="today-tiles" hidden={collapsed}>
         <button className="tile" disabled={!overdue.length} onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           <span className="lbl tone-overdue">
             <Icon name="alert" size={16} /> {t('overdue')}

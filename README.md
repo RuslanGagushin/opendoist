@@ -6,7 +6,7 @@
 
 **Tasks, projects, and a calendar for your OpenTodo server.**
 
-OpenDoist is a client for [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) with a familiar Todoist-style workflow. Plan your day on desktop or mobile and keep working offline. The app sends your changes to the server when you reconnect.
+OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) with its own design. Plan your day on desktop or mobile and keep working offline. The app sends your changes to the server when you reconnect.
 
 [![Latest release](https://img.shields.io/github/v/release/RuslanGagushin/opendoist?sort=semver&label=release&color=3b82f6)](https://github.com/RuslanGagushin/opendoist/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/RuslanGagushin/opendoist/build.yml?branch=main&label=build&logo=githubactions&logoColor=white)](https://github.com/RuslanGagushin/opendoist/actions/workflows/build.yml)

@@ -175,7 +175,7 @@ function CurrentView() {
   }
 }
 
-/** Phone navigation, as in Todoist's mobile app: the main lists one tap away, everything else under Browse. */
+/** Phone navigation: the main lists one tap away, everything else under Browse. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);

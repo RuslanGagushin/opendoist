@@ -27,7 +27,7 @@ export function dayDiff(a: string, b: string): number {
 }
 
 export function startOfWeek(d: Date): Date {
-  // Monday-first weeks, as in the ru locale and Todoist's default outside the US.
+  // Monday-first weeks, as in the ru locale.
   const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const wd = (r.getDay() + 6) % 7;
   return addDays(r, -wd);
@@ -49,7 +49,7 @@ export function monthDay(d: Date): string {
   return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
-/** Todoist-style relative label for a due date. */
+/** Relative label for a due date. */
 export function dueLabel(due: Due | null | undefined): string {
   if (!due) return '';
   const diff = dayDiff(due.date, todayYmd());

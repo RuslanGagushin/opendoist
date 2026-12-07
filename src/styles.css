@@ -768,7 +768,7 @@ kbd,
 .section {
   margin-bottom: 24px;
 }
-/* a section's head: a quiet label over its cards, as Supstack's "Notes" */
+/* a section's head: a quiet label over its cards */
 .section-h {
   display: flex;
   align-items: center;
@@ -1235,7 +1235,7 @@ kbd,
   box-shadow: none;
 }
 
-/* "Add task": a white field that starts with a +, as Supstack's "New note…" */
+/* "Add task": a white field that starts with a + */
 .add-task-row {
   display: flex;
   align-items: center;
@@ -2181,60 +2181,6 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-pill);
   padding: 0 14px;
 }
-.day-strip {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.day-strip::-webkit-scrollbar {
-  display: none;
-}
-.day-strip button {
-  flex: none;
-  width: 50px;
-  padding: 7px 0 6px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: var(--text-2);
-  font-size: 0.8125rem;
-  transition: background 0.12s;
-}
-.day-strip button:hover {
-  background: var(--bg-hover);
-}
-.day-strip b {
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.day-strip i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--text-3);
-  margin-top: 3px;
-}
-.day-strip i.none {
-  visibility: hidden;
-}
-.day-strip button.on {
-  background: var(--accent-strong);
-  color: var(--on-accent);
-  cursor: default;
-}
-.day-strip button.on b {
-  color: var(--on-accent);
-}
-.day-strip button.on i {
-  background: var(--on-accent);
-}
-
 /* the summary: a grey plate holding white tiles, as a dashboard's head */
 .summary {
   background: var(--panel);
@@ -2244,18 +2190,46 @@ body.task-dragging .task-group .drop-end {
 }
 .summary-h {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 2px 4px 12px;
+  text-align: left;
+  border-radius: 10px;
 }
 .summary-h b {
   font-size: 1rem;
   color: var(--ink);
+  margin-right: auto;
 }
 .summary-h span {
   font-size: 0.8125rem;
   color: var(--text-2);
+}
+.summary-h .chev {
+  flex: none;
+  color: var(--text-2);
+  transition: transform 0.15s;
+}
+.summary-h:hover .chev {
+  color: var(--ink);
+}
+.summary.collapsed {
+  padding-bottom: 12px;
+}
+.summary.collapsed .summary-h {
+  padding-bottom: 2px;
+}
+.summary.collapsed .chev {
+  transform: rotate(-90deg);
+}
+.tiles[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary-h .chev {
+    transition: none;
+  }
 }
 .tiles {
   display: grid;
@@ -2438,10 +2412,6 @@ button.tile:disabled {
   .summary {
     padding: 12px;
     margin-bottom: 20px;
-  }
-  .day-strip {
-    margin: 0 -16px 16px;
-    padding: 0 16px;
   }
 }
 
@@ -3090,7 +3060,7 @@ button.tile:disabled {
   height: 28px;
 }
 
-/* ---------- login: a white card on the sidebar's grey, as Supstack's welcome ---------- */
+/* ---------- login: a white card on the sidebar's grey, ---------- */
 .login {
   min-height: 100%;
   display: flex;

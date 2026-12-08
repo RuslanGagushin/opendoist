@@ -12,6 +12,7 @@ android/.gradle
 .impeccable/*
 !.impeccable/config.json
 !.impeccable/design.json
+!.impeccable/design-full.md
 !.impeccable/surfaces/
 !.impeccable/critique/
 .cache/

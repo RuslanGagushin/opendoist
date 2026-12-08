@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
@@ -212,6 +212,8 @@ export const TaskItem = memo(function TaskItem({
 }) {
   // Actions only: they never change, so reading them does not subscribe the row to the store.
   const store = useStore.getState();
+  // A top-level row is one item of the list; its sub-tasks are read inside it.
+  const inList = useContext(InTaskGroup) && depth === 0;
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
@@ -292,7 +294,7 @@ export const TaskItem = memo(function TaskItem({
 
   if (editing)
     return (
-      <div className="task-wrap editing" style={{ marginLeft: depth * 28 }}>
+      <div className="task-wrap editing" data-task-id={task.id} role={inList ? 'listitem' : undefined} style={{ marginLeft: depth * 28 }}>
         <TaskEditor
           mode="edit"
           initial={task as Partial<NewTask>}
@@ -318,7 +320,7 @@ export const TaskItem = memo(function TaskItem({
     );
 
   return (
-    <div className="task-wrap">
+    <div className="task-wrap" role={inList ? 'listitem' : undefined}>
       <div
         className={'task' + (task.completed_at ? ' done' : '') + (selected ? ' selected' : '')}
         data-task-id={task.id}
@@ -358,7 +360,7 @@ export const TaskItem = memo(function TaskItem({
             className="title"
             dir="auto"
             aria-label={t('openTaskNamed', { name: task.title }) + (selected ? ', ' + t('selectedState') : '')}
-            aria-keyshortcuts="Enter Space E T 1 2 3 4 Delete X"
+            aria-keyshortcuts="Enter Space E T 1 2 3 4 Delete Backspace X . ContextMenu"
             onKeyDown={onKey}
             onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
           >
@@ -518,9 +520,18 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
   );
 }
 
-/** One card for a list's rows (a day, a section), split by hairlines. */
-export function TaskGroup({ children }: { children: ReactNode }) {
-  return <div className="task-group">{children}</div>;
+/** Whether a row sits inside a TaskGroup, and so is one item of its list. */
+const InTaskGroup = createContext(false);
+
+/** One card for a list's rows (a day, a section), split by hairlines. Its rows form a named list. */
+export function TaskGroup({ children, label }: { children: ReactNode; label?: string }) {
+  return (
+    <InTaskGroup.Provider value={true}>
+      <div className="task-group" role="list" aria-label={label}>
+        {children}
+      </div>
+    </InTaskGroup.Provider>
+  );
 }
 
 /** One-time, dismissible touch hint. Each surface keeps its own seen flag. */
@@ -844,14 +855,15 @@ export function TaskList({
     <>
       {reorder && <ReorderHint id="list">{t('reorderHint')}</ReorderHint>}
       {pageControls(true)}
-      <TaskGroup>
-      <div ref={listRef} className="dnd-list" data-next-task={nextPageTask ?? undefined} onKeyDownCapture={onBoundaryKey}>
+      <TaskGroup label={pageLabel}>
+      <div role="none" ref={listRef} className="dnd-list" data-next-task={nextPageTask ?? undefined} onKeyDownCapture={onBoundaryKey}>
         {visibleTasks.map((x, indexOnPage) => {
           const index = startIndex + indexOnPage;
           return (
             <div
               key={x.id}
               data-id={x.id}
+              role="none"
               className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
               draggable={!!reorder}
               onDragStart={
@@ -885,10 +897,10 @@ export function TaskList({
             </div>
           );
         })}
-        {reorder && <div className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(nextPageTask, '__end')} />}
+        {reorder && <div role="none" className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(nextPageTask, '__end')} />}
       </div>
-      {footer}
       </TaskGroup>
+      {footer}
       {pageControls()}
       {reorder && <div className="sr-only" role="status">{moveStatus}</div>}
     </>

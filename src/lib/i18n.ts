@@ -184,6 +184,7 @@ const en = {
   leftToday_one: '1 left',
   allDoneShort: 'All done',
   quickAddTitle: 'Quick Add',
+  quickAddOpen: 'Quick add a task for today',
   quickAddExample: 'Call Anna fri 3pm #Work p2',
   quickAddHint: 'Type it like you’d say it: dates, times, #projects, @labels and p1–p4 are picked up.',
   nothingPlanned: 'Nothing planned yet',

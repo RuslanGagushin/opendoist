@@ -28,7 +28,7 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
         <circle cx="50" cy="82" r="6" stroke="var(--line-2)" strokeWidth="2" />
         <rect x="62" y="79" width="20" height="6" rx="3" fill="var(--line-2)" />
       </svg>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {hint && <div>{hint}</div>}
     </div>
   );
@@ -218,14 +218,14 @@ export function TodayView() {
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">
             <div className="section-h">
-              <span className="title">
+              <h2 className="title" id="today-overdue-h" tabIndex={-1}>
                 <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
-              </span>
+              </h2>
               <button className="link" onClick={(e) => setResched(anchorOf(e))}>
                 {t('reschedule')}
               </button>
             </div>
-            <TaskGroup>
+            <TaskGroup label={t('overdue')}>
               {overdue.map((x) => (
                 <TaskItem key={x.id} task={x} showProject nested={false} />
               ))}
@@ -235,17 +235,17 @@ export function TodayView() {
         <div className="section">
           {overdue.length > 0 && (
             <div className="section-h">
-              <span className="title">
+              <h2 className="title">
                 {t('today')} <span className="cnt">{todays.length || ''}</span>
-              </span>
+              </h2>
             </div>
           )}
-          <TaskGroup>
+          <TaskGroup label={t('today')}>
             {todays.map((x) => (
               <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
             ))}
-            <AddTaskRow defaults={{ due: { date: today } }} />
           </TaskGroup>
+          <AddTaskRow defaults={{ due: { date: today } }} />
         </div>
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
         {resched && (
@@ -287,6 +287,9 @@ const greeting = () => {
   return t(h < 12 ? 'goodMorning' : h < 18 ? 'goodAfternoon' : 'goodEvening');
 };
 
+/** Scrolls the page instantly when the system asks for reduced motion. */
+const motionBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
 /** The day at a glance: what's late, what matters, how far along the day is, quick add, and tomorrow. */
 function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) {
   const all = useStore((s) => s.tasks);
@@ -313,6 +316,18 @@ function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) 
     setCollapsed(next);
     writeFlag(SUMMARY_KEY, next);
   };
+  // Jumps to the overdue list; its heading takes focus, so a keyboard user lands on it.
+  const showOverdue = () => {
+    document.getElementById('today-overdue')?.scrollIntoView({ behavior: motionBehavior(), block: 'start' });
+    document.getElementById('today-overdue-h')?.focus({ preventScroll: true });
+  };
+  // Focus the named task, including its name field when it is being edited.
+  const showImportant = (task: Task) => {
+    const row = document.querySelector(`.content [data-task-id="${CSS.escape(task.id)}"]`);
+    const target = row?.querySelector<HTMLElement>('button.title, .editor .hl-wrap input');
+    target?.scrollIntoView({ behavior: motionBehavior(), block: 'center' });
+    target?.focus({ preventScroll: true });
+  };
   return (
     <section className={'summary' + (collapsed ? ' collapsed' : '')} aria-label={greeting()}>
       <button className="summary-h" aria-expanded={!collapsed} aria-controls="today-tiles" onClick={toggle}>
@@ -321,21 +336,21 @@ function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) 
         <Icon name="chevronDown" size={16} className="chev" />
       </button>
       <div className="tiles" id="today-tiles" hidden={collapsed}>
-        <button className="tile" disabled={!overdue.length} onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <button className="tile" disabled={!overdue.length} onClick={showOverdue}>
           <span className="lbl tone-overdue">
             <Icon name="alert" size={16} /> {t('overdue')}
           </span>
           <span className="big">{overdue.length}</span>
           <span className="sub">{overdue.length ? t('oldestTask', { name: overdue[0].title }) : t('nothingOverdue')}</span>
         </button>
-        <div className="tile">
+        <button className="tile" disabled={!nextImportant} onClick={() => nextImportant && showImportant(nextImportant)}>
           <span className="lbl prio-ink">
             <Icon name="flag" size={16} /> {t('important')}
           </span>
           <span className="big">{important.length}</span>
           <span className="sub">{nextImportant ? named(nextImportant, 'nextUpAt', 'nextUp') : t('noImportant')}</span>
-        </div>
-        <div className="tile">
+        </button>
+        <button className="tile" disabled={!done} onClick={() => go({ kind: 'completed' })}>
           <span className="lbl">
             <Icon name="checkCircle" size={16} /> {t('tasks')}
           </span>
@@ -343,19 +358,24 @@ function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) 
             {done}
             <small> / {totalDay}</small>
           </span>
-          <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={totalDay} aria-valuenow={done} aria-label={t('doneToday', { done, n: totalDay })}>
+          <span className="bar" aria-hidden="true">
             <i style={{ width: totalDay ? (done / totalDay) * 100 + '%' : 0 }} />
           </span>
           <span className="sub">{left ? tn('leftToday', left) : t('allDoneShort')}</span>
-        </div>
+        </button>
         <div className="tile wide hide-phone">
           <span className="lbl accent">
             <Icon name="plus" size={16} /> {t('quickAddTitle')}
           </span>
-          <button className="qa-field" onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}>
-            {t('quickAddExample')}
+          <button
+            className="qa-field"
+            aria-label={t('quickAddOpen')}
+            aria-describedby="today-quickadd-hint today-quickadd-example"
+            onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}
+          >
+            <span id="today-quickadd-example">{t('quickAddExample')}</span>
           </button>
-          <span className="sub">{t('quickAddHint')}</span>
+          <span className="sub" id="today-quickadd-hint">{t('quickAddHint')}</span>
         </div>
         <button
           className="tile"
@@ -393,13 +413,11 @@ function InboxRail() {
         <span className="cnt">{inbox.length || ''}</span>
       </div>
       <div className="rail-b">
-        <TaskGroup>
-          <AddTaskRow defaults={{ project_id: null }} />
-        </TaskGroup>
+        <AddTaskRow defaults={{ project_id: null }} />
         {undated.length > 0 && (
           <div className="rail-g">
-            <div className="rail-gh">{t('noDate')}</div>
-            <TaskGroup>
+            <h3 className="rail-gh">{t('noDate')}</h3>
+            <TaskGroup label={t('noDate')}>
               {undated.map((x) => (
                 <TaskItem key={x.id} task={x} showProject={false} nested={false} />
               ))}
@@ -408,8 +426,8 @@ function InboxRail() {
         )}
         {scheduled.length > 0 && (
           <div className="rail-g">
-            <div className="rail-gh">{t('scheduled')}</div>
-            <TaskGroup>
+            <h3 className="rail-gh">{t('scheduled')}</h3>
+            <TaskGroup label={t('scheduled')}>
               {scheduled.map((x) => (
                 <TaskItem key={x.id} task={x} showProject={false} nested={false} />
               ))}
@@ -629,9 +647,9 @@ export function UpcomingView() {
           {overdue.length > 0 && from === today && (
             <div className="column" data-col="overdue">
               <div className="section-h">
-                <span className="title tone-overdue">
+                <h2 className="title tone-overdue">
                   {t('overdue')} <span className="cnt">{overdue.length}</span>
-                </span>
+                </h2>
               </div>
               {overdue.map((x) => card(x))}
             </div>
@@ -683,9 +701,9 @@ export function UpcomingView() {
       {overdue.length > 0 && from === today && (
         <div className="section">
           <div className="section-h">
-            <span className="title">{t('overdue')}</span>
+            <h2 className="title">{t('overdue')}</h2>
           </div>
-          <TaskGroup>
+          <TaskGroup label={t('overdue')}>
             {overdue.map((x) => (
               <TaskItem key={x.id} task={x} showProject nested={false} />
             ))}
@@ -697,14 +715,14 @@ export function UpcomingView() {
         return (
           <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
-              <span className="title">{dayHeading(d)}</span>
+              <h2 className="title">{dayHeading(d)}</h2>
             </div>
-            <TaskGroup>
+            <TaskGroup label={dayHeading(d)}>
               {list.map((x) => (
                 <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
               ))}
-              <AddTaskRow defaults={{ due: { date: d } }} />
             </TaskGroup>
+            <AddTaskRow defaults={{ due: { date: d } }} />
           </div>
         );
       })}
@@ -723,7 +741,7 @@ function ColumnHead({ date, open }: { date: string; open: number }) {
   const share = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="col-h">
-      <b className={diff === 0 ? 'td' : ''}>{name}</b>
+      <h2 className={diff === 0 ? 'td' : ''}>{name}</h2>
       <span className="dt">{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
       <span
         className="ring"
@@ -776,9 +794,9 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
               }}
             />
           ) : (
-            <span className="title" onDoubleClick={startRename}>
+            <h2 className="title" onDoubleClick={startRename}>
               <bdi>{section.name}</bdi> <span className="cnt">{tasks.length || ''}</span>
-            </span>
+            </h2>
           )}
           <span className="acts">
             <button className="icon-btn sm" aria-label={t('sectionActions')} aria-haspopup="menu" onClick={(e) => setMenu(anchorOf(e))}>
@@ -966,9 +984,9 @@ export function ProjectView({ id }: { id: string }) {
                 }}
               >
                 <div className="section-h">
-                  <span className="title">
+                  <h2 className="title">
                     <bdi>{s ? s.name : t('noSection')}</bdi> <span className="cnt">{list.length || ''}</span>
-                  </span>
+                  </h2>
                 </div>
                 {list.map((x) => (
                   <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
@@ -1012,7 +1030,7 @@ export function ProjectView({ id }: { id: string }) {
       {store.showCompleted[id] && done.length > 0 && (
         <div className="section">
           <div className="section-h">
-            <span className="title">{t('completed')}</span>
+            <h2 className="title">{t('completed')}</h2>
           </div>
           <TaskList tasks={done} nested={false} />
         </div>
@@ -1041,12 +1059,12 @@ export function LabelView({ id }: { id: string }) {
           </button>
         )}
       </Header>
-      <TaskGroup>
+      <TaskGroup label={label?.name}>
         {list.map((x) => (
           <TaskItem key={x.id} task={x} showProject nested={false} />
         ))}
-        <AddTaskRow defaults={{ labels: [id] }} />
       </TaskGroup>
+      <AddTaskRow defaults={{ labels: [id] }} />
       {!list.length && <Empty title={t('noTasks')} />}
     </div>
   );
@@ -1062,7 +1080,7 @@ export function FiltersView() {
       <Header title={t('filtersLabels')} />
       <div className="section">
         <div className="section-h" style={{ marginLeft: 0 }}>
-          <span className="title">{t('labels')}</span>
+          <h2 className="title">{t('labels')}</h2>
           <button className="icon-btn sm" aria-label={t('addLabel')} onClick={() => store.set({ labelDialog: { mode: 'new' } })}>
             <Icon name="plus" size={16} />
           </button>
@@ -1130,9 +1148,9 @@ export function CompletedView() {
       {[...groups].map(([d, list]) => (
         <div className="section" key={d}>
           <div className="section-h" style={{ marginLeft: 0 }}>
-            <span className="title">{dayHeading(d)}</span>
+            <h2 className="title">{dayHeading(d)}</h2>
           </div>
-          <TaskGroup>
+          <TaskGroup label={dayHeading(d)}>
             {list.map((x) => (
               <TaskItem key={x.id} task={x} showProject nested={false} />
             ))}

@@ -783,6 +783,18 @@ kbd,
 .section-h .title {
   flex: 1;
   cursor: default;
+  /* the title is an h2; it keeps the header's own size and rhythm */
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+/* A heading that takes focus (the Overdue tile lands on it) shows where focus went. */
+.section-h .title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
 }
 .section-h .cnt {
   color: var(--text-2);
@@ -1315,26 +1327,11 @@ kbd,
 .task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task::before {
   display: none;
 }
-/* the last row takes the card's lower corners: "Add task" when the list has one */
-.task-group:not(:has(> .add-task-row, > .editor)) > .task-wrap:last-child > .task:last-child,
-.task-group:not(:has(> .add-task-row, > .editor)) > .dnd-list:last-child > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child,
-.task-group > .add-task-row:last-child {
+/* the last row takes the card's lower corners */
+.task-group > .task-wrap:last-child > .task:last-child,
+.task-group > .dnd-list:last-child > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
   border-bottom-left-radius: var(--group-r);
   border-bottom-right-radius: var(--group-r);
-}
-.task-group > .add-task-row {
-  background: transparent;
-  border-radius: 10px;
-  box-shadow: none;
-}
-.task-group > .add-task-row:hover {
-  background: var(--bg-hover);
-  box-shadow: none;
-}
-.task-group > .add-task-row:first-child {
-  box-shadow: none;
-  border-top-left-radius: var(--group-r);
-  border-top-right-radius: var(--group-r);
 }
 .task-group .editor {
   margin: 6px;
@@ -2386,6 +2383,7 @@ button.tile:disabled {
   padding: 0 10px 24px;
 }
 .rail-gh {
+  margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-2);
@@ -2422,8 +2420,15 @@ button.tile:disabled {
     font-size: 1.625rem;
   }
   .summary {
+    container: today-summary / inline-size;
     padding: 12px;
     margin-bottom: 20px;
+  }
+}
+
+@container today-summary (width < 15rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2928,13 +2933,14 @@ button.tile:disabled {
   min-height: 36px;
   padding: 0 4px 8px;
 }
-.col-h b {
+.col-h h2 {
+  margin: 0;
   font-size: 1.1875rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-.col-h b.td {
+.col-h h2.td {
   color: var(--accent-text);
 }
 .col-h .dt {
@@ -2996,7 +3002,7 @@ button.tile:disabled {
   height: 120px;
   margin: 0 auto 16px;
 }
-.empty h3 {
+.empty h2 {
   color: var(--ink);
   margin: 0 0 6px;
   font-size: 1rem;

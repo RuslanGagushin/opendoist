@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { Icon, TodayIcon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
@@ -115,8 +116,8 @@ function useSync() {
   const token = useStore((s) => s.token);
   useEffect(() => {
     if (!token) return;
-    const s = useStore.getState();
-    s.refresh();
+    // Start from the cached cursor and reload through REST if the log is unavailable.
+    void useStore.getState().pull({ onStartup: true });
     const pull = () => void useStore.getState().pull();
     // The live channel wakes this device as soon as another one changes something; where it
     // cannot be opened (Android) or while it is down, polling keeps the lists current.
@@ -136,9 +137,21 @@ function useSync() {
     const vis = () => !document.hidden && pull();
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('online', vis);
+    // The Android WebView does not reliably fire visibilitychange when the app comes back.
+    let stopApp: (() => void) | null = null;
+    let gone = false;
+    if (Capacitor.isNativePlatform())
+      void import('@capacitor/app').then(({ App }) =>
+        App.addListener('appStateChange', (st) => st.isActive && pull()).then((h) => {
+          if (gone) void h.remove();
+          else stopApp = () => void h.remove();
+        }),
+      );
     const pop = () => useStore.setState({ view: viewFromHash(), selected: new Set() });
     window.addEventListener('popstate', pop);
     return () => {
+      gone = true;
+      stopApp?.();
       stopLive?.();
       useStore.setState({ live: false });
       clearInterval(iv);

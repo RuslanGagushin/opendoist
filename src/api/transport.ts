@@ -57,9 +57,9 @@ export type StreamMessage =
 
 const TIMEOUT_MS = 30_000;
 
-function withTimeout<T>(p: Promise<T>): Promise<T> {
+function withTimeout<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS);
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
     p.then(
       (v) => (clearTimeout(t), resolve(v)),
       (e) => (clearTimeout(t), reject(e)),
@@ -80,8 +80,8 @@ export function platformName(): 'electron' | 'android' | 'ios' | 'web' {
   return 'web';
 }
 
-export async function rawRequest(req: RawRequest): Promise<RawResponse> {
-  if (window.otNative) return withTimeout(window.otNative.request(req));
+export async function rawRequest(req: RawRequest, timeoutMs = TIMEOUT_MS): Promise<RawResponse> {
+  if (window.otNative) return withTimeout(window.otNative.request(req), timeoutMs);
 
   if (Capacitor.isNativePlatform()) {
     const r = await withTimeout(
@@ -93,22 +93,27 @@ export async function rawRequest(req: RawRequest): Promise<RawResponse> {
         responseType: 'text',
         disableRedirects: true,
       }),
+      timeoutMs,
     );
     const body = typeof r.data === 'string' ? r.data : r.data == null ? '' : JSON.stringify(r.data);
     return { status: r.status, headers: lower(r.headers), body };
   }
 
+  const signal = AbortSignal.timeout(timeoutMs);
   if (import.meta.env.DEV) {
-    const r = await withTimeout(
-      fetch('/__ot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) }),
-    );
+    const r = await fetch('/__ot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+      signal,
+    });
     if (!r.ok) throw new Error('network');
     return r.json();
   }
 
   const headers = { ...req.headers };
   delete headers.cookie; // browsers forbid it; production web builds use a token only
-  const r = await withTimeout(fetch(req.url, { method: req.method, headers, body: req.body, redirect: 'manual' }));
+  const r = await fetch(req.url, { method: req.method, headers, body: req.body, redirect: 'manual', signal });
   const h: Record<string, string> = {};
   r.headers.forEach((v, k) => (h[k] = v));
   return { status: r.status, headers: h, body: await r.text() };

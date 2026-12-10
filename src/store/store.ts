@@ -109,7 +109,7 @@ interface State {
   /** Full reload: every list from REST. On start, sign-in, by hand, and now and then to heal. */
   refresh(): Promise<void>;
   /** Only what changed since the last sync, read from the server's op log; a full reload when there is no cursor yet. */
-  pull(): Promise<void>;
+  pull(options?: { onStartup?: boolean }): Promise<void>;
   flush(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
@@ -170,6 +170,7 @@ const cache = load<{
   syncedAt?: number;
   cursor?: number; // the op log position the lists above reflect
   generation?: string;
+  fullAt?: number; // when the lists last came from a full reload
 } | null>('ot.cache', null);
 const prefs = load<{
   theme?: Theme;
@@ -222,7 +223,7 @@ function hashOf(v: View): string {
 let toastSeq = 1;
 /** A full reload at least this often, even while pulls keep the lists up to date. */
 const FULL_EVERY = 30 * 60_000;
-let lastFull = 0;
+let lastFull = cache?.fullAt ?? 0;
 
 /** This installation's device id for the sync API; made once, never shared between installs. */
 export function deviceId(): string {
@@ -380,6 +381,7 @@ export const useStore = create<State>((set, get) => {
       syncedAt: s.syncedAt ?? undefined,
       cursor: cursor ?? undefined,
       generation: generation ?? undefined,
+      fullAt: lastFull || undefined,
     });
   };
 
@@ -503,7 +505,7 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** What changed since `cursor`, page by page; falls back to a full reload when the log cannot be followed. */
-  const pullLog = async () => {
+  const pullLog = async (onStartup: boolean) => {
     if (!get().token) return;
     await get().flush();
     // Heal now and then: a field this client could not order (see fieldClock) is set right again.
@@ -531,8 +533,12 @@ export const useStore = create<State>((set, get) => {
       }
       set({ offline: false, syncedAt: Date.now() });
       persist();
+      // Only a full reload reads the version; after a start from the cache, fetch it in the background.
+      if (!get().serverVersion)
+        void c.health().then((h) => set({ serverVersion: h.version ?? null }), () => {});
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (onStartup) return fullLoad();
       if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) return fullLoad();
       set({ offline: true });
     }
@@ -658,13 +664,13 @@ export const useStore = create<State>((set, get) => {
       return serial(fullLoad);
     },
 
-    pull() {
+    pull({ onStartup = false } = {}) {
       if (!get().token) return Promise.resolve();
       // One waiting pull is enough: when it starts it reads everything up to the newest cursor.
       if (!pullQueued)
         pullQueued = serial(async () => {
           pullQueued = null;
-          await pullLog();
+          await pullLog(onStartup);
         });
       return pullQueued;
     },

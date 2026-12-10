@@ -116,9 +116,8 @@ function useSync() {
   const token = useStore((s) => s.token);
   useEffect(() => {
     if (!token) return;
-    // The cache is already on screen: read only what changed since its cursor (a pull falls back
-    // to a full reload when there is no cursor, or the last full one was long ago).
-    void useStore.getState().pull();
+    // Start from the cached cursor and reload through REST if the log is unavailable.
+    void useStore.getState().pull({ onStartup: true });
     const pull = () => void useStore.getState().pull();
     // The live channel wakes this device as soon as another one changes something; where it
     // cannot be opened (Android) or while it is down, polling keeps the lists current.

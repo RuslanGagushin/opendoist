@@ -99,18 +99,21 @@ export async function rawRequest(req: RawRequest, timeoutMs = TIMEOUT_MS): Promi
     return { status: r.status, headers: lower(r.headers), body };
   }
 
+  const signal = AbortSignal.timeout(timeoutMs);
   if (import.meta.env.DEV) {
-    const r = await withTimeout(
-      fetch('/__ot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) }),
-      timeoutMs,
-    );
+    const r = await fetch('/__ot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+      signal,
+    });
     if (!r.ok) throw new Error('network');
     return r.json();
   }
 
   const headers = { ...req.headers };
   delete headers.cookie; // browsers forbid it; production web builds use a token only
-  const r = await withTimeout(fetch(req.url, { method: req.method, headers, body: req.body, redirect: 'manual' }), timeoutMs);
+  const r = await fetch(req.url, { method: req.method, headers, body: req.body, redirect: 'manual', signal });
   const h: Record<string, string> = {};
   r.headers.forEach((v, k) => (h[k] = v));
   return { status: r.status, headers: h, body: await r.text() };

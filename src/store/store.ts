@@ -109,7 +109,7 @@ interface State {
   /** Full reload: every list from REST. On start, sign-in, by hand, and now and then to heal. */
   refresh(): Promise<void>;
   /** Only what changed since the last sync, read from the server's op log; a full reload when there is no cursor yet. */
-  pull(): Promise<void>;
+  pull(options?: { onStartup?: boolean }): Promise<void>;
   flush(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
@@ -505,7 +505,7 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** What changed since `cursor`, page by page; falls back to a full reload when the log cannot be followed. */
-  const pullLog = async () => {
+  const pullLog = async (onStartup: boolean) => {
     if (!get().token) return;
     await get().flush();
     // Heal now and then: a field this client could not order (see fieldClock) is set right again.
@@ -538,6 +538,7 @@ export const useStore = create<State>((set, get) => {
         void c.health().then((h) => set({ serverVersion: h.version ?? null }), () => {});
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (onStartup) return fullLoad();
       if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) return fullLoad();
       set({ offline: true });
     }
@@ -663,13 +664,13 @@ export const useStore = create<State>((set, get) => {
       return serial(fullLoad);
     },
 
-    pull() {
+    pull({ onStartup = false } = {}) {
       if (!get().token) return Promise.resolve();
       // One waiting pull is enough: when it starts it reads everything up to the newest cursor.
       if (!pullQueued)
         pullQueued = serial(async () => {
           pullQueued = null;
-          await pullLog();
+          await pullLog(onStartup);
         });
       return pullQueued;
     },

@@ -24,6 +24,10 @@ interface CallOpts {
   cookie?: string | null;
   idempotencyKey?: string;
   query?: Record<string, string | undefined>;
+  /** Give up on one attempt after this long (default 30 s). */
+  timeoutMs?: number;
+  /** Extra attempts after a network failure or timeout; only for requests that are safe to repeat. */
+  retries?: number;
 }
 
 export class OpenDoistClient {
@@ -48,15 +52,21 @@ export class OpenDoistClient {
     if (o.idempotencyKey) headers['idempotency-key'] = o.idempotencyKey;
 
     let res;
-    try {
-      res = await rawRequest({
-        url: `${this.server}/api/v1${path}${q}`,
-        method: o.method ?? 'GET',
-        headers,
-        body: o.body === undefined ? undefined : JSON.stringify(o.body),
-      });
-    } catch (e) {
-      throw new ApiError(0, 'network', String((e as Error)?.message ?? e));
+    for (let left = o.retries ?? 0; ; left--) {
+      try {
+        res = await rawRequest(
+          {
+            url: `${this.server}/api/v1${path}${q}`,
+            method: o.method ?? 'GET',
+            headers,
+            body: o.body === undefined ? undefined : JSON.stringify(o.body),
+          },
+          o.timeoutMs,
+        );
+        break;
+      } catch (e) {
+        if (left <= 0) throw new ApiError(0, 'network', String((e as Error)?.message ?? e));
+      }
     }
     let data: unknown = null;
     if (res.body) {
@@ -174,6 +184,10 @@ export class OpenDoistClient {
       await this.call<SyncPage>('/sync', {
         method: 'POST',
         body: { device, cursor, ops: [], features: pushOnly ? ['push_only'] : [], tzOffset: -new Date().getTimezoneOffset() },
+        // A stalled connection after waking the phone fails fast and is tried once more; the
+        // exchange only reads (ops: []), so repeating it is harmless.
+        timeoutMs: 10_000,
+        retries: 1,
       })
     ).data;
   }

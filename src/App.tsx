@@ -132,17 +132,22 @@ function useSync() {
     let tick = 0;
     const iv = setInterval(() => {
       tick++;
-      if ((!document.hidden && !useStore.getState().live) || tick % 10 === 0) pull();
+      const st = useStore.getState();
+      if ((!document.hidden && (!st.live || st.offline)) || tick % 10 === 0) pull();
     }, 30_000);
-    const vis = () => !document.hidden && pull();
+    const resume = () => {
+      stopLive?.reconnect(); // its onUp pulls too once the stream is back
+      pull();
+    };
+    const vis = () => !document.hidden && resume();
     document.addEventListener('visibilitychange', vis);
-    window.addEventListener('online', vis);
+    window.addEventListener('online', resume);
     // The Android WebView does not reliably fire visibilitychange when the app comes back.
     let stopApp: (() => void) | null = null;
     let gone = false;
     if (Capacitor.isNativePlatform())
       void import('@capacitor/app').then(({ App }) =>
-        App.addListener('appStateChange', (st) => st.isActive && pull()).then((h) => {
+        App.addListener('appStateChange', (st) => st.isActive && resume()).then((h) => {
           if (gone) void h.remove();
           else stopApp = () => void h.remove();
         }),
@@ -156,7 +161,7 @@ function useSync() {
       useStore.setState({ live: false });
       clearInterval(iv);
       document.removeEventListener('visibilitychange', vis);
-      window.removeEventListener('online', vis);
+      window.removeEventListener('online', resume);
       window.removeEventListener('popstate', pop);
     };
   }, [token]);

@@ -16,7 +16,7 @@ export interface LiveHandlers {
 }
 
 /** Keeps the channel open, reconnecting with jittered backoff (1 s to 30 s). Returns stop(), or null if this platform cannot stream. */
-export function startLive(request: () => RawRequest, h: LiveHandlers): (() => void) | null {
+export function startLive(request: () => RawRequest, h: LiveHandlers): ((() => void) & { reconnect(): void }) | null {
   let stopped = false;
   let close: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -87,7 +87,7 @@ export function startLive(request: () => RawRequest, h: LiveHandlers): (() => vo
     window.removeEventListener('online', online);
     return null;
   }
-  return () => {
+  const stop = () => {
     stopped = true;
     window.removeEventListener('online', online);
     if (timer) clearTimeout(timer);
@@ -95,4 +95,16 @@ export function startLive(request: () => RawRequest, h: LiveHandlers): (() => vo
     close = null;
     if (up) (up = false), h.onDown();
   };
+  // A phone that slept leaves the stream dead without any notice: drop it and open a fresh one.
+  stop.reconnect = () => {
+    if (stopped) return;
+    if (timer) clearTimeout(timer);
+    timer = null;
+    close?.();
+    close = null;
+    if (up) (up = false), h.onDown();
+    attempt = 0;
+    connect();
+  };
+  return stop;
 }

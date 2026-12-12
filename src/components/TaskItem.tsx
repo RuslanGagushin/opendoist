@@ -1,4 +1,4 @@
-import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
@@ -534,16 +534,39 @@ export function TaskGroup({ children, label }: { children: ReactNode; label?: st
   );
 }
 
-/** One-time, dismissible touch hint. Each surface keeps its own seen flag. */
+/**
+ * One-time, dismissible touch hint. Each surface keeps its own seen flag, and a page shows it
+ * once: when several lists on one page carry the same hint (a project's sections), only the
+ * first one mounted draws it, and "Got it" dismisses it everywhere.
+ */
+const hintOwners = new Map<string, symbol[]>();
+const hintSeen = new Set<string>();
+const hintSubs = new Set<() => void>();
+const hintChanged = () => hintSubs.forEach((f) => f());
+const hintSubscribe = (f: () => void) => {
+  hintSubs.add(f);
+  return () => void hintSubs.delete(f);
+};
+function hintWasSeen(id: string) {
+  if (hintSeen.has(id)) return true;
+  try {
+    if (localStorage.getItem('ot.reorderHint.' + id) === '1') hintSeen.add(id);
+  } catch {}
+  return hintSeen.has(id);
+}
+
 export function ReorderHint({ id, children }: { id: string; children: ReactNode }) {
-  const [seen, setSeen] = useState(() => {
-    try {
-      return localStorage.getItem('ot.reorderHint.' + id) === '1';
-    } catch {
-      return false;
-    }
-  });
-  if (seen) return null;
+  const [me] = useState(() => Symbol(id));
+  useEffect(() => {
+    hintOwners.set(id, [...(hintOwners.get(id) ?? []), me]);
+    hintChanged();
+    return () => {
+      hintOwners.set(id, (hintOwners.get(id) ?? []).filter((x) => x !== me));
+      hintChanged();
+    };
+  }, [id, me]);
+  const shown = useSyncExternalStore(hintSubscribe, () => !hintWasSeen(id) && hintOwners.get(id)?.[0] === me);
+  if (!shown) return null;
   return (
     <div className="reorder-hint" role="note">
       <Icon name="grip" size={16} />
@@ -554,7 +577,8 @@ export function ReorderHint({ id, children }: { id: string; children: ReactNode 
           try {
             localStorage.setItem('ot.reorderHint.' + id, '1');
           } catch {}
-          setSeen(true);
+          hintSeen.add(id);
+          hintChanged();
         }}
       >
         {t('gotIt')}

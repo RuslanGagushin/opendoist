@@ -449,6 +449,7 @@ export function UpcomingView() {
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
+  const [resched, setResched] = useState<Anchor>(null);
   // The list's first day (never before today), the week the strip shows, and the day it marks.
   // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
   // A day picked elsewhere (Today's strip, the Tomorrow tile) opens the list at it, once.
@@ -700,8 +701,14 @@ export function UpcomingView() {
       </div>
       {overdue.length > 0 && from === today && (
         <div className="section">
+          {/* the same head as Today's: red, counted, and one way to move them all */}
           <div className="section-h">
-            <h2 className="title">{t('overdue')}</h2>
+            <h2 className="title">
+              <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
+            </h2>
+            <button className="link" onClick={(e) => setResched(anchorOf(e))}>
+              {t('reschedule')}
+            </button>
           </div>
           <TaskGroup label={t('overdue')}>
             {overdue.map((x) => (
@@ -709,6 +716,18 @@ export function UpcomingView() {
             ))}
           </TaskGroup>
         </div>
+      )}
+      {resched && (
+        <DatePicker
+          anchor={resched}
+          onClose={() => setResched(null)}
+          due={null}
+          recurrence={null}
+          onChange={(due) => {
+            if (!due) return;
+            for (const x of overdue) store.updateTask(x.id, { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } });
+          }}
+        />
       )}
       {days.map((d) => {
         const list = dayList(d);

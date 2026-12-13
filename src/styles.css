@@ -4192,10 +4192,20 @@ label.settings-row {
   overflow: hidden;
 }
 .day-toggle {
+  position: relative;
   color: var(--text-3);
+  background: transparent;
 }
-.day-toggle:hover {
-  background: var(--bg-hover);
+/* 44px touch target without a 44px box: the fill stays 32px and clear of its neighbours. */
+.day-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+@media (hover: hover) {
+  .day-toggle:hover {
+    background: var(--bg-hover);
+  }
 }
 .day-next {
   flex: 1 1 240px;
@@ -4470,18 +4480,14 @@ label.settings-row {
   }
   .day-progress {
     /* Leaves room for the 44px toggle so both share one row. */
-    flex: 1 1 calc(100% - 56px);
+    flex: 1 1 calc(100% - 44px);
     margin-left: 0;
   }
   .day-progress .bar {
     flex: 1;
     width: auto;
   }
-  .day-toggle {
-    width: 44px;
-    height: 44px;
-    margin-block: -8px;
-  }
+
   .task .title {
     font-size: 1rem;
   }

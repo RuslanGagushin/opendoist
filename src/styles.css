@@ -4274,10 +4274,13 @@ button.tile:disabled {
   font-size: 1rem;
 }
 .panel-switch,
-.panel-week-nav {
+.panel-week-nav,
+.offline-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   justify-content: space-between;
   padding: 10px;
-  gap: 4px;
 }
 .panel-switch {
   border-bottom: 1px solid var(--line);

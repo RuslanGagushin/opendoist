@@ -1,3 +1,4 @@
+import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
@@ -152,7 +153,7 @@ function useSync() {
           else stopApp = () => void h.remove();
         }),
       );
-    const pop = () => useStore.setState({ view: viewFromHash(), selected: new Set() });
+    const pop = () => useStore.setState({ view: viewFromHash(), detailTaskId:null, selected: new Set() });
     window.addEventListener('popstate', pop);
     return () => {
       gone = true;
@@ -198,7 +199,9 @@ function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
   const count = useStore((s) => todayCount(s.tasks, s.projects, todayYmd()));
-  const inBrowse = v.kind === 'browse' || v.kind === 'project' || v.kind === 'label' || v.kind === 'filters' || v.kind === 'completed' || v.kind === 'calendar';
+  const tabs = useLayout((s) => s.tabs);
+  const inBrowse = v.kind !== 'today' && !tabs.some((k) => k === v.kind);
+  const shortcut = (kind: (typeof tabs)[number]) => tab(kind, <Icon name={kind === 'completed' ? 'checkCircle' : kind} size={24} />, t(kind), v.kind === kind);
   const tab = (kind: View['kind'], icon: React.ReactNode, label: string, on: boolean, badge?: number) => (
     <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(kind === 'search' ? { kind, q: '' } : ({ kind } as View))}>
       {icon}
@@ -208,12 +211,41 @@ function TabBar() {
   );
   return (
     <nav className="tabbar">
-      {tab('inbox', <Icon name="inbox" size={24} />, t('inbox'), v.kind === 'inbox')}
+      {shortcut(tabs[0])}
       {tab('today', <TodayIcon size={24} />, t('today'), v.kind === 'today', count)}
-      {tab('upcoming', <Icon name="upcoming" size={24} />, t('upcoming'), v.kind === 'upcoming')}
-      {tab('search', <Icon name="search" size={24} />, t('search'), v.kind === 'search')}
+      {shortcut(tabs[1])}
+      {shortcut(tabs[2])}
       {tab('browse', <Icon name="grid" size={24} />, t('browse'), inBrowse)}
     </nav>
+  );
+}
+
+/**
+ * The phone's add button. It steps aside while a list scrolls down, so it never sits on the
+ * row being read, and comes back on the way up or at the end of the list.
+ */
+function Fab() {
+  const set = useStore((s) => s.set);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const last = new WeakMap<Element, number>();
+    const onScroll = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement)) return;
+      const prev = last.get(el) ?? el.scrollTop;
+      last.set(el, el.scrollTop);
+      const delta = el.scrollTop - prev;
+      if (Math.abs(delta) < 6) return;
+      const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+      setAway(delta > 0 && el.scrollTop > 48 && !atEnd);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+  return (
+    <button className={'fab' + (away ? ' away' : '')} aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
+      <Icon name="plus" size={28} />
+    </button>
   );
 }
 
@@ -241,6 +273,7 @@ function TopBar() {
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const { title, condensed } = useChrome();
   const phone = usePhone();
+  const tabs = useLayout((s) => s.tabs);
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
@@ -268,23 +301,42 @@ function TopBar() {
           <span className="lbl">{t('searchOrAdd')}</span>
           {characterShortcuts && <kbd aria-hidden="true">/</kbd>}
         </button>
-        <div className="island">
-          <button className="icon-btn" onClick={() => set({ quickAdd: { open: true } })} title={t('addTask') + (characterShortcuts ? ' (Q)' : '')} aria-label={t('addTask')}>
-            <Icon name="plus" size={18} />
-          </button>
-        </div>
+        {view.kind === 'today' ? (
+          <span />
+        ) : (
+          <div className="island">
+            <button
+              className="icon-btn"
+              onClick={() => set({ quickAdd: { open: true } })}
+              title={t('addTask') + (characterShortcuts ? ' (Q)' : '')}
+              aria-label={t('addTask')}
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          </div>
+        )}
       </div>
     );
   }
   // On a phone, a list opened from Browse gets a way back to it.
-  const back = view.kind === 'project' || view.kind === 'label' || view.kind === 'filters' || view.kind === 'completed' || view.kind === 'calendar';
+  const back =
+    !tabs.some((k) => k === view.kind) &&
+    (view.kind === 'project' ||
+      view.kind === 'label' ||
+      view.kind === 'filters' ||
+      view.kind === 'completed' ||
+      view.kind === 'calendar' ||
+      view.kind === 'upcoming' ||
+      view.kind === 'search' ||
+      view.kind === 'inbox');
   return (
     // With nothing to go back to, the bar holds only the condensed title: it floats over
     // the list, invisible until the large title scrolls away, instead of taking a blank strip.
     <div className={'topbar' + (condensed ? ' condensed' : '') + (!back ? ' float' : '')}>
       {back && (
-        <button className="icon-btn" onClick={goBack} aria-label={t('back')}>
+        <button className="back-btn" onClick={goBack}>
           <Icon name="chevronLeft" size={22} />
+          {navDepth() > 0 ? t('back') : t('browse')}
         </button>
       )}
       <span className="ttl" aria-hidden={!condensed}>
@@ -301,6 +353,8 @@ function OfflineBanner() {
   const pending = useStore((s) => s.pending);
   const syncedAt = useStore((s) => s.syncedAt);
   const refresh = useStore((s) => s.refresh);
+  const [expanded, expand] = useState(false);
+  const phone = usePhone();
   const [trying, setTrying] = useState(false);
   const retry = async () => {
     setTrying(true);
@@ -313,10 +367,17 @@ function OfflineBanner() {
   // The status text stays mounted so screen readers hear it when it changes.
   return (
     <div className="banner" hidden={!offline}>
-      <span className="msg" role="status">
+      {phone && (
+        <button className="offline-toggle" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          {t('offlineShort')}
+          {pending ? ' · ' + pending + ' pending' : ''}
+          <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={14} />
+        </button>
+      )}
+      <span className={phone && !expanded ? 'sr-only' : 'msg'} role="status">
         {offline ? (pending ? tn('offlinePending', pending) : t('offline')) : null}
       </span>
-      {offline && syncedAt && <span className="when">{lastSyncedLabel(syncedAt)}</span>}
+      {offline && (!phone || expanded) && syncedAt && <span className="when">{lastSyncedLabel(syncedAt)}</span>}
       {offline && (
         <button className="retry" onClick={retry} disabled={trying}>
           {trying ? t('connecting') : t('tryAgain')}
@@ -327,12 +388,12 @@ function OfflineBanner() {
 }
 
 export function App() {
+  const density = useLayout(s => s.density);
   useTheme();
   useShortcuts();
   useSync();
   useResponsiveSidebar();
   const token = useStore((s) => s.token);
-  const set = useStore((s) => s.set);
 
   if (!token)
     return (
@@ -343,7 +404,7 @@ export function App() {
     );
 
   return (
-    <div className="app">
+    <div className="app" data-density={density}>
       <Sidebar />
       <main className="main">
         <OfflineBanner />
@@ -354,9 +415,7 @@ export function App() {
         <BulkBar />
       </main>
       <TabBar />
-      <button className="fab" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
-        <Icon name="plus" size={28} />
-      </button>
+      <Fab />
       <QuickAdd />
       <TaskDetail />
       <ProjectDialogHost />

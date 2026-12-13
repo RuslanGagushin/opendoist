@@ -19,6 +19,7 @@ export function useTouchCardDrag(
   useEffect(() => {
     const board = boardRef.current;
     if (!board || !enabled) return;
+    const timeline = board.querySelector<HTMLElement>('.time-board');
     let timer = 0;
     let raf = 0;
     let card: HTMLElement | null = null;
@@ -53,6 +54,14 @@ export function useTouchCardDrag(
     };
     const tick = () => {
       if (!card?.isConnected) return reset();
+      if (timeline) {
+        const rect = timeline.getBoundingClientRect();
+        if (y > rect.top && y < rect.bottom) {
+          const before = timeline.scrollTop;
+          timeline.scrollTop += (Math.max(0, y - rect.bottom + 48) - Math.max(0, rect.top + 48 - y)) / 4;
+          if (before !== timeline.scrollTop) highlight();
+        }
+      }
       const b = board.getBoundingClientRect();
       const edge = Math.min(48, b.width / 2);
       const left = Math.min(edge, Math.max(0, b.left + edge - x));

@@ -21,7 +21,20 @@ function autosize(el: HTMLTextAreaElement | null) {
 }
 
 export function TaskDetail() {
-  const store = useSlice('client', 'deleteTask', 'detailTaskId', 'duplicateTask', 'labels', 'projects', 'sections', 'set', 'tasks', 'toast', 'updateTask', 'user');
+  const store = useSlice(
+    'client',
+    'deleteTask',
+    'detailTaskId',
+    'duplicateTask',
+    'labels',
+    'projects',
+    'sections',
+    'set',
+    'tasks',
+    'toast',
+    'updateTask',
+    'user',
+  );
   const id = store.detailTaskId;
   const task = store.tasks.find((x) => x.id === id);
   const [title, setTitle] = useState('');
@@ -32,6 +45,20 @@ export function TaskDetail() {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
   const dlgRef = useRef<HTMLDivElement>(null);
+  const today = useStore((s) => s.view.kind === 'today');
+  const [wide, setWide] = useState(() => window.innerWidth >= 1240);
+  useEffect(() => {
+    const resize = () => setWide(window.innerWidth >= 1240);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  const dock = today && wide;
+  const drafts = useRef(new Map<string, string>());
+  useEffect(() => {
+    setDraft(id ? (drafts.current.get(id) ?? '') : '');
+    setPop(null);
+    dlgRef.current?.querySelector('.cols')?.scrollTo(0, 0);
+  }, [id]);
   const trap = useFocusTrap(dlgRef, !!task, () => dlgRef.current);
 
   // Size the title and description to their text after layout, and again whenever the width changes
@@ -95,7 +122,13 @@ export function TaskDetail() {
   useEffect(() => {
     if (!id) return;
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.pop') && !document.querySelector('.scrim.center')) closeRef.current();
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        !document.querySelector('.detail-dock ~ .scrim, .scrim.sheet, .pop') &&
+        !document.querySelector('.scrim.center')
+      )
+        closeRef.current();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -116,9 +149,7 @@ export function TaskDetail() {
   const tl = store.labels.filter((l) => task.labels?.includes(l.id)).sort(byPos);
 
   // up / down through the siblings of the current list
-  const siblings = store.tasks
-    .filter((x) => x.project_id === task.project_id && x.parent_id === task.parent_id && !x.completed_at)
-    .sort(byPos);
+  const siblings = store.tasks.filter((x) => x.project_id === task.project_id && x.parent_id === task.parent_id && !x.completed_at).sort(byPos);
   const idx = siblings.findIndex((x) => x.id === task.id);
 
   const saveTitle = () => title.trim() && title !== task.title && store.updateTask(task.id, { title: title.trim() });
@@ -127,29 +158,33 @@ export function TaskDetail() {
   const sendComment = async () => {
     const body = draft.trim();
     if (!body) return;
+    drafts.current.delete(task.id);
     setDraft('');
     try {
       const c = await store.client().addComment(task.id, body);
-      setComments((cs) => [...(cs ?? []), c]);
+      if (useStore.getState().detailTaskId === task.id) setComments((cs) => [...(cs ?? []), c]);
     } catch (e) {
       store.toast(t('syncError', { msg: String((e as Error).message) }));
-      setDraft(body);
+      if (!drafts.current.has(task.id)) {
+        drafts.current.set(task.id, body);
+        if (useStore.getState().detailTaskId === task.id) setDraft(body);
+      }
     }
   };
 
   const me = store.user;
 
   return (
-    <div className="scrim full" onMouseDown={close}>
+    <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
       <div
         ref={dlgRef}
         className="modal detail"
-        role="dialog"
-        aria-modal="true"
+        role={dock ? 'region' : 'dialog'}
+        aria-modal={dock ? undefined : true}
         aria-label={task.title}
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={trap}
+        onKeyDown={dock ? undefined : trap}
       >
         <div className="modal-h detail-h">
           <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
@@ -230,10 +265,7 @@ export function TaskDetail() {
               {openKids.map((k) => (
                 <TaskItem key={k.id} task={k} />
               ))}
-              <AddTaskRow
-                label={t('addSubtask')}
-                defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }}
-              />
+              <AddTaskRow label={t('addSubtask')} defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }} />
             </div>
 
             <div className="blk">
@@ -287,6 +319,7 @@ export function TaskDetail() {
                       placeholder={t('writeComment')}
                       value={draft}
                       onChange={(e) => {
+                        drafts.current.set(task.id, e.target.value);
                         setDraft(e.target.value);
                         autosize(e.target);
                       }}
@@ -296,7 +329,13 @@ export function TaskDetail() {
                     />
                     {draft.trim() && (
                       <div className="row">
-                        <button className="btn secondary" onClick={() => setDraft('')}>
+                        <button
+                          className="btn secondary"
+                          onClick={() => {
+                            drafts.current.delete(task.id);
+                            setDraft('');
+                          }}
+                        >
                           {t('cancel')}
                         </button>
                         <button className="btn primary" onClick={sendComment}>
@@ -330,7 +369,11 @@ export function TaskDetail() {
                 <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
                 {task.recurrence && <Icon name="repeat" size={14} />}
               </button>
-              {task.recurrence && <div className="hint" style={{ paddingLeft: 8 }}>{task.recurrence}</div>}
+              {task.recurrence && (
+                <div className="hint" style={{ paddingLeft: 8 }}>
+                  {task.recurrence}
+                </div>
+              )}
             </div>
             {task.deadline && (
               <div className="prop">
@@ -432,7 +475,12 @@ export function QuickAdd() {
   const close = () => store.set({ quickAdd: { open: false } });
   return (
     <div className="scrim sheet" onMouseDown={close}>
-      <div ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={t('addTask')}
+      <div
+        ref={ref}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('addTask')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           trap(e);
@@ -441,6 +489,7 @@ export function QuickAdd() {
         }}
       >
         <QuickAddEditor onClose={close} />
+        <p className="quick-example">{t('quickAddExample')}</p>
       </div>
     </div>
   );

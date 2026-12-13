@@ -1,3 +1,4 @@
+import { useLayout } from '../store/layout';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Section, Task } from '../api/types';
 import { confirmAsk } from '../components/Dialogs';
@@ -5,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
-import { addDays, cap, dayDiff, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, dueTone, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
@@ -179,18 +180,38 @@ export function TodayView() {
   const projects = useStore((s) => s.projects);
   const updateTask = useStore((s) => s.updateTask);
   const set = useStore((s) => s.set);
+  const { panel, hidden } = useLayout();
+  const [panelDate, setPanelDate] = useState(todayYmd);
+  // Refresh both the next appointment and the day groups at the minute boundary.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refreshClock = () => setNow(new Date());
+    const timer = window.setTimeout(refreshClock, 60000 - (Date.now() % 60000) + 20);
+    document.addEventListener('visibilitychange', refreshClock);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refreshClock);
+    };
+  }, [now]);
+  const viewing = useStore((s) => !!s.detailTaskId && s.tasks.some((x) => x.id === s.detailTaskId));
   const [resched, setResched] = useState<Anchor>(null);
   const today = todayYmd();
   const open = liveTasks(all, projects);
   const pref = useStore((s) => s.sortOf('today'));
   // Default order: overdue by date, today by time; then priority, then manual order.
   const overdue = sortTasks(
-    roots(open.filter((x) => x.due && x.due.date < today), all),
+    roots(
+      open.filter((x) => x.due && x.due.date < today),
+      all,
+    ),
     pref,
     (a, b) => a.due!.date.localeCompare(b.due!.date) || a.priority - b.priority || byPos(a, b),
   );
   const todays = sortTasks(
-    roots(open.filter((x) => x.due?.date === today), all),
+    roots(
+      open.filter((x) => x.due?.date === today),
+      all,
+    ),
     pref,
     (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority || byPos(a, b),
   );
@@ -209,12 +230,21 @@ export function TodayView() {
             </>
           }
         >
-          <ViewMenu sortKey="today" manualLabel="sortDefault" />
-          <button className="btn pill primary hide-phone" onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}>
-            <Icon name="plus" size={16} /> {t('newTask')}
+          <button
+            className="icon-btn rail-toggle"
+            aria-label={t('sidePanel')}
+            aria-expanded={!hidden || viewing}
+            title={t('sidePanel')}
+            onClick={() => {
+              if (viewing) set({ detailTaskId: null });
+              useLayout.setState({ hidden: viewing || !hidden });
+            }}
+          >
+            <Icon name="sidebar" size={18} />
           </button>
+          <ViewMenu sortKey="today" manualLabel="sortDefault" />
         </Header>
-        <TodaySummary overdue={overdue} todays={todays} />
+        <TodaySummary overdue={overdue} todays={todays} now={now} />
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">
             <div className="section-h">
@@ -248,6 +278,7 @@ export function TodayView() {
           <AddTaskRow defaults={{ due: { date: today } }} />
         </div>
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
+        <TomorrowList />
         {resched && (
           <DatePicker
             anchor={resched}
@@ -261,137 +292,153 @@ export function TodayView() {
           />
         )}
       </div>
-      <InboxRail />
+      {!hidden && !viewing && (
+        <aside className="rail" aria-label={t('sidePanel')}>
+          <div className="panel-switch">
+            {(['inbox', 'calendar'] as const).map((key) => (
+              <button key={key} aria-pressed={panel === key} onClick={() => useLayout.setState({ panel: key })}>
+                <Icon name={key} size={16} />
+                {t(key)}
+              </button>
+            ))}
+            <button aria-label={t('hideSidePanel')} onClick={() => useLayout.setState({ hidden: true })}>
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+          {panel === 'inbox' ? <InboxRail /> : <PanelWeek date={panelDate} select={setPanelDate} />}
+        </aside>
+      )}
     </div>
   );
 }
 
 // Whether the day's summary is folded; kept on this device only.
-const SUMMARY_KEY = 'ot.todaySummaryCollapsed';
-const readFlag = (key: string) => {
-  try {
-    return localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-};
-const writeFlag = (key: string, on: boolean) => {
-  try {
-    if (on) localStorage.setItem(key, '1');
-    else localStorage.removeItem(key);
-  } catch {}
-};
-
-const greeting = () => {
-  const h = new Date().getHours();
-  return t(h < 12 ? 'goodMorning' : h < 18 ? 'goodAfternoon' : 'goodEvening');
-};
-
-/** Scrolls the page instantly when the system asks for reduced motion. */
-const motionBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-
-/** The day at a glance: what's late, what matters, how far along the day is, quick add, and tomorrow. */
-function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) {
-  const all = useStore((s) => s.tasks);
-  const projects = useStore((s) => s.projects);
-  const set = useStore((s) => s.set);
-  const go = useStore((s) => s.go);
-  const today = todayYmd();
-  const tomorrow = ymd(addDays(parseYmd(today), 1));
-  const startOfToday = parseYmd(today).getTime();
-  // Done today: top-level tasks completed since midnight (a recurring one counts once it moved on).
-  const done = all.filter((x) => x.completed_at && x.completed_at >= startOfToday && !x.parent_id && !x.skipped && !x.deleted_at).length;
-  const left = overdue.length + todays.length;
-  const totalDay = done + left;
+function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[]; now: Date }) {
+  const { tasks, set, go } = useSlice('tasks', 'set', 'go');
+  const expanded = useLayout((s) => s.summary);
+  const midnight = parseYmd(todayYmd()).getTime();
+  const done = tasks.filter((x) => x.completed_at && x.completed_at >= midnight && !x.parent_id && !x.skipped && !x.deleted_at).length;
+  const total = done + overdue.length + todays.length;
   const important = [...overdue, ...todays].filter((x) => x.priority <= 2);
-  const nextImportant = [...important].sort((a, b) => (a.due?.time ?? '99').localeCompare(b.due?.time ?? '99'))[0];
-  const tomorrowTasks = roots(liveTasks(all, projects).filter((x) => x.due?.date === tomorrow), all).sort(
-    (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority,
-  );
-  const first = tomorrowTasks[0];
-  const named = (x: Task, at: Key, plain: Key) => (x.due?.time ? t(at, { name: x.title, time: x.due.time }) : t(plain, { name: x.title }));
-  const [collapsed, setCollapsed] = useState(() => readFlag(SUMMARY_KEY));
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    writeFlag(SUMMARY_KEY, next);
-  };
-  // Jumps to the overdue list; its heading takes focus, so a keyboard user lands on it.
-  const showOverdue = () => {
-    document.getElementById('today-overdue')?.scrollIntoView({ behavior: motionBehavior(), block: 'start' });
-    document.getElementById('today-overdue-h')?.focus({ preventScroll: true });
-  };
-  // Focus the named task, including its name field when it is being edited.
-  const showImportant = (task: Task) => {
-    const row = document.querySelector(`.content [data-task-id="${CSS.escape(task.id)}"]`);
-    const target = row?.querySelector<HTMLElement>('button.title, .editor .hl-wrap input');
-    target?.scrollIntoView({ behavior: motionBehavior(), block: 'center' });
-    target?.focus({ preventScroll: true });
-  };
+  const clock = now.toTimeString().slice(0, 5);
+  const next = todays.filter((x) => x.due?.time && x.due.time >= clock).sort(byTime)[0];
+  if (!total) return null;
   return (
-    <section className={'summary' + (collapsed ? ' collapsed' : '')} aria-label={greeting()}>
-      <button className="summary-h" aria-expanded={!collapsed} aria-controls="today-tiles" onClick={toggle}>
-        <b>{greeting()}</b>
-        {totalDay > 0 && <span>{t('doneToday', { done, n: totalDay })}</span>}
-        <Icon name="chevronDown" size={16} className="chev" />
+    <section className="day-summary" aria-label={t('dayOverview')}>
+      <button className="day-stats" aria-expanded={expanded} onClick={() => useLayout.setState({ summary: !expanded })}>
+        {!!overdue.length && <span className="tone-overdue">{t('nOverdue', { n: overdue.length })}</span>}
+        {!!important.length && <span>{t('nHighPriority', { n: important.length })}</span>}
+        <span>{t('doneOfTotal', { done, n: total })}</span>
+        <span className="day-progress">
+          <i style={{ width: (done / total) * 100 + '%' }} />
+        </span>
+        <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
       </button>
-      <div className="tiles" id="today-tiles" hidden={collapsed}>
-        <button className="tile" disabled={!overdue.length} onClick={showOverdue}>
-          <span className="lbl tone-overdue">
-            <Icon name="alert" size={16} /> {t('overdue')}
-          </span>
-          <span className="big">{overdue.length}</span>
-          <span className="sub">{overdue.length ? t('oldestTask', { name: overdue[0].title }) : t('nothingOverdue')}</span>
-        </button>
-        <button className="tile" disabled={!nextImportant} onClick={() => nextImportant && showImportant(nextImportant)}>
-          <span className="lbl prio-ink">
-            <Icon name="flag" size={16} /> {t('important')}
-          </span>
-          <span className="big">{important.length}</span>
-          <span className="sub">{nextImportant ? named(nextImportant, 'nextUpAt', 'nextUp') : t('noImportant')}</span>
-        </button>
-        <button className="tile" disabled={!done} onClick={() => go({ kind: 'completed' })}>
-          <span className="lbl">
-            <Icon name="checkCircle" size={16} /> {t('tasks')}
-          </span>
-          <span className="big">
-            {done}
-            <small> / {totalDay}</small>
-          </span>
-          <span className="bar" aria-hidden="true">
-            <i style={{ width: totalDay ? (done / totalDay) * 100 + '%' : 0 }} />
-          </span>
-          <span className="sub">{left ? tn('leftToday', left) : t('allDoneShort')}</span>
-        </button>
-        <div className="tile wide hide-phone">
-          <span className="lbl accent">
-            <Icon name="plus" size={16} /> {t('quickAddTitle')}
-          </span>
-          <button
-            className="qa-field"
-            aria-label={t('quickAddOpen')}
-            aria-describedby="today-quickadd-hint today-quickadd-example"
-            onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}
-          >
-            <span id="today-quickadd-example">{t('quickAddExample')}</span>
-          </button>
-          <span className="sub" id="today-quickadd-hint">{t('quickAddHint')}</span>
+      {expanded && (
+        <div className="day-breakdown">
+          {important.map((task) => (
+            <button key={task.id} className="day-item" onClick={() => set({ detailTaskId: task.id })}>
+              <span className={'m prio p' + task.priority}>P{task.priority}</span>
+              <span className="t" dir="auto">
+                {task.title}
+              </span>
+              {task.due?.time && <time className={'tone-' + dueTone(task.due)}>{task.due.time}</time>}
+              <Icon name="chevronRight" size={16} />
+            </button>
+          ))}
+          {done > 0 && (
+            <button className="link" onClick={() => go({ kind: 'completed' })}>
+              {tn('completedToday', done)}
+            </button>
+          )}
         </div>
-        <button
-          className="tile"
-          onClick={() => {
-            useChrome.setState({ focus: tomorrow });
-            go({ kind: 'upcoming' });
-          }}
-        >
-          <span className="lbl">
-            <Icon name="upcoming" size={16} /> {t('tomorrow')}
-          </span>
-          <span className="big">{tomorrowTasks.length}</span>
-          <span className="sub">{first ? named(first, 'firstTaskAt', 'firstTask') : t('nothingPlanned')}</span>
+      )}
+      {next && (
+        <button className="day-next" onClick={() => set({ detailTaskId: next.id })}>
+          <span>{t('nextUpLabel')}</span>
+          <time>{next.due?.time}</time>
+          <strong dir="auto">{next.title}</strong>
+          <Icon name="chevronRight" size={16} />
+        </button>
+      )}
+    </section>
+  );
+}
+
+function TomorrowList() {
+  const { tasks, projects } = useSlice('tasks', 'projects');
+  const date = ymd(addDays(parseYmd(todayYmd()), 1));
+  const list = roots(
+    liveTasks(tasks, projects).filter((x) => x.due?.date === date),
+    tasks,
+  ).sort(byTime);
+  if (!list.length) return null;
+  return (
+    <details className="tomorrow-list">
+      <summary>
+        {t('tomorrow')} · {list.length}
+      </summary>
+      <TaskGroup label={t('tomorrow')}>
+        {list.map((task) => (
+          <TaskItem key={task.id} task={task} day={date} showProject nested={false} />
+        ))}
+      </TaskGroup>
+    </details>
+  );
+}
+
+function PanelWeek({ date, select }: { date: string; select: (date: string) => void }) {
+  const { tasks, projects, go } = useSlice('tasks', 'projects', 'go');
+
+  const day = parseYmd(date);
+  const start = startOfWeek(day);
+  const list = roots(
+    liveTasks(tasks, projects).filter((x) => x.due?.date === date),
+    tasks,
+  ).sort(byTime);
+  return (
+    <div className="rail-b">
+      <div className="panel-week-nav">
+        <button className="icon-btn" aria-label="Previous week" onClick={() => select(ymd(addDays(day, -7)))}>
+          <Icon name="chevronLeft" />
+        </button>
+        <button onClick={() => select(todayYmd())}>{day.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</button>
+        <button className="icon-btn" aria-label="Next week" onClick={() => select(ymd(addDays(day, 7)))}>
+          <Icon name="chevronRight" />
         </button>
       </div>
-    </section>
+      <div className="panel-days">
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(start, i);
+          return (
+            <button
+              key={i}
+              className={ymd(d) === todayYmd() ? 'today' : undefined}
+              aria-current={ymd(d) === todayYmd() ? 'date' : undefined}
+              aria-pressed={ymd(d) === date}
+              onClick={() => select(ymd(d))}
+            >
+              {weekdayName(d, 'short')}
+              <b>{d.getDate()}</b>
+            </button>
+          );
+        })}
+      </div>
+      <h3 className="rail-gh">{day.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' })}</h3>
+      {list.map((task) => (
+        <TaskItem key={task.id} task={task} day={date} nested={false} />
+      ))}
+      <AddTaskRow defaults={{ due: { date } }} />
+      <button
+        className="link rail-more"
+        onClick={() => {
+          useChrome.setState({ focus: date });
+          go({ kind: 'calendar' });
+        }}
+      >
+        {t('openCalendar')}
+      </button>
+    </div>
   );
 }
 
@@ -401,16 +448,23 @@ function InboxRail() {
   const all = useStore((s) => s.tasks);
   const go = useStore((s) => s.go);
   const today = todayYmd();
-  const inbox = useMemo(() => roots(openTasks(all).filter((x) => !x.project_id), all), [all]);
+  const inbox = useMemo(
+    () =>
+      roots(
+        openTasks(all).filter((x) => !x.project_id),
+        all,
+      ),
+    [all],
+  );
   const scheduled = inbox.filter((x) => x.due && x.due.date > today).sort((a, b) => a.due!.date.localeCompare(b.due!.date) || byTime(a, b));
   const undated = inbox.filter((x) => !x.due).sort(byPos);
   return (
-    <aside className="rail" aria-label={t('inbox')}>
+    <>
       <div className="rail-h">
         <h2>
           <button onClick={() => go({ kind: 'inbox' })}>{t('inbox')}</button>
         </h2>
-        <span className="cnt">{inbox.length || ''}</span>
+        {inbox.length > 0 && <span className="cnt">{inbox.length}</span>}
       </div>
       <div className="rail-b">
         <AddTaskRow defaults={{ project_id: null }} />
@@ -434,9 +488,14 @@ function InboxRail() {
             </TaskGroup>
           </div>
         )}
-        {!inbox.length && <p className="rail-empty">{t('inboxEmpty')}</p>}
+        {!undated.length && !scheduled.length && <p className="rail-empty">{inbox.length ? 'All inbox tasks are already in Today.' : t('inboxEmpty')}</p>}
+        {inbox.length > undated.length + scheduled.length && (
+          <button className="link rail-more" onClick={() => go({ kind: 'inbox' })}>
+            {tn('inboxInToday', inbox.length - undated.length - scheduled.length)}
+          </button>
+        )}
       </div>
-    </aside>
+    </>
   );
 }
 
@@ -452,7 +511,7 @@ export function UpcomingView() {
   const [resched, setResched] = useState<Anchor>(null);
   // The list's first day (never before today), the week the strip shows, and the day it marks.
   // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
-  // A day picked elsewhere (Today's strip, the Tomorrow tile) opens the list at it, once.
+  // Open at a day picked elsewhere, once.
   const [focus] = useState(() => {
     const f = useChrome.getState().focus;
     return f && f > today ? f : '';

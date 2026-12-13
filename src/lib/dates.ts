@@ -65,15 +65,19 @@ export function dueLabel(due: Due | null | undefined): string {
   return s;
 }
 
-/** Colour class of a date chip: overdue red, today green, tomorrow orange, this week purple. */
-export function dueTone(due: Due | null | undefined): 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | '' {
+/**
+ * Colour class of a date chip: overdue red, today green, tomorrow orange, this week purple.
+ * A time earlier today is 'past': still today's task, shown muted rather than red, because
+ * red means "carried over from an earlier day" everywhere else (the Overdue group and its count).
+ */
+export function dueTone(due: Due | null | undefined): 'overdue' | 'past' | 'today' | 'tomorrow' | 'week' | 'later' | '' {
   if (!due) return '';
   const diff = dayDiff(due.date, todayYmd());
   if (diff < 0) return 'overdue';
   if (diff === 0) {
     if (due.time) {
       const now = new Date();
-      if (due.time < `${pad(now.getHours())}:${pad(now.getMinutes())}`) return 'overdue';
+      if (due.time < `${pad(now.getHours())}:${pad(now.getMinutes())}`) return 'past';
     }
     return 'today';
   }

@@ -1,3 +1,4 @@
+import { useLayout } from '../store/layout';
 import { useEffect, useRef, useState } from 'react';
 import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
@@ -145,13 +146,14 @@ function ProjectsGroup() {
 
 /** The phone's "Browse" tab: everything the sidebar holds that the tab bar does not. */
 export function BrowseView() {
+  const tabs = useLayout(s => s.tabs);
   const store = useSlice('go', 'pending', 'refresh', 'server', 'set', 'tasks', 'user');
   const open = openTasks(store.tasks);
   const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
   const name = store.user?.name || store.user?.email || '';
   useEffect(() => useChrome.setState({ title: t('browse'), kind: '', condensed: false }), []);
-  const row = (kind: 'inbox' | 'calendar' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
-    <button className="nav-item" onClick={() => store.go({ kind })}>
+  const row = (kind: 'inbox' | 'upcoming' | 'search' | 'calendar' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
+    <button className="nav-item" onClick={() => store.go(kind === 'search' ? {kind,q:''} : { kind })}>
       <span className="ico">
         <Icon name={icon} size={22} />
       </span>
@@ -189,10 +191,12 @@ export function BrowseView() {
         </div>
       )}
       <div className="browse-group">
-        {row('inbox', 'inbox', t('inbox'), inboxCount)}
-        {row('calendar', 'calendar', t('calendar'))}
+        {!tabs.includes('inbox') && row('inbox', 'inbox', t('inbox'), inboxCount)}
+        {!tabs.includes('upcoming') && row('upcoming', 'upcoming', t('upcoming'))}
+        {!tabs.includes('search') && row('search', 'search', t('search'))}
+        {!tabs.includes('calendar') && row('calendar', 'calendar', t('calendar'))}
         {row('filters', 'grid', t('filtersLabels'))}
-        {row('completed', 'checkCircle', t('completed'))}
+        {!tabs.includes('completed') && row('completed', 'checkCircle', t('completed'))}
       </div>
       <div className="browse-group">
         <ProjectsGroup />

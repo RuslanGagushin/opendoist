@@ -1,3 +1,4 @@
+import { densities, shortcuts, useLayout } from '../store/layout';
 import { useEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
@@ -510,6 +511,51 @@ function UpdateSettings() {
   );
 }
 
+function LayoutSettings() {
+  const { density, tabs } = useLayout();
+  return (
+    <>
+      <SettingsRow label="Task spacing">
+        <select
+          className="layout-choice"
+          aria-label="Task spacing"
+          value={density}
+          onChange={(e) => useLayout.setState({ density: e.target.value as typeof density })}
+        >
+          {densities.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+      </SettingsRow>
+      <details className="tab-settings">
+        <summary>Phone navigation</summary>
+        {tabs.map((key, i) => {
+          const label = 'Tab ' + [1, 3, 4][i];
+          return (
+            <SettingsRow key={i} label={label}>
+              <select
+                className="layout-choice"
+                aria-label={label}
+                value={key}
+                onChange={(e) => {
+                  const value = e.target.value as typeof key;
+                  useLayout.setState({ tabs: tabs.map((k) => (k === key ? value : k === value ? key : k)) });
+                }}
+              >
+                {shortcuts.map((k) => (
+                  <option key={k} value={k}>
+                    {t(k)}
+                  </option>
+                ))}
+              </select>
+            </SettingsRow>
+          );
+        })}
+      </details>
+    </>
+  );
+}
+
 export function SettingsHost() {
   const store = useSlice('characterShortcuts', 'set', 'setCharacterShortcuts', 'settingsOpen');
   if (!store.settingsOpen) return null;
@@ -522,6 +568,7 @@ export function SettingsHost() {
           <SettingsRow label={t('theme')}>
             <ThemeControl />
           </SettingsRow>
+          <LayoutSettings />
         </SettingsGroup>
         <SettingsGroup title="keyboard">
           <CheckRow

@@ -37,6 +37,7 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
         // before the task actually goes. With reduced motion the row only fades.
         const row = e.currentTarget.closest<HTMLElement>('.task');
         if (ticking) return;
+        if (matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(8);
         if (task.completed_at || !row) return toggle(task.id);
         setTicking(true);
         row.classList.add('leaving');
@@ -75,8 +76,8 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
         const fallback = window.setTimeout(once, 900);
         block
           .animate([{ height: h + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], {
-            delay: 480,
-            duration: Math.min(260, 120 + h),
+            delay: 340,
+            duration: Math.min(200, 120 + h),
             easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
           })
           .finished.catch(() => {})
@@ -108,9 +109,9 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === task.id && !r.deleted_at));
   // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
   const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
-  const dueText = task.due ? (sameDay ? (task.due.time ?? '') : dueLabel(task.due)) : '';
+  const dueText = task.due && !sameDay ? dueLabel({ date: task.due.date }) : '';
   const showDue = !!task.due && (!sameDay || !!dueText || !!task.recurrence || hasReminder);
-  const has = unsynced || kidCount || showDue || task.deadline || tl.length || showProject;
+  const has = (task.priority < 4 && !task.completed_at) || unsynced || kidCount || showDue || task.deadline || tl.length || showProject;
   if (!has) return null;
   return (
     <div className="meta">
@@ -132,15 +133,20 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           {dueLabel({ date: task.deadline })}
         </span>
       )}
-      {task.priority < 4 && !task.completed_at && <span className={'m prio p' + task.priority}>{t('priorityN', { n: task.priority })}</span>}
-      {/* labels and the project: soft plates in their own colour */}
+      {task.priority < 4 && !task.completed_at && (
+        <span className={'m prio p' + task.priority} aria-label={t('priorityN', { n: task.priority })}>
+          P{task.priority}
+        </span>
+      )}
+
       {tl.map((l) => (
-        <span key={l.id} className="label-chip" style={{ '--c': l.color || '#808080' } as React.CSSProperties}>
+        <span key={l.id} className="task-label">
           {l.name}
         </span>
       ))}
       {showProject && (
         <span className="proj" style={{ '--c': project?.color || '#808080' } as React.CSSProperties}>
+          {project && <i className="project-dot" />}
           {!project && <ProjectGlyph project={project} size={12} />}
           <bdi>{project ? project.name : t('inbox')}</bdi>
           {section ? ' / ' : ''}
@@ -148,8 +154,9 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
         </span>
       )}
       {kidCount > 0 && (
-        <span className="m sub">
-          {tn('subtasksOf', kidCount, { done })}
+        <span className="m sub" title={tn('subtasksOf', kidCount, { done })}>
+          <Icon name="sub" size={14} />
+          {done}/{kidCount}
         </span>
       )}
     </div>
@@ -159,11 +166,22 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
 // ---- keyboard and selection helpers, shared by the rows and the bulk bar ----
 
 /** The task id of the row a title button belongs to. */
+/** The row's time, coloured by its tone; the tone is also spoken, since colour alone carries it. */
+function RowTime({ due }: { due: NonNullable<Task['due']> }) {
+  const tone = dueTone(due);
+  return (
+    <time className={'row-time tone-' + tone}>
+      {due.time}
+      {tone === 'overdue' && <span className="sr-only">, {t('overdue')}</span>}
+    </time>
+  );
+}
+
 const rowId = (title: Element) => (title.closest('.task') as HTMLElement | null)?.dataset.taskId ?? null;
 
 /** The next (1) or previous (-1) task title in the list on screen, in reading order. */
 export function siblingTitle(from: Element | null, dir: 1 | -1): HTMLButtonElement | null {
-  const all = [...document.querySelectorAll<HTMLButtonElement>('.content .task .title')];
+  const all = [...document.querySelectorAll<HTMLButtonElement>('.content .task .title')].filter((el) => el.getClientRects().length > 0);
   if (!from) return dir === 1 ? (all[0] ?? null) : (all[all.length - 1] ?? null);
   const i = all.indexOf(from as HTMLButtonElement);
   return all[i + dir] ?? null;
@@ -214,16 +232,26 @@ export const TaskItem = memo(function TaskItem({
   const store = useStore.getState();
   // A top-level row is one item of the list; its sub-tasks are read inside it.
   const inList = useContext(InTaskGroup) && depth === 0;
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const lastDue = useRef(task.due?.date + '/' + task.due?.time);
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
   const titleRef = useInlineEditorTrigger(editing);
+  useEffect(() => {
+    const due = task.due?.date + '/' + task.due?.time;
+    if (lastDue.current !== due && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      titleRef.current?.closest('.task')?.animate([{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }], { duration: 650 });
+    }
+    lastDue.current = due;
+  }, [task.due?.date, task.due?.time, titleRef]);
   const move = (before: string | null) => {
     moveBefore?.(task.id, before);
     requestAnimationFrame(() => titleRef.current?.focus());
   };
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
   const selected = useStore((s) => s.selected.has(task.id));
+  const isOpen = useStore((s) => s.detailTaskId === task.id);
   // A click opens the task at once. Shift-, Ctrl- or Cmd-click picks it for a
   // bulk action instead; with a selection under way, a plain click adds to it too.
   const open = (e: React.MouseEvent) => {
@@ -322,10 +350,48 @@ export const TaskItem = memo(function TaskItem({
   return (
     <div className="task-wrap" role={inList ? 'listitem' : undefined}>
       <div
-        className={'task' + (task.completed_at ? ' done' : '') + (selected ? ' selected' : '')}
+        className={'task' + (task.completed_at ? ' done' : '') + (selected ? ' selected' : '') + (isOpen ? ' open' : '')}
+        aria-current={isOpen || undefined}
         data-task-id={task.id}
         style={{ marginLeft: depth * 28 }}
         onClick={open}
+        onTouchStart={(e) => {
+          swipe.current = null;
+          delete e.currentTarget.dataset.swipe;
+          if (
+            task.completed_at ||
+            e.touches.length !== 1 ||
+            window.innerWidth >= 768 ||
+            useStore.getState().selected.size ||
+            (e.target as Element).closest('.card, .check, .hover-acts, .drag-grip, .tree')
+          )
+            return;
+          const { clientX: x, clientY: y } = e.touches[0];
+          if (x > 22 && x < innerWidth - 22) swipe.current = { x, y };
+        }}
+        onTouchMove={(e) => {
+          if (!swipe.current) return;
+          const dx = e.touches[0].clientX - swipe.current.x;
+          if (Math.abs(e.touches[0].clientY - swipe.current.y) > 32 || e.touches.length !== 1) {
+            swipe.current = null;
+            delete e.currentTarget.dataset.swipe;
+          } else if (Math.abs(dx) > 64) e.currentTarget.dataset.swipe = dx > 0 ? 'Complete' : 'Reschedule';
+          else delete e.currentTarget.dataset.swipe;
+        }}
+        onTouchCancel={(e) => {
+          swipe.current = null;
+          delete e.currentTarget.dataset.swipe;
+        }}
+        onTouchEnd={(e) => {
+          const action = e.currentTarget.dataset.swipe;
+          delete e.currentTarget.dataset.swipe;
+          const start = swipe.current;
+          swipe.current = null;
+          if (!start || !action || Math.abs(e.changedTouches[0].clientX - start.x) < 65) return;
+          e.preventDefault();
+          if (action === 'Complete') e.currentTarget.querySelector<HTMLButtonElement>('.check')?.click();
+          else setPop({ kind: 'date', a: anchorOf(e) });
+        }}
       >
         {kids.length > 0 && (
           <button
@@ -366,8 +432,13 @@ export const TaskItem = memo(function TaskItem({
           >
             {task.title}
           </button>
-          {task.description && <div className="desc" dir="auto">{task.description.split('\n')[0]}</div>}
+          {task.description && (
+            <div className="desc" dir="auto">
+              {task.description.split('\n')[0]}
+            </div>
+          )}
           <TaskMeta task={task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
+          {task.due?.time && <RowTime due={task.due} />}
         </div>
         {!task.completed_at && (
           <div className="hover-acts">
@@ -462,16 +533,24 @@ export const TaskItem = memo(function TaskItem({
             })),
             { sep: true },
             { label: t('moveTo'), icon: <Icon name="arrowRight" size={18} />, run: () => setPop({ kind: 'move', a: pop.a }) },
-            ...(moveBefore && moveUpBefore !== undefined ? [{
-              label: t('moveUp'),
-              icon: <Icon name="chevronUp" size={18} />,
-              run: () => move(moveUpBefore),
-            }] : []),
-            ...(moveBefore && moveDownBefore !== undefined ? [{
-              label: t('moveDown'),
-              icon: <Icon name="chevronDown" size={18} />,
-              run: () => move(moveDownBefore),
-            }] : []),
+            ...(moveBefore && moveUpBefore !== undefined
+              ? [
+                  {
+                    label: t('moveUp'),
+                    icon: <Icon name="chevronUp" size={18} />,
+                    run: () => move(moveUpBefore),
+                  },
+                ]
+              : []),
+            ...(moveBefore && moveDownBefore !== undefined
+              ? [
+                  {
+                    label: t('moveDown'),
+                    icon: <Icon name="chevronDown" size={18} />,
+                    run: () => move(moveDownBefore),
+                  },
+                ]
+              : []),
             {
               label: t('duplicate'),
               icon: <Icon name="list" size={18} />,
@@ -494,6 +573,7 @@ export const TaskItem = memo(function TaskItem({
 });
 
 /** "+ Add task" row that turns into an inline editor. */
+
 export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; label?: string }) {
   const [open, setOpen] = useState(false);
   const addTask = useStore((s) => s.addTask);

@@ -679,7 +679,7 @@ export const useStore = create<State>((set, get) => {
       if (location.hash !== hashOf(v)) {
         history.pushState({ otDepth: navDepth() + 1 }, '', hashOf(v));
       }
-      set({ view: v, selected: new Set(), sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
+      set({ view: v, detailTaskId: null, selected: new Set(), sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
     },
 
     setTheme(theme) {

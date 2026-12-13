@@ -324,15 +324,40 @@ function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[
   if (!total) return null;
   return (
     <section className="day-summary" aria-label={t('dayOverview')}>
-      <button className="day-stats" aria-expanded={expanded} onClick={() => useLayout.setState({ summary: !expanded })}>
-        {!!overdue.length && <span className="tone-overdue">{t('nOverdue', { n: overdue.length })}</span>}
-        {!!important.length && <span>{t('nHighPriority', { n: important.length })}</span>}
-        <span>{t('doneOfTotal', { done, n: total })}</span>
-        <span className="day-progress">
-          <i style={{ width: (done / total) * 100 + '%' }} />
-        </span>
-        <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
-      </button>
+      <div className="day-stats">
+        {!!overdue.length && <span className="stat-chip tone-overdue">{t('nOverdue', { n: overdue.length })}</span>}
+        {!!important.length && <span className="stat-chip">{t('nHighPriority', { n: important.length })}</span>}
+        {done > 0 && (
+          <button className="stat-chip action" onClick={() => go({ kind: 'completed' })}>
+            <Icon name="checkCircle" size={14} />
+            {tn('completedToday', done)}
+          </button>
+        )}
+        <div
+          className="day-progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={done}
+          aria-valuetext={t('doneOfTotal', { done, n: total })}
+        >
+          <span className="bar" aria-hidden="true">
+            <i style={{ width: (done / total) * 100 + '%' }} />
+          </span>
+          <span className="lbl">{t('doneOfTotal', { done, n: total })}</span>
+        </div>
+        {!!important.length && (
+          <button
+            className="icon-btn day-toggle"
+            aria-expanded={expanded}
+            aria-controls="day-breakdown"
+            aria-label={t('dayOverview')}
+            onClick={() => useLayout.setState({ summary: !expanded })}
+          >
+            <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
+          </button>
+        )}
+      </div>
       {next && (
         <button className="day-next" onClick={() => set({ detailTaskId: next.id })}>
           <span>{t('nextUpLabel')}</span>
@@ -341,8 +366,8 @@ function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[
           <Icon name="chevronRight" size={16} />
         </button>
       )}
-      {expanded && (
-        <div className="day-breakdown">
+      {expanded && !!important.length && (
+        <div className="day-breakdown" id="day-breakdown">
           {important.map((task) => (
             <button key={task.id} className="day-item" onClick={() => set({ detailTaskId: task.id })}>
               <span className={'m prio p' + task.priority}>P{task.priority}</span>
@@ -353,11 +378,6 @@ function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[
               <Icon name="chevronRight" size={16} />
             </button>
           ))}
-          {done > 0 && (
-            <button className="link" onClick={() => go({ kind: 'completed' })}>
-              {tn('completedToday', done)}
-            </button>
-          )}
         </div>
       )}
     </section>

@@ -4128,49 +4128,84 @@ label.settings-row {
   align-items: center;
   gap: 12px;
 }
-.day-stats,
 .day-next {
   min-height: 40px;
   font-size: 0.875rem;
   color: var(--text-2);
   padding: 6px 14px;
-  /* Half the 40px height: a full pill on one line, a rounded block if it wraps. */
   border-radius: 20px;
   background: var(--panel);
   font-variant-numeric: tabular-nums;
 }
-.day-stats {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.day-stats[aria-expanded='true'] {
-  background: var(--panel-strong);
-}
-.day-stats > svg,
 .day-next > svg {
   flex: none;
   color: var(--text-3);
   margin-right: -4px;
 }
-.day-stats:hover,
 .day-next:hover {
   background: var(--bg-hover);
 }
-.day-stats span {
+/* Metrics row: static tinted chips, one action chip, a labelled progress meter. */
+.day-stats {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-s);
+  background: var(--panel);
+  color: var(--text-2);
+  font-weight: 500;
   white-space: nowrap;
 }
-.day-progress {
-  background: var(--panel-strong);
-  width: 56px;
-  height: 5px;
-  border-radius: 6px;
+.stat-chip.tone-overdue {
+  color: var(--p1);
+  background: color-mix(in srgb, var(--p1) 12%, transparent);
 }
-.day-progress i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+.stat-chip.action {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.stat-chip.action:hover {
+  background: var(--bg-hover);
+}
+.day-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.day-progress .bar {
+  background: var(--panel-strong);
+  width: 72px;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.day-toggle {
+  position: relative;
+  color: var(--text-3);
+  background: transparent;
+}
+/* 44px touch target without a 44px box: the fill stays 32px and clear of its neighbours. */
+.day-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+@media (hover: hover) {
+  .day-toggle:hover {
+    background: var(--bg-hover);
+  }
 }
 .day-next {
   flex: 1 1 240px;
@@ -4229,16 +4264,7 @@ label.settings-row {
 .day-item > svg {
   color: var(--text-3);
 }
-.day-breakdown .link,
 .rail-more {
-  color: var(--accent-text);
-}
-.day-breakdown .link {
-  justify-self: start;
-  margin-top: 6px;
-  padding: 4px;
-}
-.day-breakdown .link:hover {
   color: var(--accent-text);
 }
 .tab-settings summary {
@@ -4446,19 +4472,22 @@ label.settings-row {
   .settings .tab-settings .settings-row .ctl {
     flex: 0 1 auto !important;
   }
-  .day-stats,
   .day-next {
     flex: 1 1 100%;
   }
-  .day-stats {
-    gap: 4px 10px;
-  }
-  .day-stats > svg {
-    margin-left: auto;
+  .stat-chip {
+    min-height: 32px;
   }
   .day-progress {
-    width: 40px;
+    /* Leaves room for the 44px toggle so both share one row. */
+    flex: 1 1 calc(100% - 44px);
+    margin-left: 0;
   }
+  .day-progress .bar {
+    flex: 1;
+    width: auto;
+  }
+
   .task .title {
     font-size: 1rem;
   }

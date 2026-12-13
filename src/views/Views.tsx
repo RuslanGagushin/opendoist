@@ -278,7 +278,6 @@ export function TodayView() {
           <AddTaskRow defaults={{ due: { date: today } }} />
         </div>
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
-        <TomorrowList />
         {resched && (
           <DatePicker
             anchor={resched}
@@ -334,6 +333,14 @@ function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[
         </span>
         <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
       </button>
+      {next && (
+        <button className="day-next" onClick={() => set({ detailTaskId: next.id })}>
+          <span>{t('nextUpLabel')}</span>
+          <time>{next.due?.time}</time>
+          <strong dir="auto">{next.title}</strong>
+          <Icon name="chevronRight" size={16} />
+        </button>
+      )}
       {expanded && (
         <div className="day-breakdown">
           {important.map((task) => (
@@ -353,37 +360,7 @@ function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[
           )}
         </div>
       )}
-      {next && (
-        <button className="day-next" onClick={() => set({ detailTaskId: next.id })}>
-          <span>{t('nextUpLabel')}</span>
-          <time>{next.due?.time}</time>
-          <strong dir="auto">{next.title}</strong>
-          <Icon name="chevronRight" size={16} />
-        </button>
-      )}
     </section>
-  );
-}
-
-function TomorrowList() {
-  const { tasks, projects } = useSlice('tasks', 'projects');
-  const date = ymd(addDays(parseYmd(todayYmd()), 1));
-  const list = roots(
-    liveTasks(tasks, projects).filter((x) => x.due?.date === date),
-    tasks,
-  ).sort(byTime);
-  if (!list.length) return null;
-  return (
-    <details className="tomorrow-list">
-      <summary>
-        {t('tomorrow')} · {list.length}
-      </summary>
-      <TaskGroup label={t('tomorrow')}>
-        {list.map((task) => (
-          <TaskItem key={task.id} task={task} day={date} showProject nested={false} />
-        ))}
-      </TaskGroup>
-    </details>
   );
 }
 

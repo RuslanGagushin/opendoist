@@ -4469,7 +4469,8 @@ label.settings-row {
     min-height: 32px;
   }
   .day-progress {
-    flex: 1 1 100%;
+    /* Leaves room for the 44px toggle so both share one row. */
+    flex: 1 1 calc(100% - 56px);
     margin-left: 0;
   }
   .day-progress .bar {
@@ -4479,6 +4480,7 @@ label.settings-row {
   .day-toggle {
     width: 44px;
     height: 44px;
+    margin-block: -8px;
   }
   .task .title {
     font-size: 1rem;

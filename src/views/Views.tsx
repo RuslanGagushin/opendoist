@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
-import { addDays, cap, dayDiff, dayHeading, dueTone, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
@@ -244,7 +244,7 @@ export function TodayView() {
           </button>
           <ViewMenu sortKey="today" manualLabel="sortDefault" />
         </Header>
-        <TodaySummary overdue={overdue} todays={todays} now={now} />
+        <TodaySummary overdue={overdue} todays={todays} />
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">
             <div className="section-h">
@@ -311,75 +311,112 @@ export function TodayView() {
   );
 }
 
-// Whether the day's summary is folded; kept on this device only.
-function TodaySummary({ overdue, todays, now }: { overdue: Task[]; todays: Task[]; now: Date }) {
-  const { tasks, set, go } = useSlice('tasks', 'set', 'go');
-  const expanded = useLayout((s) => s.summary);
-  const midnight = parseYmd(todayYmd()).getTime();
-  const done = tasks.filter((x) => x.completed_at && x.completed_at >= midnight && !x.parent_id && !x.skipped && !x.deleted_at).length;
-  const total = done + overdue.length + todays.length;
+const greeting = () => {
+  const h = new Date().getHours();
+  return t(h < 12 ? 'goodMorning' : h < 18 ? 'goodAfternoon' : 'goodEvening');
+};
+
+/** Scrolls the page instantly when the system asks for reduced motion. */
+const motionBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+/** The day at a glance: what's late, what matters, how far along the day is, quick add, and tomorrow. */
+function TodaySummary({ overdue, todays }: { overdue: Task[]; todays: Task[] }) {
+  const all = useStore((s) => s.tasks);
+  const projects = useStore((s) => s.projects);
+  const set = useStore((s) => s.set);
+  const go = useStore((s) => s.go);
+  const today = todayYmd();
+  const tomorrow = ymd(addDays(parseYmd(today), 1));
+  const startOfToday = parseYmd(today).getTime();
+  // Done today: top-level tasks completed since midnight (a recurring one counts once it moved on).
+  const done = all.filter((x) => x.completed_at && x.completed_at >= startOfToday && !x.parent_id && !x.skipped && !x.deleted_at).length;
+  const left = overdue.length + todays.length;
+  const totalDay = done + left;
   const important = [...overdue, ...todays].filter((x) => x.priority <= 2);
-  const clock = now.toTimeString().slice(0, 5);
-  const next = todays.filter((x) => x.due?.time && x.due.time >= clock).sort(byTime)[0];
-  if (!total) return null;
+  const nextImportant = [...important].sort((a, b) => (a.due?.time ?? '99').localeCompare(b.due?.time ?? '99'))[0];
+  const tomorrowTasks = roots(liveTasks(all, projects).filter((x) => x.due?.date === tomorrow), all).sort(
+    (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority,
+  );
+  const first = tomorrowTasks[0];
+  const named = (x: Task, at: Key, plain: Key) => (x.due?.time ? t(at, { name: x.title, time: x.due.time }) : t(plain, { name: x.title }));
+  // `summary` in the layout store means folded, so the panel starts open.
+  const collapsed = useLayout((s) => s.summary);
+  const toggle = () => useLayout.setState({ summary: !collapsed });
+  // Jumps to the overdue list; its heading takes focus, so a keyboard user lands on it.
+  const showOverdue = () => {
+    document.getElementById('today-overdue')?.scrollIntoView({ behavior: motionBehavior(), block: 'start' });
+    document.getElementById('today-overdue-h')?.focus({ preventScroll: true });
+  };
+  // Focus the named task, including its name field when it is being edited.
+  const showImportant = (task: Task) => {
+    const row = document.querySelector(`.content [data-task-id="${CSS.escape(task.id)}"]`);
+    const target = row?.querySelector<HTMLElement>('button.title, .editor .hl-wrap input');
+    target?.scrollIntoView({ behavior: motionBehavior(), block: 'center' });
+    target?.focus({ preventScroll: true });
+  };
   return (
-    <section className="day-summary" aria-label={t('dayOverview')}>
-      <div className="day-stats">
-        {!!overdue.length && <span className="stat-chip tone-overdue">{t('nOverdue', { n: overdue.length })}</span>}
-        {!!important.length && <span className="stat-chip">{t('nHighPriority', { n: important.length })}</span>}
-        {done > 0 && (
-          <button className="stat-chip action" onClick={() => go({ kind: 'completed' })}>
-            <Icon name="checkCircle" size={14} />
-            {tn('completedToday', done)}
-          </button>
-        )}
-        <div
-          className="day-progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={done}
-          aria-valuetext={t('doneOfTotal', { done, n: total })}
-        >
-          <span className="bar" aria-hidden="true">
-            <i style={{ width: (done / total) * 100 + '%' }} />
+    <section className={'summary' + (collapsed ? ' collapsed' : '')} aria-label={greeting()}>
+      <button className="summary-h" aria-expanded={!collapsed} aria-controls="today-tiles" onClick={toggle}>
+        <b>{greeting()}</b>
+        {totalDay > 0 && <span>{t('doneToday', { done, n: totalDay })}</span>}
+        <Icon name="chevronDown" size={16} className="chev" />
+      </button>
+      <div className="tiles" id="today-tiles" hidden={collapsed}>
+        <button className="tile" disabled={!overdue.length} onClick={showOverdue}>
+          <span className="lbl tone-overdue">
+            <Icon name="alert" size={16} /> {t('overdue')}
           </span>
-          <span className="lbl">{t('doneOfTotal', { done, n: total })}</span>
-        </div>
-        {!!important.length && (
-          <button
-            className="icon-btn day-toggle"
-            aria-expanded={expanded}
-            aria-controls="day-breakdown"
-            aria-label={t('dayOverview')}
-            onClick={() => useLayout.setState({ summary: !expanded })}
-          >
-            <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} />
-          </button>
-        )}
-      </div>
-      {next && (
-        <button className="day-next" onClick={() => set({ detailTaskId: next.id })}>
-          <span>{t('nextUpLabel')}</span>
-          <time>{next.due?.time}</time>
-          <strong dir="auto">{next.title}</strong>
-          <Icon name="chevronRight" size={16} />
+          <span className="big">{overdue.length}</span>
+          <span className="sub">{overdue.length ? t('oldestTask', { name: overdue[0].title }) : t('nothingOverdue')}</span>
         </button>
-      )}
-      {expanded && !!important.length && (
-        <div className="day-breakdown" id="day-breakdown">
-          {important.map((task) => (
-            <button key={task.id} className="day-item" onClick={() => set({ detailTaskId: task.id })}>
-              <span className={'m prio p' + task.priority}>P{task.priority}</span>
-              <span className="t" dir="auto">
-                {task.title}
-              </span>
-              {task.due?.time && <time className={'tone-' + dueTone(task.due)}>{task.due.time}</time>}
-              <Icon name="chevronRight" size={16} />
-            </button>
-          ))}
+        <button className="tile" disabled={!nextImportant} onClick={() => nextImportant && showImportant(nextImportant)}>
+          <span className="lbl prio-ink">
+            <Icon name="flag" size={16} /> {t('important')}
+          </span>
+          <span className="big">{important.length}</span>
+          <span className="sub">{nextImportant ? named(nextImportant, 'nextUpAt', 'nextUp') : t('noImportant')}</span>
+        </button>
+        <button className="tile" disabled={!done} onClick={() => go({ kind: 'completed' })}>
+          <span className="lbl">
+            <Icon name="checkCircle" size={16} /> {t('tasks')}
+          </span>
+          <span className="big">
+            {done}
+            <small> / {totalDay}</small>
+          </span>
+          <span className="bar" aria-hidden="true">
+            <i style={{ width: totalDay ? (done / totalDay) * 100 + '%' : 0 }} />
+          </span>
+          <span className="sub">{left ? tn('leftToday', left) : t('allDoneShort')}</span>
+        </button>
+        <div className="tile wide hide-phone">
+          <span className="lbl accent">
+            <Icon name="plus" size={16} /> {t('quickAddTitle')}
+          </span>
+          <button
+            className="qa-field"
+            aria-label={t('quickAddOpen')}
+            aria-describedby="today-quickadd-hint today-quickadd-example"
+            onClick={() => set({ quickAdd: { open: true, defaults: { due: { date: today } } } })}
+          >
+            <span id="today-quickadd-example">{t('quickAddExample')}</span>
+          </button>
+          <span className="sub" id="today-quickadd-hint">{t('quickAddHint')}</span>
         </div>
-      )}
+        <button
+          className="tile"
+          onClick={() => {
+            useChrome.setState({ focus: tomorrow });
+            go({ kind: 'upcoming' });
+          }}
+        >
+          <span className="lbl">
+            <Icon name="upcoming" size={16} /> {t('tomorrow')}
+          </span>
+          <span className="big">{tomorrowTasks.length}</span>
+          <span className="sub">{first ? named(first, 'firstTaskAt', 'firstTask') : t('nothingPlanned')}</span>
+        </button>
+      </div>
     </section>
   );
 }

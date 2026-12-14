@@ -3,7 +3,7 @@ import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t } from '../lib/i18n';
 import { parseQuickAdd } from '../lib/quickadd';
-import { useSlice, type NewTask } from '../store/store';
+import { currentId, useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, type Anchor } from './Popover';
@@ -35,6 +35,12 @@ export function TaskEditor({
   const [labels, setLabels] = useState<string[]>(initial.labels ?? []);
   const [projectId, setProjectId] = useState<string | null>(initial.project_id ?? null);
   const [sectionId, setSectionId] = useState<string | null>(initial.section_id ?? null);
+  // A draft can stay open longer than the temporary ID mappings used by Undo.
+  useEffect(() => {
+    setProjectId((id) => id && currentId(id));
+    setSectionId((id) => id && currentId(id));
+    setLabels((ids) => ids.some((id) => currentId(id) !== id) ? ids.map(currentId) : ids);
+  }, [store.projects, store.sections, store.labels]);
   const [reminders, setReminders] = useState<NewReminder[]>([]);
   const [touched, setTouched] = useState<Set<Field>>(new Set());
   const [parsed, setParsed] = useState<{ line: string; r: QuickAddResult } | null>(null);

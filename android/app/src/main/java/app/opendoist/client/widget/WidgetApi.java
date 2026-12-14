@@ -33,10 +33,12 @@ public final class WidgetApi {
         }
     }
 
-    static Response call(Context c, String method, String path, String json) throws IOException {
-        String server = WidgetStore.server(c);
-        String token = WidgetStore.token(c);
-        if (server == null || token == null) throw new IOException("not signed in");
+    private static Response call(Context c, String token, String method, String path, String json) throws IOException {
+        String server;
+        synchronized (WidgetStore.class) {
+            server = WidgetStore.server(c);
+            if (server == null || token == null || !token.equals(WidgetStore.token(c))) throw new IOException("session changed");
+        }
         HttpURLConnection conn = (HttpURLConnection) new URL(server + "/api/v1" + path).openConnection();
         try {
             conn.setInstanceFollowRedirects(false);
@@ -79,18 +81,40 @@ public final class WidgetApi {
             body.put("dismissed_at", System.currentTimeMillis());
         } catch (Exception ignored) {
         }
-        call(c, "PATCH", "/reminders/" + id, body.toString());
+        call(c, WidgetStore.token(c), "PATCH", "/reminders/" + id, body.toString());
     }
 
     /** Completes a task on the server. Returns true when the server took it (or the task is gone). */
-    static boolean complete(Context c, String id) throws IOException {
-        JSONObject body = new JSONObject();
-        try {
-            body.put("completed_at", System.currentTimeMillis());
-        } catch (Exception ignored) {
+    private static boolean complete(Context c, String token, String id) throws IOException {
+        synchronized (WidgetStore.class) {
+            if (!token.equals(WidgetStore.token(c)) || !WidgetStore.claim(c, id)) return false;
         }
-        Response r = call(c, "PATCH", "/tasks/" + id, body.toString());
-        return r.status < 300 || r.status == 404;
+        boolean done = false;
+        try {
+            String date = WidgetStore.occurrence(c, id);
+            if (date != null) {
+                Response current = call(c, token, "GET", "/tasks/" + id, null);
+                if (current.status == 404) return done = true;
+                if (current.status != 200) return false;
+                JSONObject task = new JSONObject(current.body);
+                JSONObject due = task.optJSONObject("due");
+                if (due == null || !date.equals(due.optString("date")) || task.isNull("recurrence")
+                        || task.optLong("completed_at") > 0) return done = true;
+            }
+            String body = new JSONObject().put("completed_at", System.currentTimeMillis()).toString();
+            Response r = call(c, token, "PATCH", "/tasks/" + id, body);
+            done = r.status < 300 || r.status == 404;
+            synchronized (WidgetStore.class) {
+                if (done && token.equals(WidgetStore.token(c))) WidgetStore.markCompleted(c, id);
+            }
+            return done;
+        } catch (org.json.JSONException e) {
+            throw new IOException(e);
+        } finally {
+            synchronized (WidgetStore.class) {
+                if (token.equals(WidgetStore.token(c))) WidgetStore.finish(c, id, done);
+            }
+        }
     }
 
     /**
@@ -100,17 +124,19 @@ public final class WidgetApi {
      * it up into its own queue.
      */
     static void completeNow(Context c, String taskId) {
-        List<String> ids = WidgetStore.withOpenSubtasks(c, taskId);
-        for (String id : ids) WidgetStore.addPending(c, id);
+        String token;
+        List<String> ids;
+        synchronized (WidgetStore.class) {
+            token = WidgetStore.token(c);
+            if (token == null) return;
+            ids = WidgetStore.withOpenSubtasks(c, taskId);
+            WidgetStore.addPending(c, ids);
+        }
         TaskWidgetProvider.updateAll(c);
         boolean sent = false;
         for (String id : ids) {
             try {
-                if (complete(c, id)) {
-                    WidgetStore.markCompleted(c, id);
-                    WidgetStore.removePending(c, id);
-                    sent = true;
-                }
+                if (complete(c, token, id)) sent = true;
             } catch (Exception ignored) {
                 // stays pending
             }
@@ -126,21 +152,29 @@ public final class WidgetApi {
      * Network errors leave everything as it was; the next refresh tries again.
      */
     public static void refresh(Context c) {
-        if (WidgetStore.server(c) == null || WidgetStore.token(c) == null) return;
+        String token = WidgetStore.token(c);
+        if (token == null) return;
         try {
             for (String id : WidgetStore.pending(c)) {
-                if (complete(c, id)) WidgetStore.removePending(c, id);
+                complete(c, token, id);
             }
-            Response tasks = call(c, "GET", "/tasks", null);
-            Response projects = call(c, "GET", "/projects", null);
+            Response tasks = call(c, token, "GET", "/tasks", null);
+            Response projects = call(c, token, "GET", "/projects", null);
             if (tasks.status == 200 && projects.status == 200) {
-                WidgetStore.setData(c,
-                        new JSONObject(tasks.body).optJSONArray("tasks").toString(),
-                        new JSONObject(projects.body).optJSONArray("projects").toString());
+                String taskData = new JSONObject(tasks.body).getJSONArray("tasks").toString();
+                String projectData = new JSONObject(projects.body).getJSONArray("projects").toString();
+                synchronized (WidgetStore.class) {
+                    if (!token.equals(WidgetStore.token(c))) return;
+                    WidgetStore.setData(c, taskData, projectData);
+                }
             }
-            Response reminders = call(c, "GET", "/reminders", null);
+            Response reminders = call(c, token, "GET", "/reminders", null);
             if (reminders.status == 200) {
-                WidgetStore.setReminders(c, new JSONObject(reminders.body).optJSONArray("reminders").toString());
+                String data = new JSONObject(reminders.body).getJSONArray("reminders").toString();
+                synchronized (WidgetStore.class) {
+                    if (!token.equals(WidgetStore.token(c))) return;
+                    WidgetStore.setReminders(c, data);
+                }
             }
         } catch (Exception ignored) {
             // offline or the server is down: keep showing the last copy

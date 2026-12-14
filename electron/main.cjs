@@ -142,10 +142,14 @@ ipcMain.handle('ot:settings:set', (_e, patch) => {
 
 const LATE_LIMIT = 6 * 3600_000;
 let reminders = [];
-const shown = new Set(); // "id@fireAt": shown once, even when the list is sent again
+let active = new Set();
+const snoozed = new Map();
+const shown = new Map(); // "id@fireAt": shown once, even when the list is sent again
 const live = new Set(); // notifications on screen, kept so they are not garbage-collected
 
-ipcMain.on('ot:reminders', (_e, items) => {
+ipcMain.on('ot:reminders', (_e, items, ids) => {
+  active = new Set(ids);
+  for (const id of snoozed.keys()) if (!active.has(id)) snoozed.delete(id);
   reminders = Array.isArray(items) ? items : [];
   debug('reminders', reminders.length, reminders.map((r) => r.title + ' @ ' + new Date(r.fireAt).toLocaleTimeString()).join('; '));
   checkReminders();
@@ -187,17 +191,23 @@ function notify(r) {
 }
 
 function snooze(r) {
-  const again = { ...r, id: r.id + ':snooze', fireAt: Date.now() + 10 * 60_000 };
-  reminders.push(again);
+  if (active.has(r.id)) snoozed.set(r.id, { ...r, fireAt: Date.now() + 10 * 60_000 });
 }
 
 function checkReminders() {
   const now = Date.now();
+  for (const [key, time] of shown) if (now - time >= LATE_LIMIT) shown.delete(key);
+  for (const [id, r] of snoozed) {
+    if (r.fireAt > now) continue;
+    snoozed.delete(id);
+    if (now - r.fireAt < LATE_LIMIT) notify(r);
+  }
   for (const r of reminders) {
     const key = r.id + '@' + r.fireAt;
     if (shown.has(key) || r.fireAt > now) continue;
-    shown.add(key);
-    if (now - r.fireAt < LATE_LIMIT) notify(r);
+    if (now - r.fireAt >= LATE_LIMIT) continue;
+    shown.set(key, r.fireAt);
+    notify(r);
   }
 }
 

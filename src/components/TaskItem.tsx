@@ -201,7 +201,7 @@ export async function askDelete(ids: string[], from?: Element | null) {
   const q = one ? t('deleteTaskQ', { name: one.title }) : tn('deleteTasksQ', ids.length);
   if (!(await confirmAsk(q, t('delete')))) return from && (from as HTMLElement).focus();
   const next = from ? (siblingTitle(from, 1) ?? siblingTitle(from, -1)) : null;
-  for (const id of ids) await s.deleteTask(id);
+  await s.deleteTask(ids);
   s.set({ selected: new Set() });
   next?.focus();
 }
@@ -310,7 +310,7 @@ export const TaskItem = memo(function TaskItem({
     } else if (['1', '2', '3', '4'].includes(k)) {
       take();
       const p = +k as 1 | 2 | 3 | 4;
-      for (const id of many ? s.selected : [task.id]) void s.updateTask(id, { priority: p });
+      s.updateTasks((many ? [...s.selected] : [task.id]).map((id) => ({ id, patch: { priority: p } })));
     } else if (k === 'Delete' || k === 'Backspace') {
       take();
       void askDelete(many ? [...s.selected] : [task.id], el);
@@ -779,11 +779,11 @@ export function TaskList({
     if ((prev && position <= prev.position) || (next && position >= next.position)) {
       // Equal positions (or a rounded midpoint) leave no room to insert.
       rest.splice(i, 0, task);
-      rest.forEach((row, index) => {
-        const newPosition = (index + 1) * 1000;
-        if (row.id === id) void store.updateTask(id, { ...patch, position: newPosition });
-        else if (row.position !== newPosition) void store.updateTask(row.id, { position: newPosition });
-      });
+      store.updateTasks(rest.flatMap((row, index) => {
+        const position = (index + 1) * 1000;
+        if (row.id !== id && row.position === position) return [];
+        return [{ id: row.id, patch: row.id === id ? { ...patch, position } : { position } }];
+      }));
       return { name: task.title, position: i + 1, total: rest.length };
     }
     void store.updateTask(id, patch);

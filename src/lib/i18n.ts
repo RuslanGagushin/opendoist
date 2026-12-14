@@ -119,6 +119,7 @@ const en = {
   notSynced: 'Not synced yet: saved on this device only',
   pendingSync: '{n} changes waiting to sync',
   pendingSync_one: '1 change waiting to sync',
+  storageFull: 'Changes are not saved on this device. Keep the app open until sync finishes and free up storage.',
   syncError: 'Couldn’t save a change: {msg}',
   undo: 'Undo',
   taskCompleted: 'Task completed',

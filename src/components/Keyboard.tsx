@@ -22,7 +22,7 @@ export function BulkBar() {
   const s = useStore.getState();
   const close = () => set({ bulkPop: null });
   const each = (patch: Parameters<typeof s.updateTask>[1]) => {
-    for (const id of live) void s.updateTask(id, patch);
+    s.updateTasks(live.map((id) => ({ id, patch })));
     // The selection stays, so a date and a priority can both be set; Esc or ✕ ends it.
     set({ bulkPop: null });
   };

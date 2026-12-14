@@ -19,7 +19,8 @@ interface WidgetPlugin {
   requestNotifications(): Promise<{ notifications: 'granted' | 'denied' | 'prompt' }>;
   openExactAlarmSettings(): Promise<void>;
   clear(): Promise<void>;
-  takePendingCompletions(): Promise<{ ids: string[] }>;
+  claimPendingCompletions(o: { token: string }): Promise<{ items: { id: string; date?: string }[] }>;
+  finishCompletion(o: { token: string; id: string; saved: boolean }): Promise<void>;
   getLaunchAction(): Promise<LaunchAction>;
   setSystemBars(o: { dark: boolean; color: string }): Promise<void>;
   fontScale(): Promise<{ scale: number }>;
@@ -74,13 +75,22 @@ export function setSystemBars(dark: boolean, color: string) {
 }
 
 /** Completions made on the widget while it could not reach the server go into the app's own queue. */
-async function adoptWidgetCompletions() {
-  const { ids } = await Widget.takePendingCompletions();
-  const s = useStore.getState();
-  for (const id of ids) {
-    const task = s.tasks.find((x) => x.id === id);
-    if (task && !task.completed_at) await s.updateTask(id, { completed_at: Date.now() });
-  }
+export async function adoptWidgetCompletions(widget: Pick<WidgetPlugin, 'claimPendingCompletions' | 'finishCompletion'>) {
+  const { token } = useStore.getState();
+  if (!token) return;
+  const { items } = await widget.claimPendingCompletions({ token });
+  await Promise.all(items.map(async ({ id, date }) => {
+    let saved = false;
+    try {
+      const s = useStore.getState();
+      const task = s.tasks.find((x) => x.id === id);
+      if (s.token !== token || !task || (date && (!task.recurrence || date !== task.due?.date))) return;
+      if (task.completed_at) saved = !s.pendingTasks.has(id);
+      else saved = s.updateTasks([{ id, patch: { completed_at: Date.now() } }]);
+    } finally {
+      await widget.finishCompletion({ token, id, saved });
+    }
+  }));
 }
 
 let askedPermission = false;
@@ -155,7 +165,11 @@ export function initWidget() {
     void Widget.setData(payload);
   };
   useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders || s.token !== prev.token) {
+    if (s.loaded && !prev.loaded) void adoptWidgetCompletions(Widget).catch(() => {});
+    if (s.token !== prev.token) {
+      if (prev.token && s.token) void Widget.clear();
+      push();
+    } else if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders) {
       if (!timer) timer = setTimeout(push, 1000);
     }
   });
@@ -165,7 +179,7 @@ export function initWidget() {
   const check = async () => {
     try {
       handle(await Widget.getLaunchAction());
-      await adoptWidgetCompletions();
+      await adoptWidgetCompletions(Widget);
     } catch {
       // the native side is missing (an old build): nothing to do
     }

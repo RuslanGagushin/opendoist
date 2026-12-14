@@ -30,7 +30,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
  * Bridge between the web app and the home-screen widget:
  *  - setData: the app hands over its account and current tasks and projects,
  *  - clear: sign-out,
- *  - takePendingCompletions: completions made on the widget while offline,
+ *  - claimPendingCompletions: completions made on the widget while offline,
  *  - getLaunchAction / "widgetAction" event: what the widget asked the app to open.
  */
 @CapacitorPlugin(
@@ -134,12 +134,28 @@ public class OpenDoistWidgetPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void takePendingCompletions(PluginCall call) {
-        JSArray ids = new JSArray();
-        for (String id : WidgetStore.takePending(getContext())) ids.put(id);
+    public void claimPendingCompletions(PluginCall call) {
+        JSArray items = new JSArray();
+        if (call.getString("token", "").equals(WidgetStore.token(getContext()))) {
+            for (String id : WidgetStore.pending(getContext())) {
+                if (!WidgetStore.claim(getContext(), id)) continue;
+                JSObject item = new JSObject();
+                item.put("id", id);
+                item.put("date", WidgetStore.occurrence(getContext(), id));
+                items.put(item);
+            }
+        }
         JSObject out = new JSObject();
-        out.put("ids", ids);
+        out.put("items", items);
         call.resolve(out);
+    }
+
+    @PluginMethod
+    public void finishCompletion(PluginCall call) {
+        if (call.getString("token", "").equals(WidgetStore.token(getContext()))) {
+            WidgetStore.finish(getContext(), call.getString("id"), call.getBoolean("saved", false));
+        }
+        call.resolve();
     }
 
     // ---- notifications ---------------------------------------------------

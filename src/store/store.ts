@@ -56,7 +56,7 @@ type Item = Task | Project | Section | Label | Reminder;
 
 export type Op =
   | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
-  | { id: string; kind: 'patch'; coll: Coll; target: string; body: Record<string, unknown> }
+  | { id: string; kind: 'patch'; occurrence?: string; coll: Coll; target: string; body: Record<string, unknown> }
   | { id: string; kind: 'delete'; coll: Coll; target: string };
 
 interface Outbox {
@@ -119,10 +119,11 @@ interface State {
   dismissToast(id: number): void;
 
   addTask(f: NewTask): Promise<Task | null>;
+  updateTasks(changes: { id: string; patch: Partial<Task> }[]): boolean;
   updateTask(id: string, patch: Partial<Task>): Promise<void>;
   toggleTask(id: string, quiet?: boolean): Promise<(() => Promise<void>) | undefined>;
   completeTasks(ids: string[]): Promise<void>;
-  deleteTask(id: string): Promise<void>;
+  deleteTask(id: string | string[]): Promise<void>;
   duplicateTask(id: string): Promise<void>;
 
   addProject(p: { name: string; color: string; parent_id: string | null }): Promise<Project | null>;
@@ -156,7 +157,10 @@ function save(key: string, v: unknown) {
   try {
     if (v === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(v));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const session = load<{ server: string; token: string } | null>('ot.session', null);
@@ -179,8 +183,6 @@ const prefs = load<{
   sortPrefs?: Record<string, SortPref>;
 }>('ot.prefs', {});
 const outbox: Outbox = load<Outbox>('ot.outbox', { server: null, userId: null, ops: [], idMap: {} });
-const saveOutbox = () => save('ot.outbox', outbox);
-
 /** The outbox as the UI shows it: how many changes wait, and which tasks they touch. */
 function queued(): { pending: number; pendingTasks: Set<string> } {
   const ids = new Set<string>();
@@ -241,7 +243,11 @@ const byPos = <T extends { position: number; id: string }>(a: T, b: T) =>
 
 const isTmp = (id: unknown): id is string => typeof id === 'string' && id.startsWith('tmp:');
 
-const ID_KEYS = /^(id|target|labels|.*_id)$/;
+export function currentId(id: string): string {
+  return outbox.idMap[id] ?? id;
+}
+
+const ID_KEYS = /^(id|target|labels|parentId|.*_id)$/;
 
 /** Replace every tmp id that has a server id, in id fields at any depth (items, op bodies, local copies). */
 function resolveIds<T>(v: T, map: Record<string, string>, idField = true): T {
@@ -255,14 +261,28 @@ function resolveIds<T>(v: T, map: Record<string, string>, idField = true): T {
   return v;
 }
 
-/** Apply one op to the local lists. */
-function applyOp(l: Lists, op: Op): Lists {
-  const list = l[op.coll] as Item[];
-  let next: Item[];
-  if (op.kind === 'create') next = list.some((x) => x.id === op.local.id) ? list : [...list, op.local];
-  else if (op.kind === 'patch') next = list.map((x) => (x.id === op.target ? ({ ...x, ...op.body } as Item) : x));
-  else next = list.filter((x) => x.id !== op.target);
-  return { ...l, [op.coll]: next } as Lists;
+// All queued references are rewritten on creation. Only live Undo callbacks need old IDs.
+outbox.ops = outbox.ops.map((op) => resolveIds(op, outbox.idMap));
+outbox.idMap = {};
+
+// Index each affected list once for a bulk change or offline replay.
+function applyOps(lists: Lists, ops: Op[]): Lists {
+  const next = { ...lists };
+  for (const coll of new Set(ops.map((op) => op.coll))) {
+    const items = new Map<string, Item>(lists[coll].map((item) => [item.id, item]));
+    for (const op of ops) {
+      if (op.coll !== coll) continue;
+      if (op.kind === 'create') {
+        if (!items.has(op.local.id)) items.set(op.local.id, op.local);
+      } else if (op.kind === 'delete') items.delete(op.target);
+      else {
+        const item = items.get(op.target);
+        if (item) items.set(op.target, { ...item, ...op.body });
+      }
+    }
+    Object.assign(next, { [coll]: [...items.values()] });
+  }
+  return next;
 }
 
 // ---- incremental pull ------------------------------------------------------
@@ -347,9 +367,8 @@ function mergePulled(l: Lists, ops: SyncOp[], purged: SyncPage['purged'], pendin
     touched.add(coll + ':' + p.entityId);
   }
   // Changes still waiting on this device stay on top of what arrived.
-  let lists = out as Lists;
-  for (const op of pending) if (op.kind !== 'create' && touched.has(op.coll + ':' + op.target)) lists = applyOp(lists, op);
-  return { lists, missing };
+  const waiting = pending.filter((op) => op.kind !== 'create' && touched.has(op.coll + ':' + op.target));
+  return { lists: applyOps(out as Lists, waiting), missing };
 }
 
 /** Keep the first item of each id (a pull can bring in a new item before its create's answer maps the tmp id). */
@@ -369,7 +388,22 @@ export const useStore = create<State>((set, get) => {
     return { tasks: s.tasks, projects: s.projects, sections: s.sections, labels: s.labels, reminders: s.reminders };
   };
 
+  let epoch = 0;
+  let writes = 0;
+  let unsaved = false;
+  const saveOutbox = () => {
+    const data = { ...outbox, idMap: {} };
+    const ok = save('ot.outbox', data) || (save('ot.cache', null) && save('ot.outbox', data));
+    if (!ok && !get().toasts.some((toast) => toast.id === -1)) {
+      set((s) => ({ toasts: [...s.toasts, { id: -1, text: t('storageFull') }] }));
+    }
+    if (ok && unsaved) get().dismissToast(-1);
+    unsaved = !ok;
+    return ok;
+  };
+
   const persist = () => {
+    if (unsaved) return;
     const s = get();
     save('ot.cache', {
       tasks: s.tasks,
@@ -396,33 +430,45 @@ export const useStore = create<State>((set, get) => {
 
   // Full reloads and pulls never overlap: each starts from what the previous one left.
   let chain: Promise<void> = Promise.resolve();
-  const serial = (fn: () => Promise<void>) => (chain = chain.then(fn, fn));
+  const serial = (fn: () => Promise<void>) => {
+    const session = epoch;
+    const run = async () => { if (session === epoch) await fn(); };
+    return (chain = chain.then(run, run));
+  };
   let pullQueued: Promise<void> | null = null;
 
   /** Record a change: apply it locally, keep it in the outbox, try to send it. */
-  const enqueue = (op: Op) => {
-    outbox.ops.push(op);
-    saveOutbox();
-    set({ ...applyOp(lists(), op), ...queued() });
+  const enqueue = (...ops: Op[]) => {
+    if (!ops.length) return true;
+    if (!get().token) return false;
+    if (Object.keys(outbox.idMap).length) ops = ops.map((op) => resolveIds(op, outbox.idMap));
+    outbox.ops.push(...ops);
+    const saved = saveOutbox();
+    const next = applyOps(lists(), ops);
+    set({ ...next, ...queued() });
     persist();
     void get().flush();
+    return saved;
   };
 
+  const remove = (coll: Coll, target: string): Op => ({ id: newKey(), kind: 'delete', coll, target });
+
   /** Put the server's version of an item in place, then re-apply ops still waiting for it. */
-  const reconcile = (coll: Coll, item: Item) => {
+  const reconcile = (coll: Coll, item: Item, confirmed?: string) => {
     let l = lists();
     const list = l[coll] as Item[];
     l = { ...l, [coll]: list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item] } as Lists;
-    for (const op of outbox.ops) if (op.coll === coll && op.kind !== 'create' && op.target === item.id) l = applyOp(l, op);
-    set(l);
+    const waiting = outbox.ops.filter((op) => op.id !== confirmed && op.coll === coll && op.kind !== 'create' && op.target === item.id);
+    set(applyOps(l, waiting));
   };
 
   /** A create came back: swap its tmp id for the server id in state, in waiting ops and in the UI. */
   const mapId = (tmpId: string, realId: string) => {
-    outbox.idMap[tmpId] = realId;
+    const ids = outbox.idMap;
+    ids[tmpId] = realId;
+    setTimeout(() => delete ids[tmpId], 6000);
     const m = { [tmpId]: realId };
     outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
-    saveOutbox();
     const s = get();
     const fix = <T extends { id: string }>(xs: T[]) => uniqueById(xs.map((x) => resolveIds(x, m)));
     const view = s.view.kind === 'project' || s.view.kind === 'label' ? { ...s.view, id: m[s.view.id] ?? s.view.id } : s.view;
@@ -434,29 +480,41 @@ export const useStore = create<State>((set, get) => {
       labels: fix(s.labels),
       reminders: fix(s.reminders),
       view,
+      quickAdd: resolveIds(s.quickAdd, m),
+      projectDialog: resolveIds(s.projectDialog, m),
+      labelDialog: resolveIds(s.labelDialog, m),
+      selected: new Set([...s.selected].map((id) => m[id] ?? id)),
       detailTaskId: s.detailTaskId ? (m[s.detailTaskId] ?? s.detailTaskId) : null,
       ...queued(),
     });
   };
 
-  let flushing = false;
+  let flushing: Promise<void> | null = null;
   let backoff = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-  const send = async (op: Op) => {
+  const send = async (op: Op, session: number) => {
     const c = get().client();
     if (op.kind === 'create') {
       const body = resolveIds(op.body, outbox.idMap);
       const item = await c.create<Item>(op.coll, body, op.key);
+      if (session !== epoch) return;
       mapId(op.tmpId, item.id);
       reconcile(op.coll, item);
       return;
     }
-    const target = outbox.idMap[op.target] ?? op.target;
+    const target = currentId(op.target);
     if (isTmp(target)) return; // its create was refused, nothing to change
     if (op.kind === 'patch') {
       try {
-        reconcile(op.coll, await c.patch<Item>(op.coll, target, resolveIds(op.body, outbox.idMap)));
+        // A repeated completion PATCH advances a series again, even with the same request key.
+        if (op.occurrence) {
+          const task = await c.getOne<Task>('tasks', target);
+          if (session !== epoch || !task) return;
+          if (task.completed_at || task.due?.date !== op.occurrence || !task.recurrence) return reconcile('tasks', task, op.id);
+        }
+        const item = await c.patch<Item>(op.coll, target, resolveIds(op.body, outbox.idMap));
+        if (session === epoch) reconcile(op.coll, item, op.id);
       } catch (e) {
         if (e instanceof ApiError && e.status === 404) return; // deleted elsewhere
         throw e;
@@ -465,17 +523,21 @@ export const useStore = create<State>((set, get) => {
   };
 
   /** Every list from REST, with the changes still waiting in the outbox laid on top. */
-  const fullLoad = async () => {
+  const fullLoad = async (): Promise<void> => {
     if (!get().token) return;
+    const session = epoch;
     await get().flush();
+    if (session !== epoch) return;
     const c = get().client();
     try {
+      const before = writes;
       // The log's head first: whatever is written after it is pulled again later (harmless,
       // ops are idempotent), so nothing between this answer and the lists can be missed.
       const head = await c.sync(deviceId(), 0, true).catch((e) => {
         if (e instanceof ApiError && e.status === 401) throw e;
         return null; // no sync log: every later pull is a full reload
       });
+      if (session !== epoch) return;
       const [tasks, projects, sections, labels, reminders, health] = await Promise.all([
         c.tasks(),
         c.projects(),
@@ -484,6 +546,9 @@ export const useStore = create<State>((set, get) => {
         c.reminders().catch(() => get().reminders), // an older server without reminders keeps working
         c.health().catch(() => null),
       ]);
+      if (session !== epoch) return;
+      // A write may have left the queue after its list was already downloaded.
+      if (before !== writes) return fullLoad();
       let l: Lists = {
         tasks: tasks.filter((x) => !x.deleted_at),
         projects: projects.filter((x) => !x.deleted_at),
@@ -491,7 +556,7 @@ export const useStore = create<State>((set, get) => {
         labels: labels.filter((x) => !x.deleted_at),
         reminders: reminders.filter((x) => !x.deleted_at),
       };
-      for (const op of outbox.ops) l = applyOp(l, op);
+      l = applyOps(l, outbox.ops);
       fieldClock.clear();
       cursor = head?.cursor ?? null;
       generation = head?.generation ?? null;
@@ -499,6 +564,7 @@ export const useStore = create<State>((set, get) => {
       set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
       persist();
     } catch (e) {
+      if (session !== epoch) return;
       if (e instanceof ApiError && e.status === 401) return get().signOut();
       set({ offline: true, loaded: true });
     }
@@ -507,41 +573,142 @@ export const useStore = create<State>((set, get) => {
   /** What changed since `cursor`, page by page; falls back to a full reload when the log cannot be followed. */
   const pullLog = async (onStartup: boolean) => {
     if (!get().token) return;
+    const session = epoch;
     await get().flush();
+    if (session !== epoch) return;
     // Heal now and then: a field this client could not order (see fieldClock) is set right again.
     if (cursor === null || Date.now() - lastFull > FULL_EVERY) return fullLoad();
     const c = get().client();
+    let missing: { coll: Coll; id: string }[] = [];
+    let nextCursor = cursor;
     try {
-      let missing: { coll: Coll; id: string }[] = [];
       // Each page is laid on the lists as they are after the request, so an edit made
       // meanwhile is kept (it is in the outbox, which goes on top again).
       for (let more = true, pages = 0; more && pages < 200; pages++) {
-        const page = await c.sync(deviceId(), cursor!);
+        const page = await c.sync(deviceId(), nextCursor);
+        if (session !== epoch) return;
         // A server restored from a backup starts a new log: its cursors mean nothing here.
         if (page.generation && generation && page.generation !== generation) return fullLoad();
         if (page.generation) generation = page.generation;
         const r = mergePulled(lists(), page.ops ?? [], page.purged, outbox.ops);
         set(r.lists);
         missing = missing.concat(r.missing);
-        cursor = page.cursor;
+        nextCursor = page.cursor;
         more = !!page.hasMore;
       }
-      if (missing.length > 20) return fullLoad();
+      if (missing.length > 20) {
+        forgetLog();
+        return fullLoad();
+      }
       for (const { coll, id } of missing) {
         const item = await c.getOne<Item>(coll, id);
+        if (session !== epoch) return;
         if (item && !item.deleted_at) reconcile(coll, item);
       }
+      cursor = nextCursor;
       set({ offline: false, syncedAt: Date.now() });
       persist();
       // Only a full reload reads the version; after a start from the cache, fetch it in the background.
       if (!get().serverVersion)
-        void c.health().then((h) => set({ serverVersion: h.version ?? null }), () => {});
+        void c.health().then((h) => { if (session === epoch) set({ serverVersion: h.version ?? null }); }, () => {});
     } catch (e) {
+      if (session !== epoch) return;
       if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (missing.length) forgetLog();
       if (onStartup) return fullLoad();
       if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) return fullLoad();
       set({ offline: true });
     }
+  };
+
+  const resetSession = () => {
+    epoch++;
+    forgetLog();
+    chain = Promise.resolve();
+    pullQueued = flushing = null;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    backoff = 0;
+    set({
+      selected: new Set(), toasts: [], detailTaskId: null, quickAdd: { open: false },
+      projectDialog: null, labelDialog: null, bulkPop: null, serverVersion: null,
+    });
+  };
+
+  const drain = async (session: number) => {
+    if (retryTimer) clearTimeout(retryTimer), (retryTimer = null);
+    let refused = false;
+    while (outbox.ops.length) {
+      const op = outbox.ops[0];
+      try {
+        await send(op, session);
+      } catch (e) {
+        if (session !== epoch) return;
+        if (e instanceof ApiError && e.status === 401) {
+          get().signOut();
+          return;
+        }
+        if (retryable(e)) {
+          // Unreachable or failing (5xx, 429, 408): either way changes wait on this device.
+          set({ offline: true });
+          persist();
+          backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
+          retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
+          return;
+        }
+        fail(e); // a final answer: drop the op and take the server's state
+        refused = true;
+      }
+      if (session !== epoch) return;
+      writes++;
+      outbox.ops.shift();
+      saveOutbox();
+      backoff = 0;
+      set({ ...queued(), offline: false, syncedAt: Date.now() });
+      // Batched edits are already cached. Checkpoint new IDs and server-generated dates immediately.
+      if (!outbox.ops.length || op.kind === 'create' || (op.kind === 'patch' && op.occurrence)) persist();
+    }
+    if (refused) void get().refresh();
+  };
+
+  const complete = (ids: string[], bulk: boolean, quiet = false) => {
+    const session = epoch;
+    const all = get().tasks;
+    const byId = new Map(all.map((task) => [task.id, task]));
+    const chosen = new Set(ids.filter((id) => byId.has(id) && !byId.get(id)!.completed_at));
+    if (!chosen.size) return;
+    const count = chosen.size;
+    const children = new Map<string, string[]>();
+    for (const task of all) {
+      if (!task.parent_id || task.completed_at) continue;
+      if (!children.has(task.parent_id)) children.set(task.parent_id, []);
+      children.get(task.parent_id)!.push(task.id);
+    }
+    // Iteration visits newly added children once, even when both parent and child were selected.
+    for (const id of chosen) {
+      if (!byId.get(id)!.recurrence) for (const child of children.get(id) ?? []) chosen.add(child);
+    }
+    const now = Date.now();
+    const tasks = [...chosen].map((id) => byId.get(id)!);
+    get().updateTasks(tasks.map(({ id }) => ({ id, patch: { completed_at: now } })));
+    const undo = async () => {
+      if (session !== epoch) return;
+      const restore = tasks.map((task) => ({
+        id: currentId(task.id),
+        patch: task.recurrence ? { due: task.due, completed_at: null } : { completed_at: null },
+      }));
+      get().updateTasks(restore);
+      const series = restore.filter(({ patch }) => 'due' in patch);
+      if (!series.length) return;
+      await get().refresh();
+      if (session !== epoch) return;
+      for (const { id, patch } of series) {
+        const rec = get().tasks.find((x) => x.series_id === id && x.occurrence_date === patch.due?.date && x.completed_at);
+        if (rec) enqueue(remove('tasks', rec.id));
+      }
+    };
+    if (!quiet) get().toast(bulk ? tn('tasksCompleted', count) : t('taskCompleted'), { label: t('undo'), run: undo });
+    return undo;
   };
 
   const fail = (e: unknown) => {
@@ -600,17 +767,23 @@ export const useStore = create<State>((set, get) => {
 
     async signIn(server, token) {
       const c = new OpenDoistClient(server, token);
+      const session = epoch;
       const me = await c.me();
-      save('ot.session', { server, token });
+      if (session !== epoch) return;
+      resetSession();
+      save('ot.cache', null);
       // Changes made before a sign-out are kept only for the same account on the same server.
       if (outbox.server !== server || outbox.userId !== me.user.id) {
         outbox.server = server;
         outbox.userId = me.user.id;
         outbox.ops = [];
         outbox.idMap = {};
-        saveOutbox();
+        if (!saveOutbox()) {
+          save('ot.session', null);
+          throw new Error(t('storageFull'));
+        }
       }
-      forgetLog();
+      if (!save('ot.session', { server, token })) throw new Error(t('storageFull'));
       set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
       await get().refresh();
     },
@@ -618,46 +791,18 @@ export const useStore = create<State>((set, get) => {
     signOut() {
       save('ot.session', null);
       save('ot.cache', null);
-      forgetLog();
+      resetSession();
       set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
     },
 
     async flush() {
-      if (flushing || !get().token) return;
-      flushing = true;
-      if (retryTimer) clearTimeout(retryTimer), (retryTimer = null);
-      let refused = false;
-      try {
-        while (outbox.ops.length) {
-          const op = outbox.ops[0];
-          try {
-            await send(op);
-          } catch (e) {
-            if (e instanceof ApiError && e.status === 401) {
-              get().signOut();
-              return;
-            }
-            if (retryable(e)) {
-              // Unreachable or failing (5xx, 429, 408): either way changes wait on this device.
-              set({ offline: true });
-              backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
-              retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
-              return;
-            }
-            fail(e); // a final answer: drop the op and take the server's state
-            refused = true;
-          }
-          outbox.ops = outbox.ops.filter((x) => x.id !== op.id);
-          saveOutbox();
-          backoff = 0;
-          set({ ...queued(), offline: false, syncedAt: Date.now() });
-          persist();
-        }
-      } finally {
-        flushing = false;
-        set({ ...queued() });
-      }
-      if (refused) void get().refresh();
+      if (flushing) return flushing;
+      if (!get().token || !outbox.ops.length) return;
+      const session = epoch;
+      flushing = drain(session).finally(() => {
+        if (session === epoch) flushing = null;
+      });
+      return flushing;
     },
 
     refresh() {
@@ -738,26 +883,27 @@ export const useStore = create<State>((set, get) => {
       return local;
     },
 
+    updateTasks(changes) {
+      const tasks = new Map(get().tasks.map((task) => [task.id, task]));
+      const ops: Op[] = [];
+      for (const change of changes) {
+        const id = currentId(change.id);
+        const { patch } = change;
+        const task = tasks.get(id);
+        if (!task) continue;
+        const occurrence = patch.completed_at && task.recurrence ? task.due?.date : undefined;
+        ops.push({ id: newKey(), kind: 'patch', coll: 'tasks', target: id, body: patch, occurrence });
+      }
+      return enqueue(...ops);
+    },
+
     async updateTask(id, patch) {
-      if (!get().tasks.some((x) => x.id === id)) return;
-      enqueue({ id: newKey(), kind: 'patch', coll: 'tasks', target: id, body: patch });
+      get().updateTasks([{ id, patch }]);
     },
 
     async completeTasks(ids) {
-      // One toast for the lot, whose Undo brings every one of them back.
-      const undos: (() => Promise<void>)[] = [];
-      for (const id of ids) {
-        const u = await get().toggleTask(id, true);
-        if (u) undos.push(u);
-      }
+      complete(ids, true);
       set({ selected: new Set() });
-      if (undos.length)
-        get().toast(tn('tasksCompleted', undos.length), {
-          label: t('undo'),
-          run: async () => {
-            for (const u of undos) await u();
-          },
-        });
     },
 
     async toggleTask(id, quiet = false) {
@@ -767,31 +913,7 @@ export const useStore = create<State>((set, get) => {
         await get().updateTask(id, { completed_at: null });
         return;
       }
-      const now = Date.now();
-      const all = get().tasks;
-      // Completing a parent completes its open sub-tasks too, as the app does.
-      const descendants: Task[] = [];
-      const walk = (pid: string) => {
-        for (const c of all) if (c.parent_id === pid && !c.completed_at) (descendants.push(c), walk(c.id));
-      };
-      if (!task.recurrence) walk(id);
-      const oldDue = task.due;
-      await get().updateTask(id, { completed_at: now });
-      for (const d of descendants) await get().updateTask(d.id, { completed_at: now });
-      const undo = async () => {
-        const cur = outbox.idMap[id] ?? id;
-        if (task.recurrence) {
-          await get().updateTask(cur, { due: oldDue, completed_at: null });
-          await get().refresh();
-          const rec = get().tasks.find((x) => x.series_id === cur && x.occurrence_date === oldDue?.date && x.completed_at);
-          if (rec) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: rec.id });
-        } else {
-          await get().updateTask(cur, { completed_at: null });
-          for (const d of descendants) await get().updateTask(outbox.idMap[d.id] ?? d.id, { completed_at: null });
-        }
-      };
-      if (!quiet) get().toast(t('taskCompleted'), { label: t('undo'), run: undo });
-      return undo;
+      return complete([id], false, quiet);
     },
 
     async duplicateTask(id) {
@@ -805,6 +927,7 @@ export const useStore = create<State>((set, get) => {
         parent_id: task.parent_id,
         priority: task.priority,
         due: task.due,
+        deadline: task.deadline,
         labels: task.labels,
         recurrence: task.recurrence,
         position: task.position + 0.5,
@@ -813,10 +936,11 @@ export const useStore = create<State>((set, get) => {
 
     async deleteTask(id) {
       const all = get().tasks;
-      const ids = [id];
-      for (let i = 0; i < ids.length; i++) for (const x of all) if (x.parent_id === ids[i] && !ids.includes(x.id)) ids.push(x.id);
-      if (get().detailTaskId && ids.includes(get().detailTaskId!)) set({ detailTaskId: null });
-      for (const x of ids.reverse()) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x });
+      const ids = new Set(Array.isArray(id) ? id : [id]);
+      for (const parent of ids) for (const x of all) if (x.parent_id === parent) ids.add(x.id);
+      const detail = get().detailTaskId;
+      if (detail && ids.has(detail)) set({ detailTaskId: null });
+      enqueue(...[...ids].reverse().map((x) => remove('tasks', x)));
     },
 
     // ---- projects ----------------------------------------------------------
@@ -850,7 +974,7 @@ export const useStore = create<State>((set, get) => {
       const p = get().projects.find((x) => x.id === id);
       if (!p) return;
       await get().updateProject(id, { archived });
-      if (archived) get().toast(t('projectArchived'), { label: t('undo'), run: () => void get().archiveProject(outbox.idMap[id] ?? id, false) });
+      if (archived) get().toast(t('projectArchived'), { label: t('undo'), run: () => void get().archiveProject(currentId(id), false) });
     },
 
     async deleteProject(id) {
@@ -858,8 +982,8 @@ export const useStore = create<State>((set, get) => {
       const ids = [id];
       for (let i = 0; i < ids.length; i++) for (const p of s.projects) if (p.parent_id === ids[i] && !ids.includes(p.id)) ids.push(p.id);
       if (s.view.kind === 'project' && ids.includes(s.view.id)) get().go({ kind: 'inbox' });
-      for (const x of s.tasks) if (x.project_id && ids.includes(x.project_id) && !x.completed_at) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x.id });
-      for (const p of ids.reverse()) enqueue({ id: newKey(), kind: 'delete', coll: 'projects', target: p });
+      const open = s.tasks.filter((x) => x.project_id && ids.includes(x.project_id) && !x.completed_at);
+      enqueue(...open.map((x) => remove('tasks', x.id)), ...ids.reverse().map((x) => remove('projects', x)));
       // Completed tasks of the project go with it on the server; hide them here too.
       set((st) => ({ tasks: st.tasks.filter((x) => !(x.project_id && ids.includes(x.project_id))) }));
       persist();
@@ -887,8 +1011,8 @@ export const useStore = create<State>((set, get) => {
       enqueue({ id: newKey(), kind: 'patch', coll: 'sections', target: id, body: patch });
     },
     async deleteSection(id) {
-      for (const x of get().tasks) if (x.section_id === id && !x.completed_at) enqueue({ id: newKey(), kind: 'delete', coll: 'tasks', target: x.id });
-      enqueue({ id: newKey(), kind: 'delete', coll: 'sections', target: id });
+      const open = get().tasks.filter((x) => x.section_id === id && !x.completed_at);
+      enqueue(...open.map((x) => remove('tasks', x.id)), remove('sections', id));
     },
 
     // ---- labels ------------------------------------------------------------
@@ -931,10 +1055,10 @@ export const useStore = create<State>((set, get) => {
 
     async deleteLabel(id) {
       if (get().view.kind === 'label') get().go({ kind: 'filters' });
-      enqueue({ id: newKey(), kind: 'delete', coll: 'labels', target: id });
-      // The app also removes the id from every task that carries it.
+      const ops: Op[] = [remove('labels', id)];
       for (const x of get().tasks)
-        if (x.labels?.includes(id)) enqueue({ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: x.labels.filter((l) => l !== id) } });
+        if (x.labels?.includes(id)) ops.push({ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: x.labels.filter((l) => l !== id) } });
+      enqueue(...ops);
     },
   };
 });

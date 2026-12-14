@@ -54,7 +54,8 @@ public final class WidgetStore {
 
     // ---- account and data -------------------------------------------------
 
-    public static void setAccount(Context c, String server, String token) {
+    public static synchronized void setAccount(Context c, String server, String token) {
+        if (token(c) != null && (!token.equals(token(c)) || !server.equals(server(c)))) clear(c);
         prefs(c).edit().putString(K_SERVER, server).putString(K_TOKEN, token).apply();
     }
 
@@ -104,8 +105,11 @@ public final class WidgetStore {
     }
 
     /** Sign-out: forget the account and its data; widget settings stay. */
-    public static void clear(Context c) {
-        prefs(c).edit().remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).apply();
+    public static synchronized void clear(Context c) {
+        SharedPreferences.Editor edit = prefs(c).edit();
+        for (String id : pending(c)) edit.remove("occurrence_" + id);
+        claimed.clear();
+        edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).apply();
     }
 
     // ---- completions made on the widget -----------------------------------
@@ -114,23 +118,38 @@ public final class WidgetStore {
         return new LinkedHashSet<>(prefs(c).getStringSet(K_PENDING, Collections.<String>emptySet()));
     }
 
-    public static synchronized void addPending(Context c, String id) {
-        Set<String> s = pending(c);
-        s.add(id);
-        prefs(c).edit().putStringSet(K_PENDING, s).apply();
+    // A background retry and the app must never send the same occurrence concurrently.
+    private static final Set<String> claimed = new HashSet<>();
+
+    static synchronized boolean claim(Context c, String id) {
+        return pending(c).contains(id) && claimed.add(id);
     }
 
-    public static synchronized void removePending(Context c, String id) {
-        Set<String> s = pending(c);
-        s.remove(id);
-        prefs(c).edit().putStringSet(K_PENDING, s).apply();
+    static synchronized void finish(Context c, String id, boolean saved) {
+        if (claimed.remove(id) && saved) removePending(c, id);
     }
 
-    /** The app takes over completions the widget could not send (it queues them itself). */
-    public static synchronized Set<String> takePending(Context c) {
-        Set<String> s = pending(c);
-        prefs(c).edit().remove(K_PENDING).apply();
-        return s;
+    static String occurrence(Context c, String id) {
+        return prefs(c).getString("occurrence_" + id, null);
+    }
+
+    static synchronized void addPending(Context c, List<String> ids) {
+        Set<String> pending = pending(c);
+        Map<String, JSONObject> tasks = taskObjects(c);
+        SharedPreferences.Editor edit = prefs(c).edit();
+        for (String id : ids) {
+            if (!pending.add(id)) continue;
+            JSONObject task = tasks.get(id);
+            if (task == null || task.isNull("recurrence") || task.optJSONObject("due") == null) continue;
+            edit.putString("occurrence_" + id, task.optJSONObject("due").optString("date", null));
+        }
+        edit.putStringSet(K_PENDING, pending).apply();
+    }
+
+    private static void removePending(Context c, String id) {
+        Set<String> remaining = pending(c);
+        remaining.remove(id);
+        prefs(c).edit().putStringSet(K_PENDING, remaining).remove("occurrence_" + id).apply();
     }
 
     // ---- per-widget settings ------------------------------------------------

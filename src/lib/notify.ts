@@ -14,13 +14,20 @@ export function initDesktopNotifications() {
     timer = null;
     const s = useStore.getState();
     const items = s.token ? upcomingReminders(s.reminders, s.tasks) : [];
-    const key = JSON.stringify(items);
+    // Snoozed reminders are no longer upcoming, but stay valid while their task is open.
+    const open = new Set(s.tasks.filter((task) => !task.completed_at && !task.deleted_at).map((task) => task.id));
+    const active = s.token ? s.reminders.filter((r) => open.has(r.task_id) && !r.deleted_at && !r.dismissed_at).map((r) => r.id) : [];
+    const key = JSON.stringify([items, active]);
     if (key === last) return;
     last = key;
-    native.setReminders!(items);
+    native.setReminders!(items, active);
   };
   useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.reminders !== prev.reminders || s.token !== prev.token) {
+    if (s.token !== prev.token) {
+      native.setReminders!([], []);
+      last = '';
+      push();
+    } else if (s.tasks !== prev.tasks || s.reminders !== prev.reminders) {
       if (!timer) timer = setTimeout(push, 500);
     }
   });

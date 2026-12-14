@@ -178,7 +178,7 @@ export function InboxView() {
 export function TodayView() {
   const all = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
-  const updateTask = useStore((s) => s.updateTask);
+  const updateTasks = useStore((s) => s.updateTasks);
   const set = useStore((s) => s.set);
   const { panel, hidden } = useLayout();
   const [panelDate, setPanelDate] = useState(todayYmd);
@@ -286,7 +286,7 @@ export function TodayView() {
             recurrence={null}
             onChange={(due) => {
               if (!due) return;
-              for (const x of overdue) updateTask(x.id, { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } });
+              updateTasks(overdue.map((x) => ({ id: x.id, patch: { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } } })));
             }}
           />
         )}
@@ -538,7 +538,7 @@ function InboxRail() {
 const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
 
 export function UpcomingView() {
-  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTask');
+  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTask', 'updateTasks');
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
@@ -818,7 +818,7 @@ export function UpcomingView() {
           recurrence={null}
           onChange={(due) => {
             if (!due) return;
-            for (const x of overdue) store.updateTask(x.id, { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } });
+            store.updateTasks(overdue.map((x) => ({ id: x.id, patch: { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } } })));
           }}
         />
       )}

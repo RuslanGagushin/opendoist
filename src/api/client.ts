@@ -23,7 +23,6 @@ interface CallOpts {
   token?: string | null;
   cookie?: string | null;
   idempotencyKey?: string;
-  query?: Record<string, string | undefined>;
   /** Give up on one attempt after this long (default 30 s). */
   timeoutMs?: number;
   /** Extra attempts after a network failure or timeout; only for requests that are safe to repeat. */
@@ -37,13 +36,6 @@ export class OpenDoistClient {
   ) {}
 
   async call<T>(path: string, o: CallOpts = {}): Promise<{ data: T; headers: Record<string, string> }> {
-    const q = o.query
-      ? '?' +
-        Object.entries(o.query)
-          .filter(([, v]) => v !== undefined)
-          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v!)}`)
-          .join('&')
-      : '';
     const headers: Record<string, string> = { accept: 'application/json', 'accept-language': 'en' };
     const tok = o.token === undefined ? this.token : o.token;
     if (tok) headers.authorization = `Bearer ${tok}`;
@@ -56,7 +48,7 @@ export class OpenDoistClient {
       try {
         res = await rawRequest(
           {
-            url: `${this.server}/api/v1${path}${q}`,
+            url: `${this.server}/api/v1${path}`,
             method: o.method ?? 'GET',
             headers,
             body: o.body === undefined ? undefined : JSON.stringify(o.body),
@@ -83,8 +75,8 @@ export class OpenDoistClient {
     return { data: data as T, headers: res.headers };
   }
 
-  async get<T>(path: string, query?: CallOpts['query']) {
-    return (await this.call<T>(path, { query })).data;
+  async get<T>(path: string) {
+    return (await this.call<T>(path)).data;
   }
 
   // ---- health and sign-in ------------------------------------------------

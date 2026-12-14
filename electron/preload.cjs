@@ -3,7 +3,7 @@ contextBridge.exposeInMainWorld('otNative', {
   platform: process.platform,
   request: (env) => ipcRenderer.invoke('ot:request', env),
   // Reminders of the coming days, shown as system notifications by the main process.
-  setReminders: (items) => ipcRenderer.send('ot:reminders', items),
+  setReminders: (items, active) => ipcRenderer.send('ot:reminders', items, active),
   onNotifyAction: (cb) => {
     const h = (_e, a) => cb(a);
     ipcRenderer.on('ot:notify-action', h);

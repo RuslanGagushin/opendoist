@@ -1,3 +1,4 @@
+import { PanelGrip } from './components/PanelGrip';
 import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -388,6 +389,8 @@ function OfflineBanner() {
 }
 
 export function App() {
+  const sidebarWidth = useLayout(s => s.sidebarWidth);
+  const panelWidth = useLayout(s => s.panelWidth);
   const density = useLayout(s => s.density);
   useTheme();
   useShortcuts();
@@ -404,8 +407,9 @@ export function App() {
     );
 
   return (
-    <div className="app" data-density={density}>
+    <div className="app" data-density={density} style={{ '--sidebar-width': sidebarWidth + 'px', '--panel-width': panelWidth + 'px' } as React.CSSProperties}>
       <Sidebar />
+      <PanelGrip side="left" />
       <main className="main">
         <OfflineBanner />
         <TopBar />

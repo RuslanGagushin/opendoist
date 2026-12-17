@@ -572,7 +572,13 @@ export const TaskItem = memo(function TaskItem({
   );
 });
 
-/** "+ Add task" row that turns into an inline editor. */
+export function QuickEntry({ defaults }: { defaults: Partial<NewTask> }) {
+  return (
+    <div className="quick-entry">
+      <AddTaskRow defaults={defaults} />
+    </div>
+  );
+}
 
 export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; label?: string }) {
   const [open, setOpen] = useState(false);

@@ -1,3 +1,5 @@
+import { PanelGrip } from './PanelGrip';
+import { useDetailLayout, useLayout } from '../store/layout';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
 import { dueLabel, dueTone, todayYmd } from '../lib/dates';
@@ -45,14 +47,7 @@ export function TaskDetail() {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
   const dlgRef = useRef<HTMLDivElement>(null);
-  const today = useStore((s) => s.view.kind === 'today');
-  const [wide, setWide] = useState(() => window.innerWidth >= 1240);
-  useEffect(() => {
-    const resize = () => setWide(window.innerWidth >= 1240);
-    window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
-  }, []);
-  const dock = today && wide;
+  const { wide, dock } = useDetailLayout();
   const drafts = useRef(new Map<string, string>());
   useEffect(() => {
     setDraft(id ? (drafts.current.get(id) ?? '') : '');
@@ -176,6 +171,7 @@ export function TaskDetail() {
 
   return (
     <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
+      {dock && <PanelGrip side="right" />}
       <div
         ref={dlgRef}
         className="modal detail"
@@ -194,6 +190,13 @@ export function TaskDetail() {
               {section ? ' / ' + section.name : ''}
             </span>
           </span>
+          {wide && (
+            <button className="icon-btn sm" title={t(dock ? 'floatDetails' : 'dockDetails')}
+              aria-label={t(dock ? 'floatDetails' : 'dockDetails')} aria-pressed={dock}
+              onClick={() => useLayout.setState({ dockDetails: !dock })}>
+              <Icon name="sidebar" size={16} />
+            </button>
+          )}
           <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
             <Icon name="chevronUp" size={18} />
           </button>

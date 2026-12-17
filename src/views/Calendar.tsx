@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Task } from "../api/types";
+import { confirmAsk } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
-import { Checkbox } from "../components/TaskItem";
+import { PanelGrip } from "../components/PanelGrip";
+import { Checkbox, QuickEntry } from "../components/TaskItem";
 import {
   addDays,
   cap,
@@ -13,6 +15,7 @@ import {
   ymd,
 } from "../lib/dates";
 import { locale, t, tn } from "../lib/i18n";
+import { useDetailLayout } from "../store/layout";
 import { useChrome } from "../store/chrome";
 import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
 import { Header } from "./Views";
@@ -39,9 +42,27 @@ function TaskTime({
   );
 }
 
+const taskType = "application/x-opendoist-calendar-task";
+
+function dragTask(task: Task) {
+  return {
+    draggable: true,
+    onDragStart(e: React.DragEvent) {
+      e.dataTransfer.effectAllowed = "copyMove";
+      e.dataTransfer.setData(taskType, task.id);
+    },
+    onDragEnd() {
+      document.querySelectorAll(".cal-target").forEach(el => el.classList.remove("cal-target"));
+    },
+  };
+}
+
 function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
+  const current = useStore(s => s.detailTaskId === task.id);
   return (
     <button
+      {...dragTask(task)}
+      aria-current={current || undefined}
       className="cal-task"
       title={task.due?.time ? `${task.due.time} ${task.title}` : task.title}
       onClick={onOpen}
@@ -59,7 +80,7 @@ function AgendaRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
   return (
     <div className={"cal-agenda-row" + (task.completed_at ? " done" : "")}>
       <Checkbox task={task} />
-      <button className="t" dir="auto" onClick={onOpen}>
+      <button {...(!task.completed_at && dragTask(task))} className="t" dir="auto" onClick={onOpen}>
         {task.title}
       </button>
       <TaskTime task={task} />
@@ -137,19 +158,30 @@ export function CalendarView() {
     if (expanded) dayHeading.current?.focus();
   }, [expanded]);
 
+  const [planning, setPlanning] = useState(false);
+  const planner = useRef<HTMLElement>(null);
+  const showingDetails = useStore(s => !!s.detailTaskId);
+  const { wide, dock } = useDetailLayout();
+  const plannerHidden = showingDetails && dock;
+  useEffect(() => {
+    if (planning && !wide)
+      planner.current?.scrollIntoView({ block: "nearest" });
+  }, [planning, wide]);
+  const tasks = useMemo(() => roots(liveTasks(store.tasks, store.projects), store.tasks),
+    [store.tasks, store.projects]);
+  const unscheduled = useMemo(() => tasks.filter(task => !task.due).sort(byPos), [tasks]);
+
   const byDate = useMemo(() => {
     const m = new Map<string, Task[]>();
-    for (const x of roots(
-      liveTasks(store.tasks, store.projects).filter((x) => x.due),
-      store.tasks,
-    )) {
+    for (const x of tasks) {
+      if (!x.due) continue;
       const arr = m.get(x.due!.date) ?? [];
       arr.push(x);
       m.set(x.due!.date, arr);
     }
     for (const arr of m.values()) arr.sort(byTime);
     return m;
-  }, [store.tasks, store.projects]);
+  }, [tasks]);
 
   // A day's dots on the phone: one per project with tasks that day, in its colour, at most three.
   const dotsOf = (date: string) => {
@@ -227,7 +259,7 @@ export function CalendarView() {
   };
 
   const goToday = () => {
-    setMonth(firstOfMonth(parseYmd(selected)));
+    setMonth(firstOfMonth(parseYmd(today)));
     setSelected(today);
     setExpanded(null);
     setFocusDate(today);
@@ -307,14 +339,55 @@ export function CalendarView() {
     }),
   );
   const selectedTasks = byDate.get(selected) ?? [];
+  const schedule = async (task: Task, date: string | null, copy = false) => {
+    const due = date ? { ...task.due, date } : null;
+    const s = useStore.getState();
+    if (copy) void s.duplicateTask(task.id, due);
+    else if ((task.due?.date ?? null) !== date) {
+      if (!due && task.recurrence &&
+        !(await confirmAsk(t("clearRepeatingDate", { title: task.title }), t("clearDate")))) return;
+      void s.updateTask(task.id, due ? { due } : { due: null, recurrence: null });
+    }
+    if (date) select(date);
+  };
+
+  const dropZone = (date: string | null) => ({
+    onDragOver(e: React.DragEvent) {
+      if (!e.dataTransfer.types.includes(taskType)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? "copy" : "move";
+      e.currentTarget.classList.add("cal-target");
+    },
+    onDragLeave(e: React.DragEvent) {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+        e.currentTarget.classList.remove("cal-target");
+    },
+    onDrop(e: React.DragEvent) {
+      e.currentTarget.classList.remove("cal-target");
+      const task = tasks.find(x => x.id === e.dataTransfer.getData(taskType));
+      if (!task) return;
+      e.preventDefault();
+      schedule(task, date, e.ctrlKey || e.altKey);
+    },
+  });
+
   const openTask = (task: Task, date: string) => {
     select(date);
     useStore.getState().set({ detailTaskId: task.id });
   };
 
   return (
+    <div className="calendar-wrap">
     <div className="view calendar">
-      <Header title={t("calendar")} />
+      <Header title={t("calendar")}>
+        <button className="btn ghost" aria-pressed={planning && !plannerHidden} onClick={() => {
+          if (plannerHidden) useStore.setState({ detailTaskId: null });
+          setPlanning(plannerHidden || !planning);
+        }}>
+          <Icon name="sidebar" size={16} /> {t("plan")} ({unscheduled.length})
+        </button>
+      </Header>
+      <QuickEntry defaults={{ due: { date: selected } }} />
       {/* On a phone the month is one card (nav, weekdays and days); on a desktop it is not a box of its own. */}
       <div className="cal-month">
         <div className="week-nav cal-nav">
@@ -367,6 +440,7 @@ export function CalendarView() {
                   return (
                     <div
                       key={date}
+                      {...dropZone(date)}
                       role="gridcell"
                       aria-selected={isSelected}
                       className={[
@@ -477,6 +551,32 @@ export function CalendarView() {
           <p>{t("noTasks")}</p>
         )}
       </section>
+    </div>
+    {planning && !plannerHidden && (
+      <aside ref={planner} className="cal-plan" aria-label={t("unscheduled")} {...dropZone(null)}>
+        <PanelGrip side="right" />
+        <div className="rail-h">
+          <h2>{t("unscheduled")}</h2>
+          <button className="icon-btn sm" aria-label={t("close")} onClick={() => setPlanning(false)}>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+        <p>{t("planHint", { date: agendaDate(selected) })} <span className="drag-hint">{t("dragHint")}</span></p>
+        <div className="plan-list">
+          {unscheduled.map(task => (
+            <div className="plan-row" key={task.id}>
+              <Checkbox task={task} />
+              <CalendarTask task={task} onOpen={() => openTask(task, selected)} />
+              <button className="icon-btn" title={t("scheduleFor", { title: task.title, date: agendaDate(selected) })}
+                onClick={() => schedule(task, selected)}>
+                <Icon name="plus" size={16} />
+              </button>
+            </div>
+          ))}
+          {!unscheduled.length && <p>{t("noTasks")}</p>}
+        </div>
+      </aside>
+    )}
     </div>
   );
 }

@@ -215,12 +215,13 @@ a {
 }
 @media (min-width: 768px) {
   .sidebar {
+    width: var(--sidebar-width);
     margin: 8px 0 8px 8px;
     border: 1px solid var(--side-line);
     border-radius: 14px;
   }
   .sidebar.closed {
-    margin-left: -256px;
+    margin-left: calc(-8px - var(--sidebar-width));
   }
 }
 .sb-brand {
@@ -2220,7 +2221,7 @@ body.task-dragging .task-group .drop-end {
   .rail {
     display: flex;
     flex-direction: column;
-    width: 320px;
+    width: var(--right-width);
     flex: none;
     position: sticky;
     top: 0;
@@ -4332,7 +4333,8 @@ button.tile:disabled {
   }
 }
 .detail-dock {
-  flex: 0 0 clamp(360px, 29vw, 480px);
+  position: relative;
+  flex: 0 0 var(--right-width);
   min-width: 0;
   border-left: 1px solid var(--line);
 }
@@ -4632,5 +4634,163 @@ button.tile:disabled {
 @container today-summary (width < 15rem) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The sidebar, Today rail, calendar planner and task details share two saved widths. */
+.app {
+  --right-width: min(var(--panel-width), max(300px, 100vw - var(--sidebar-width) - 492px));
+}
+.app:has(.sidebar.closed) {
+  --right-width: var(--panel-width);
+}
+.panel-grip {
+  position: absolute;
+  inset-block: 0;
+  width: 10px;
+  left: -5px;
+  z-index: 4;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.panel-grip.left {
+  position: relative;
+  left: auto;
+  flex: none;
+  margin-inline: -5px;
+}
+.panel-grip::before {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 32px;
+  top: calc(50% - 16px);
+  left: 3px;
+  border-radius: 3px;
+  background: transparent;
+}
+.panel-grip:is(:hover, :focus-visible, :active)::before {
+  background: var(--accent);
+}
+.sidebar.closed + .panel-grip {
+  display: none;
+}
+.view > .quick-entry {
+  margin: 8px 0;
+}
+@media (min-width: 768px) {
+  .view:not(.wide):not(.calendar):not(:has(.week-strip)) > .quick-entry {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--lane);
+  }
+}
+.calendar-wrap {
+  display: flex;
+  min-height: 100%;
+}
+.calendar-wrap > .calendar {
+  flex: 1;
+  min-width: 0;
+}
+.cal-plan {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  width: var(--right-width);
+  height: calc(100dvh - 56px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--line);
+}
+.cal-plan .rail-h {
+  align-items: center;
+  justify-content: space-between;
+}
+.cal-plan h2 {
+  font-size: 1.125rem;
+}
+.cal-plan p {
+  margin: 8px 18px 14px;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.plan-list {
+  overflow-y: auto;
+  padding: 0 12px 20px;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  border-radius: 10px;
+}
+.plan-row .cal-task {
+  min-width: 0;
+  background: transparent;
+  padding: 8px 0;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.plan-row .icon-btn {
+  color: var(--accent-text);
+  flex: none;
+}
+.cal-task[draggable] {
+  cursor: grab;
+}
+.cal-task[aria-current], .calendar .btn[aria-pressed=true] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.cal-cell.cal-target, .cal-plan.cal-target {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.content:has(.quick-entry) .task {
+  scroll-margin-top: 44px;
+}
+@media (hover: hover) {
+  .plan-row:hover {
+    background: var(--bg-hover);
+  }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .cal-plan .icon-btn, .cal-plan .cal-task, .calendar .view-h .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .drag-hint, .panel-grip {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .calendar-wrap {
+    display: block;
+  }
+  .calendar-wrap:has(.cal-plan) > .calendar {
+    padding-bottom: 12px;
+  }
+  .cal-plan {
+    position: relative;
+    width: auto;
+    margin: 0 16px 130px;
+    height: auto;
+    max-height: 50dvh;
+    background: transparent;
+    border: 0;
+  }
+  .cal-plan .panel-grip, .drag-hint {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .panel-grip, .quick-entry:not(:has(.editor)) {
+    display: none;
   }
 }

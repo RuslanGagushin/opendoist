@@ -1,3 +1,4 @@
+import { PanelGrip } from '../components/PanelGrip';
 import { useLayout } from '../store/layout';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Section, Task } from '../api/types';
@@ -5,7 +6,7 @@ import { confirmAsk } from '../components/Dialogs';
 import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
-import { AddTaskRow, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
+import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayDiff, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -164,8 +165,8 @@ export function InboxView() {
       <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
         <ViewMenu sortKey="inbox" completedKey="inbox" />
       </Header>
+      <QuickEntry defaults={{ project_id: null }} />
       <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
-        footer={<AddTaskRow defaults={{ project_id: null }} />}
       />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
       {showDone && <TaskList tasks={done} pageLabel={t('completed')} nested={false} />}
@@ -245,6 +246,7 @@ export function TodayView() {
           <ViewMenu sortKey="today" manualLabel="sortDefault" />
         </Header>
         <TodaySummary overdue={overdue} todays={todays} />
+        <QuickEntry defaults={{ due: { date: today } }} />
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">
             <div className="section-h">
@@ -275,7 +277,6 @@ export function TodayView() {
               <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
             ))}
           </TaskGroup>
-          <AddTaskRow defaults={{ due: { date: today } }} />
         </div>
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
         {resched && (
@@ -293,6 +294,7 @@ export function TodayView() {
       </div>
       {!hidden && !viewing && (
         <aside className="rail" aria-label={t('sidePanel')}>
+          <PanelGrip side="right" />
           <div className="panel-switch">
             {(['inbox', 'calendar'] as const).map((key) => (
               <button key={key} aria-pressed={panel === key} onClick={() => useLayout.setState({ panel: key })}>
@@ -733,6 +735,7 @@ export function UpcomingView() {
     return (
       <div className="view wide">
         {header}
+        <QuickEntry defaults={{ due: { date: active } }} />
         <div className="week-strip" style={{ border: 0, marginBottom: 8 }}>
           {nav}
         </div>
@@ -777,6 +780,7 @@ export function UpcomingView() {
   return (
     <div className="view">
       {header}
+      <QuickEntry defaults={{ due: { date: active } }} />
       <div className="week-strip" ref={stripRef}>
         {nav}
         <div className="week-days">
@@ -939,7 +943,7 @@ function SectionBlock({ section, tasks, projectId, manual }: { section: Section 
         <TaskList
           tasks={tasks}
           reorder={manual ? { project_id: projectId, section_id: section?.id ?? null } : undefined}
-          footer={<AddTaskRow defaults={{ project_id: projectId, section_id: section?.id ?? null }} />}
+          footer={section && <AddTaskRow defaults={{ project_id: projectId, section_id: section.id }} />}
         />
       )}
     </div>
@@ -1072,6 +1076,7 @@ export function ProjectView({ id }: { id: string }) {
       <div className="view wide">
         {header}
         {archivedNote}
+        <QuickEntry defaults={{ project_id: id }} />
         {subList}
         {layoutNow === 'board' && <ReorderHint id="board">{t('reorderBoardHint')}</ReorderHint>}
         <div className="board" ref={boardRef}>
@@ -1121,6 +1126,7 @@ export function ProjectView({ id }: { id: string }) {
     <div className="view">
       {header}
       {archivedNote}
+      <QuickEntry defaults={{ project_id: id }} />
       {subList}
       {/* Tasks outside any section get their block (and its "Add task") only when there are some,
           or when there are no sections at all; otherwise each section's own row is the way in. */}
@@ -1171,12 +1177,12 @@ export function LabelView({ id }: { id: string }) {
           </button>
         )}
       </Header>
+      <QuickEntry defaults={{ labels: [id] }} />
       <TaskGroup label={label?.name}>
         {list.map((x) => (
           <TaskItem key={x.id} task={x} showProject nested={false} />
         ))}
       </TaskGroup>
-      <AddTaskRow defaults={{ labels: [id] }} />
       {!list.length && <Empty title={t('noTasks')} />}
     </div>
   );

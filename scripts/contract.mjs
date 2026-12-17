@@ -10,6 +10,7 @@
 // database in a temporary folder, registers the owner account and removes everything after.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -72,7 +73,7 @@ async function main() {
   proc.stderr.on('data', (d) => log.push(d));
   const stop = () => {
     proc.kill();
-    rmSync(data, { recursive: true, force: true });
+    rmSync(data, { recursive: true, force: true, maxRetries: 5 });
   };
   process.on('exit', stop);
   try {
@@ -104,7 +105,7 @@ async function main() {
     });
     const tests = files.map((f) => join(out, f.replace(/\.ts$/, '.mjs')));
     const code = await new Promise((done) => {
-      const p = spawn(process.execPath, ['--import', join(here, 'setup.mjs'), '--test', '--test-concurrency=1', ...tests], {
+      const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-concurrency=1', ...tests], {
         stdio: 'inherit',
         env: { ...process.env, OT_SERVER: server, OT_EMAIL: account.email, OT_PASSWORD: account.password },
       });

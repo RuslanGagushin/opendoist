@@ -124,7 +124,7 @@ interface State {
   toggleTask(id: string, quiet?: boolean): Promise<(() => Promise<void>) | undefined>;
   completeTasks(ids: string[]): Promise<void>;
   deleteTask(id: string | string[]): Promise<void>;
-  duplicateTask(id: string): Promise<void>;
+  duplicateTask(id: string, due?: Task['due']): Promise<void>;
 
   addProject(p: { name: string; color: string; parent_id: string | null }): Promise<Project | null>;
   updateProject(id: string, patch: Partial<Project>): Promise<void>;
@@ -916,7 +916,7 @@ export const useStore = create<State>((set, get) => {
       return complete([id], false, quiet);
     },
 
-    async duplicateTask(id) {
+    async duplicateTask(id, due) {
       const task = get().tasks.find((x) => x.id === id);
       if (!task) return;
       await get().addTask({
@@ -926,10 +926,10 @@ export const useStore = create<State>((set, get) => {
         section_id: task.section_id,
         parent_id: task.parent_id,
         priority: task.priority,
-        due: task.due,
+        due: due === undefined ? task.due : due,
         deadline: task.deadline,
         labels: task.labels,
-        recurrence: task.recurrence,
+        recurrence: due === null ? null : task.recurrence,
         position: task.position + 0.5,
       });
     },

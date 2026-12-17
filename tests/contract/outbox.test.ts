@@ -76,6 +76,22 @@ test('cache eviction retries a failed save and persistent failures warn until re
   assert.ok(!state().toasts.some((x) => x.text.includes('not saved')));
 });
 
+test('calendar copies can change or clear the date without moving the original', async () => {
+  const due = { date: ymd(1), time: '10:30', tz: 'UTC' };
+  const original = await create('Calendar copy', { due, recurrence: 'every day' });
+  await state().refresh();
+  await state().duplicateTask(original.id, { ...due, date: ymd(2) });
+  await state().duplicateTask(original.id, null);
+  await state().flush();
+  const items = (await state().client().tasks()).filter(x => x.title === original.title);
+  assert.equal(items.length, 3);
+  assert.deepEqual(items.find(x => x.id === original.id)?.due, due);
+  const scheduled = items.find(x => x.due?.date === ymd(2));
+  assert.deepEqual(scheduled?.due, { ...due, date: ymd(2) });
+  assert.equal(scheduled?.recurrence, original.recurrence);
+  assert.ok(items.some(x => !x.due && !x.recurrence));
+});
+
 test('duplicate keeps the deadline and never persists historical ID mappings', async () => {
   const original = await create('Deadline', { deadline: ymd(5) });
   await state().refresh();

@@ -1,5 +1,5 @@
-import type { Due, Task } from '../api/types';
-import { useStore } from '../store/store';
+import type { Task } from '../api/types';
+import { useStore, type NewTask } from '../store/store';
 import { addDays, dueLabel, todayYmd, ymd } from './dates';
 import { t, tn } from './i18n';
 
@@ -48,9 +48,9 @@ const tasksById = (ids: string[]) => {
 };
 
 /** Copies of tasks, each with a change: the copy keeps everything else, sub-tasks aside. */
-async function copyTasks(tasks: Task[], patch: Partial<Task>) {
+async function copyTasks(tasks: Task[], patch: (task: Task, index: number) => Partial<NewTask>) {
   const s = useStore.getState();
-  for (const x of tasks)
+  for (const [index, x] of tasks.entries())
     await s.addTask({
       title: x.title,
       description: x.description,
@@ -63,7 +63,7 @@ async function copyTasks(tasks: Task[], patch: Partial<Task>) {
       estimate_minutes: x.estimate_minutes ?? null,
       labels: x.labels,
       recurrence: x.recurrence,
-      ...(patch as object),
+      ...patch(x, index),
     });
 }
 
@@ -75,10 +75,10 @@ export function moveTasksToProject(ids: string[], projectId: string | null, copy
   if (copy) {
     const all = tasksById(ids);
     if (!all.length) return;
-    void copyTasks(all, patch);
+    void copyTasks(all, () => patch);
     return s.toast(tn('tasksCopiedTo', all.length, { name: all[0].title, project: where }));
   }
-  const moving = tasksById(ids).filter((x) => (x.project_id ?? null) !== projectId);
+  const moving = tasksById(ids).filter((x) => (x.project_id ?? null) !== projectId || x.section_id || x.parent_id);
   if (!moving.length) return;
   const before = moving.map((x) => ({ id: x.id, patch: { project_id: x.project_id ?? null, section_id: x.section_id ?? null, parent_id: x.parent_id ?? null } }));
   s.updateTasks(moving.map((x) => ({ id: x.id, patch })));
@@ -89,15 +89,16 @@ export function moveTasksToProject(ids: string[], projectId: string | null, copy
   });
 }
 
+function copyTasksToDate(ids: string[], date: string) {
+  const all = tasksById(ids);
+  if (!all.length) return;
+  void copyTasks(all, (x) => ({ due: { ...x.due, date } }));
+  useStore.getState().toast(tn('tasksCopiedTo', all.length, { name: all[0].title, project: dueLabel({ date }) }));
+}
+
 /** Gives tasks a new date, keeping each one's time, with an undo toast that names the change. */
-export function moveTasksToDate(ids: string[], date: string, toast: (n: number, first: Task) => string, copy = false) {
+function moveTasksToDate(ids: string[], date: string, toast: (n: number, first: Task) => string) {
   const s = useStore.getState();
-  if (copy) {
-    const all = tasksById(ids);
-    if (!all.length) return;
-    void copyTasks(all, { due: { ...(all[0].due ?? {}), date } as Due });
-    return s.toast(tn('tasksCopiedTo', all.length, { name: all[0].title, project: dueLabel({ date }) }));
-  }
   const moving = tasksById(ids).filter((x) => x.due?.date !== date);
   if (!moving.length) return;
   const before = moving.map((x) => ({ id: x.id, patch: { due: x.due ?? null } }));
@@ -111,13 +112,14 @@ export function moveTasksToDate(ids: string[], date: string, toast: (n: number, 
 
 /** Gives tasks today's date, keeping each one's time, with an undo toast. */
 export function moveTasksToToday(ids: string[], copy = false) {
-  moveTasksToDate(ids, todayYmd(), (n, first) => tn('tasksMovedTo', n, { name: first.title, project: t('today') }), copy);
+  if (copy) return copyTasksToDate(ids, todayYmd());
+  moveTasksToDate(ids, todayYmd(), (n, first) => tn('tasksMovedTo', n, { name: first.title, project: t('today') }));
 }
 
 /** The choices of "Later", each a day counted from today. */
-export function laterChoices(): { key: string; label: string; date: string }[] {
-  const now = new Date();
-  const month = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(now.getDate(), 28));
+export function laterChoices(now = new Date()): { key: string; label: string; date: string }[] {
+  const month = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+  month.setDate(Math.min(now.getDate(), month.getDate()));
   return [
     { key: 'tomorrow', label: t('laterTomorrow'), date: ymd(addDays(now, 1)) },
     { key: 'week', label: t('laterNextWeek'), date: ymd(addDays(now, 7)) },
@@ -132,15 +134,22 @@ export function putOff(ids: string[], date: string) {
 }
 
 /** The someday shelf: no date, and the @someday label, so the label's view lists the shelf. */
-export async function toSomeday(ids: string[]) {
-  const s = useStore.getState();
-  const tasks = tasksById(ids);
+export async function toSomeday(ids: string[], confirmStop: () => Promise<boolean>) {
+  let tasks = tasksById(ids);
+  if (tasks.some((x) => x.recurrence)) {
+    if (!(await confirmStop())) return;
+    tasks = tasksById(ids);
+  }
   if (!tasks.length) return;
+  const s = useStore.getState();
   const label = s.labels.find((l) => l.name.toLowerCase() === 'someday') ?? (await s.addLabel('someday', '#8a9099'));
   if (!label) return;
   const id = label.id;
-  const before = tasks.map((x) => ({ id: x.id, patch: { due: x.due ?? null, recurrence: x.recurrence ?? null, labels: x.labels } }));
-  s.updateTasks(tasks.map((x) => ({ id: x.id, patch: { due: null, recurrence: null, labels: x.labels.includes(id) ? x.labels : [...x.labels, id] } })));
+  const before = tasks.map((x) => ({ id: x.id, patch: { due: x.due ?? null, recurrence: x.recurrence ?? null, labels: x.labels ?? [] } }));
+  s.updateTasks(tasks.map((x) => ({
+    id: x.id,
+    patch: { due: null, recurrence: null, labels: [...new Set([...(x.labels ?? []), id])] },
+  })));
   if (ids.length > 1) s.set({ selected: new Set() });
   s.toast(tasks.length === 1 ? t('somedayToast', { name: tasks[0].title }) : `${tasks.length} · ${t('someday')}`, {
     label: t('undo'),
@@ -157,15 +166,46 @@ export function projectDropProps(projectId: string | null) {
 export const todayDropProps = () => dropProps(moveTasksToToday);
 
 /** Alt (Option on a Mac) held at the drop copies instead of moving. */
-const wantsCopy = (e: React.DragEvent) => e.altKey;
+export function taskDragOver(e: React.DragEvent) {
+  if (!carriesTask(e)) return false;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
+  return true;
+}
+
+type CopyTarget = { date: string } | {
+  project_id: string | null;
+  section_id: string | null;
+  rows?: Task[];
+  before?: string | null;
+};
+
+/** Consume Alt drops before the list or board can move the original. */
+export function copyOnDrop(e: React.DragEvent, target: CopyTarget) {
+  if (!e.altKey || !carriesTask(e)) return false;
+  e.preventDefault();
+  const ids = droppedTasks(e);
+  if ('date' in target) {
+    copyTasksToDate(ids, target.date);
+    return true;
+  }
+  const { project_id, section_id, rows = [], before } = target;
+  const tasks = tasksById(ids);
+  const i = before ? rows.findIndex((x) => x.id === before) : rows.length;
+  if (i < 0 || !tasks.length) return true;
+  const next = rows[i]?.position;
+  const prev = rows[i - 1]?.position;
+  const step = next != null && prev != null ? (next - prev) / (tasks.length + 1) : 1000;
+  const start = prev ?? (next != null ? next - step * (tasks.length + 1) : Date.now());
+  void copyTasks(tasks, (_, index) => ({ project_id, section_id, position: start + step * (index + 1) }));
+  return true;
+}
 
 function dropProps(take: (ids: string[], copy: boolean) => void) {
   const on = (e: React.DragEvent, v: boolean) => e.currentTarget.classList.toggle('drop-on', v);
   return {
     onDragOver: (e: React.DragEvent) => {
-      if (!carriesTask(e)) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = wantsCopy(e) ? 'copy' : 'move';
+      if (!taskDragOver(e)) return;
       on(e, true);
     },
     onDragLeave: (e: React.DragEvent) => {
@@ -175,7 +215,7 @@ function dropProps(take: (ids: string[], copy: boolean) => void) {
       if (!carriesTask(e)) return;
       e.preventDefault();
       on(e, false);
-      take(droppedTasks(e), wantsCopy(e));
+      take(droppedTasks(e), e.altKey);
     },
   };
 }

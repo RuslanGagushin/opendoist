@@ -273,6 +273,8 @@ const en = {
   laterPick: 'Pick a day…',
   someday: 'Someday',
   somedayHint: 'Takes the date off and tags it @someday',
+  somedayRepeatQ: 'Moving to Someday removes the date and stops future repeats. Continue?',
+  stopRepeating: 'Stop repeating',
   laterToast: 'Back on {date}',
   somedayToast: '“{name}” is on the someday shelf',
   addSeveral: 'Add several tasks…',

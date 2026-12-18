@@ -1087,6 +1087,11 @@ export function liveTasks(tasks: Task[], projects: Project[]): Task[] {
   return archived.size ? open.filter((x) => !x.project_id || !archived.has(x.project_id)) : open;
 }
 
+/** Away applies to each scheduled task independently of its parent's dates. */
+export function awayTasks(tasks: Task[], projects: Project[], from: string, until: string) {
+  return liveTasks(tasks, projects).filter((x) => x.due && x.due.date >= from && x.due.date <= until);
+}
+
 /** The tasks the Today view lists (overdue and today, top level): its count everywhere. */
 export function todayCount(tasks: Task[], projects: Project[], today: string): number {
   return roots(liveTasks(tasks, projects).filter((x) => x.due && x.due.date <= today), tasks).length;

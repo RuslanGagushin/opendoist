@@ -8,7 +8,7 @@ import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayDiff, dayHeading, parseYmd, plannedLabel, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { moveTasksToToday } from '../lib/taskDrag';
+import { copyOnDrop, moveTasksToToday, taskDragOver } from '../lib/taskDrag';
 import { usePlanDialogs } from '../components/PlanDialogs';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -765,6 +765,7 @@ export function UpcomingView() {
   if (layout === 'board') {
     const drop = (date: string) => (e: React.DragEvent) => {
       setDragOver(null);
+      if (copyOnDrop(e, { date })) return;
       moveToDay(e.dataTransfer.getData('text/x-task'), date);
     };
     const card = (x: Task, day?: string) => (
@@ -803,8 +804,7 @@ export function UpcomingView() {
                 data-col={d}
                 className={'column' + (dragOver === d ? ' drop' : '')}
                 onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(d);
+                  if (taskDragOver(e)) setDragOver(d);
                 }}
                 onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === d ? null : cur))}
                 onDrop={drop(d)}
@@ -1142,12 +1142,12 @@ export function ProjectView({ id }: { id: string }) {
                 data-col={key}
                 className={'column' + (dragOver === key ? ' drop' : '')}
                 onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(key);
+                  if (taskDragOver(e)) setDragOver(key);
                 }}
                 onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === key ? null : cur))}
                 onDrop={(e) => {
                   setDragOver(null);
+                  if (copyOnDrop(e, { project_id: id, section_id: s?.id ?? null, rows: list })) return;
                   const tid = e.dataTransfer.getData('text/x-task');
                   if (tid) store.updateTask(tid, { section_id: s?.id ?? null });
                 }}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { create } from 'zustand';
 import { addDays, dayDiff, dueLabel, parseYmd, todayYmd, ymd } from '../lib/dates';
 import { t, tn } from '../lib/i18n';
-import { liveTasks, roots, useStore } from '../store/store';
+import { awayTasks, useStore } from '../store/store';
 import { Modal } from './Dialogs';
 
 /** Which planning dialog is open: "Add several tasks" (with the list it adds to) or "Away". */
@@ -144,7 +144,7 @@ function AwayDialog({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState(todayYmd);
   const [until, setUntil] = useState(() => ymd(addDays(new Date(), 6)));
   const span = dayDiff(until, from) + 1;
-  const hit = span > 0 ? roots(liveTasks(tasks, projects).filter((x) => x.due && x.due.date >= from && x.due.date <= until), tasks) : [];
+  const hit = awayTasks(tasks, projects, from, until);
   const submit = () => {
     if (!hit.length) return;
     onClose();

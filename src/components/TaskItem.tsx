@@ -5,7 +5,7 @@ import { useInlineEditorTrigger } from '../lib/a11y';
 import { cap, dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
 import { t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
-import { carriesTask, draggingSubTask, laterChoices, putOff, startTaskDrag, toSomeday } from '../lib/taskDrag';
+import { copyOnDrop, draggingSubTask, laterChoices, putOff, startTaskDrag, taskDragOver, toSomeday } from '../lib/taskDrag';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityFlag, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -613,7 +613,10 @@ export function LaterMenu({ anchor, ids, onClose, onPick }: { anchor: Anchor; id
         })),
         ...(onPick ? [{ label: t('laterPick'), icon: <Icon name="calendar" size={18} />, run: onPick }] : []),
         { sep: true as const },
-        { label: t('someday'), hint: t('somedayHint'), icon: <Icon name="archive" size={18} />, run: () => void toSomeday(ids) },
+        {
+          label: t('someday'), hint: t('somedayHint'), icon: <Icon name="archive" size={18} />,
+          run: () => void toSomeday(ids, () => confirmAsk(t('somedayRepeatQ'), t('stopRepeating'))),
+        },
       ]}
     />
   );
@@ -1036,8 +1039,7 @@ export function TaskList({
     reorder
       ? {
           onDragOver: (e: React.DragEvent) => {
-            if (!carriesTask(e) || draggingSubTask()) return;
-            e.preventDefault();
+            if (draggingSubTask() || !taskDragOver(e)) return;
             e.stopPropagation();
             setOver(highlight);
           },
@@ -1045,6 +1047,8 @@ export function TaskList({
           onDrop: (e: React.DragEvent) => {
             e.preventDefault();
             e.stopPropagation();
+            setOver(null);
+            if (copyOnDrop(e, { ...reorder, rows: tasks, before: target })) return;
             const id = e.dataTransfer.getData('text/x-task');
             if (id) moveTo(id, target);
           },

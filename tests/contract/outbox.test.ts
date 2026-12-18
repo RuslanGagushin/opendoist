@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { newKey } from '../../src/api/client';
-import type { Task } from '../../src/api/types';
+import type { Project, Section, Task } from '../../src/api/types';
+import { copyOnDrop, laterChoices, moveTasksToProject, moveTasksToToday, taskDragOver, TASK_TYPE, toSomeday } from '../../src/lib/taskDrag';
 import { adoptWidgetCompletions } from '../../src/lib/widget';
-import { useStore } from '../../src/store/store';
+import { awayTasks, useStore } from '../../src/store/store';
 import { SERVER, signedIn, ymd } from './helpers';
 
 const state = useStore.getState;
@@ -116,6 +117,119 @@ test('an estimate and a deadline set here reach the server, and a copy keeps the
   await state().flush();
   await state().refresh();
   assert.equal(state().tasks.filter((x) => x.title === 'Estimated' && x.estimate_minutes === 90).length, 2);
+});
+
+test('copying a selection to Today preserves each time, timezone and all-day status', async () => {
+  const originals = await Promise.all([
+    create('Morning copy', { due: { date: ymd(2), time: '10:00', tz: 'UTC' } }),
+    create('Evening copy', { due: { date: ymd(3), time: '17:00' } }),
+    create('All day copy'),
+  ]);
+  await state().refresh();
+  moveTasksToToday(originals.map((x) => x.id), true);
+  await state().flush();
+  await state().refresh();
+  for (const x of originals) {
+    const copies = state().tasks.filter((y) => y.title === x.title && y.id !== x.id);
+    assert.equal(copies.length, 1);
+    assert.deepEqual(copies[0].due, { ...x.due, date: ymd(0) });
+    assert.deepEqual(task(x.id)?.due, x.due);
+  }
+});
+
+test('Away includes scheduled children even when their parent is outside the interval', async () => {
+  const parent = await create('Away parent', { due: { date: ymd(5) } });
+  const child = await create('Away child', { parent_id: parent.id, due: { date: ymd(1) } });
+  const rows = [parent, child, { ...child, id: 'done', completed_at: Date.now() }];
+  assert.deepEqual(awayTasks(rows, [], ymd(1), ymd(1)), [child]);
+  assert.deepEqual(awayTasks(rows, [], ymd(1), ymd(5)), [parent, child]);
+});
+
+function dragEvent(id: string, altKey = true) {
+  return {
+    altKey, preventDefault() {},
+    dataTransfer: { types: [TASK_TYPE], getData: (type: string) => type === TASK_TYPE ? id : '' },
+  } as unknown as React.DragEvent;
+}
+
+test('Alt copies to a board day, a board section and a manual list position without moving the source', async () => {
+  const c = state().client();
+  const p = await c.create<Project>('projects', { name: 'Drop targets' }, newKey());
+  const section = await c.create<Section>('sections', { name: 'Target', project_id: p.id }, newKey());
+  const target = { project_id: p.id, section_id: section.id };
+  const row = await create('Insert before', { ...target, position: 5000 });
+  const x = await create('Drag source', { project_id: p.id, due: { date: ymd(2), time: '14:00' } });
+  await state().refresh();
+  const e = dragEvent(x.id);
+  assert.ok(taskDragOver(e));
+  assert.equal(e.dataTransfer.dropEffect, 'copy');
+  assert.equal(copyOnDrop(dragEvent(x.id, false), target), false);
+  assert.ok(copyOnDrop(e, { date: ymd(4) }));
+  assert.ok(copyOnDrop(e, { ...target, rows: [row] }));
+  assert.ok(copyOnDrop(e, { ...target, rows: [row], before: row.id }));
+  await state().flush();
+  await state().refresh();
+  assert.deepEqual(task(x.id)?.due, x.due);
+  assert.ok(!task(x.id)?.section_id);
+  const copies = state().tasks.filter((y) => y.title === x.title && y.id !== x.id);
+  assert.equal(copies.length, 3);
+  assert.deepEqual(copies.find((y) => !y.section_id)?.due, { date: ymd(4), time: '14:00' });
+  const placed = copies.filter((y) => y.section_id === section.id);
+  assert.ok(placed.some((y) => y.position < row.position));
+  assert.ok(placed.some((y) => y.position > row.position));
+});
+
+test('dropping on the current project detaches section tasks and children, with undo', async () => {
+  const c = state().client();
+  const p = await c.create<Project>('projects', { name: 'Same project' }, newKey());
+  const s = await c.create<Section>('sections', { name: 'Source', project_id: p.id }, newKey());
+  const row = await create('Section task', { project_id: p.id, section_id: s.id });
+  const parent = await create('Root task', { project_id: p.id });
+  const child = await create('Nested task', { project_id: p.id, parent_id: parent.id });
+  await state().refresh();
+  moveTasksToProject([row.id, child.id], p.id);
+  const undo = state().toasts.at(-1)!.action!;
+  await state().flush();
+  await state().refresh();
+  assert.ok(!task(row.id)!.section_id);
+  assert.ok(!task(child.id)!.parent_id);
+  assert.equal(task(child.id)!.project_id, p.id);
+  undo.run();
+  await state().flush();
+  await state().refresh();
+  assert.equal(task(row.id)!.section_id, s.id);
+  assert.equal(task(child.id)!.parent_id, parent.id);
+});
+
+test('Next month clamps only to the last available day', () => {
+  const next = (year: number, month: number, day: number) =>
+    laterChoices(new Date(year, month - 1, day)).find((x) => x.key === 'month')!.date;
+  assert.equal(next(2027, 1, 31), '2027-02-28');
+  assert.equal(next(2028, 1, 31), '2028-02-29');
+  assert.equal(next(2027, 3, 31), '2027-04-30');
+  assert.equal(next(2027, 12, 31), '2028-01-31');
+});
+
+test('Someday only removes a recurrence after confirmation', async () => {
+  const x = await create('Someday repeat', { due: { date: ymd(2) }, recurrence: 'every day' });
+  await state().refresh();
+  const labels = state().labels;
+  await toSomeday([x.id], async () => false);
+  assert.equal(task(x.id)!.recurrence, x.recurrence);
+  assert.deepEqual(task(x.id)!.due, x.due);
+  assert.deepEqual(state().labels, labels);
+  await toSomeday([x.id], async () => true);
+  const undo = state().toasts.at(-1)!.action!;
+  await state().flush();
+  await state().refresh();
+  assert.ok(!task(x.id)!.due && !task(x.id)!.recurrence);
+  assert.ok(task(x.id)!.labels.includes(state().labels.find((l) => l.name === 'someday')!.id));
+  undo.run();
+  await state().flush();
+  await state().refresh();
+  assert.deepEqual(task(x.id)!.due, x.due);
+  assert.equal(task(x.id)!.recurrence, x.recurrence);
+  assert.deepEqual(task(x.id)!.labels ?? [], []);
 });
 
 test('a failed restore lookup is recovered by the next pull', async (t) => {

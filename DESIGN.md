@@ -66,7 +66,6 @@ typography:
     letterSpacing: "0.06em"
     textTransform: uppercase
 rounded:
-  check: "5px"
   xs: "6px"
   s: "8px"
   field: "10px"
@@ -96,7 +95,7 @@ components:
     open: "{colors.accent-soft}"
   checkbox:
     size: "20px"
-    rounded: "{rounded.check}"
+    rounded: "50%"
     border: "1.5px solid (priority colour)"
   quick-add:
     backgroundColor: "{colors.plate-grey}"
@@ -129,7 +128,7 @@ components:
 # Design System: OpenDoist
 
 The look follows [Tickbase](https://app.tickbase.app): a soft grey page, a white sidebar and side
-panel split off by hairlines, every list a white card with hairline rows, rounded-square checkboxes
+panel split off by hairlines, every list a white card with hairline rows, round checkboxes
 in the priority's colour and one blue accent.
 
 Rules:
@@ -137,7 +136,7 @@ Rules:
 - The Page and Surface Rule. The main column is the page grey (`#f5f5f7`, dark `#0f0f12`); the sidebar, side panel, list cards, menus and dialogs are the white surface (dark `#1b1b21`).
 - The Hairline Rule. Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.
 - The List Card Rule. Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 13px by 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last.
-- The Square Check Rule. A checkbox is a 20px rounded square (5px corners) edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
+- The Round Check Rule. A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
 - The Two Dates Rule. Only overdue (red) and today (blue) carry date colour.
 - The Plain Meta Rule. Project, labels and priority in a row's meta are plain text, not tinted plates; a project leads with its colour dot.
 - The Grey Field Rule. Quick add and the task description are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring.

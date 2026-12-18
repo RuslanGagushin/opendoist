@@ -1,6 +1,6 @@
 /* ---------- design tokens ----------
    The look follows Tickbase (see DESIGN.md): a soft grey page, a white sidebar and side panel split
-   off by hairlines, lists as white cards with hairline rows, rounded-square checkboxes in the
+   off by hairlines, lists as white cards with hairline rows, round checkboxes in the
    priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
   --shade: #141428; /* shadows and dims; black in the dark theme */
@@ -1170,12 +1170,12 @@ kbd,
   color: var(--d-later) !important;
 }
 
-/* the checkbox: a rounded square, its edge in the priority's colour; done is filled, with a tick */
+/* the checkbox: a circle, its edge in the priority's colour; done is a filled disc with a tick */
 .check {
   width: 20px;
   height: 20px;
   margin-top: calc((1.375rem - 20px) / 2) /* centred on the title's first line, at any text size */;
-  border-radius: 5px;
+  border-radius: 50%;
   border: 1.5px solid var(--p4);
   --ring: var(--p4);
   flex: none;
@@ -1222,7 +1222,7 @@ kbd,
   content: '';
   position: absolute;
   inset: 2.5px;
-  border-radius: 2px;
+  border-radius: 50%;
   background: conic-gradient(var(--ring) var(--part), transparent 0);
   pointer-events: none;
 }
@@ -1266,7 +1266,7 @@ kbd,
 .check.big {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 50%;
 }
 
 /* inside the task's card, sub-tasks are rows with hairlines, not cards */
@@ -4813,7 +4813,7 @@ label.settings-row {
   height: 15px;
   margin: 0;
   border-width: 1.5px;
-  border-radius: 4px;
+  border-radius: 50%;
 }
 .task .subs .check.sm svg {
   width: 10px;

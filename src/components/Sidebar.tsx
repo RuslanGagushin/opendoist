@@ -6,7 +6,7 @@ import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';
 import { projectDropProps, todayDropProps } from '../lib/taskDrag';
 import { usePlanDialogs } from './PlanDialogs';
-import { byPos, openTasks, todayCount, useSlice } from '../store/store';
+import { byPos, navDepth, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
@@ -247,15 +247,22 @@ export function Sidebar() {
         <div className="sb-brand">
           <img src="./icon.png" alt="" />
           <span className="name">{t('appName')}</span>
-          <button className="icon-btn" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
-            <Icon name="sidebar" size={18} />
+          <button className="icon-btn sm" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
+            <Icon name="chevronLeft" size={16} />
+          </button>
+          <button className="icon-btn sm" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
+            <Icon name="chevronRight" size={16} />
+          </button>
+          <button className="icon-btn sm" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
+            <Icon name="sidebar" size={16} />
           </button>
         </div>
+        {/* Search, as Tickbase: a grey field under the name; it opens the search list. */}
         <div className="sb-tools">
-          <button className="sb-new" onClick={() => store.set({ quickAdd: { open: true } })}>
-            <Icon name="plus" size={16} />
-            <span className="lbl">{t('addTask')}</span>
-            {store.characterShortcuts && <kbd aria-hidden="true">Q</kbd>}
+          <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
+            <Icon name="search" size={16} />
+            <span className="lbl">{t('search')}</span>
+            {store.characterShortcuts && <kbd aria-hidden="true">/</kbd>}
           </button>
         </div>
         <div className="sb-scroll">

@@ -269,10 +269,7 @@ function goBack() {
 }
 
 function TopBar() {
-  const set = useStore((s) => s.set);
-  const characterShortcuts = useStore((s) => s.characterShortcuts);
   const view = useStore((s) => s.view);
-  const sidebarOpen = useStore((s) => s.sidebarOpen);
   const { title, condensed } = useChrome();
   const phone = usePhone();
   const tabs = useLayout((s) => s.tabs);
@@ -280,46 +277,9 @@ function TopBar() {
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
-  if (!phone) {
-    // Desktop: floating islands, as in a native Mac toolbar. The page leads with its own title,
-    // so the bar holds only the ways around: the sidebar, back and forward, search and add.
-    return (
-      <div className="topbar islands">
-        <div className="island">
-          {!sidebarOpen && (
-            <button className="icon-btn" onClick={() => set({ sidebarOpen: true })} title={t('openSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('openSidebar')}>
-              <Icon name="sidebar" size={18} />
-            </button>
-          )}
-          <button className="icon-btn" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
-            <Icon name="chevronLeft" size={18} />
-          </button>
-          <button className="icon-btn" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
-            <Icon name="chevronRight" size={18} />
-          </button>
-        </div>
-        <button className={'top-search' + (view.kind === 'search' ? ' active' : '')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
-          <Icon name="search" size={16} />
-          <span className="lbl">{t('searchOrAdd')}</span>
-          {characterShortcuts && <kbd aria-hidden="true">/</kbd>}
-        </button>
-        {view.kind === 'today' ? (
-          <span />
-        ) : (
-          <div className="island">
-            <button
-              className="icon-btn"
-              onClick={() => set({ quickAdd: { open: true } })}
-              title={t('addTask') + (characterShortcuts ? ' (Q)' : '')}
-              aria-label={t('addTask')}
-            >
-              <Icon name="plus" size={18} />
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  // Desktop: no bar at all, as Tickbase. Search, back and forward live in the sidebar's head,
+  // the sidebar's own toggle in the list's head when it is closed.
+  if (!phone) return null;
   // On a phone, a list opened from Browse gets a way back to it.
   const back =
     !tabs.some((k) => k === view.kind) &&

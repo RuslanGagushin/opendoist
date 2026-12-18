@@ -137,6 +137,10 @@ Rules:
 - The Hairline Rule. Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.
 - The List Card Rule. Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 13px by 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last.
 - The Round Check Rule. A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
+- The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu. Phones keep their top bar and tab bar.
+- The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
+- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete.
+- The Settings Nav Rule. Desktop settings is a wide modal with a section nav on the left and one pane at a time; phones keep one scrolling list.
 - The Two Dates Rule. Only overdue (red) and today (blue) carry date colour.
 - The Plain Meta Rule. Project, labels and priority in a row's meta are plain text, not tinted plates; a project leads with its colour dot.
 - The Grey Field Rule. Quick add and the task description are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring.

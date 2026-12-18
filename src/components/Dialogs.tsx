@@ -556,36 +556,74 @@ function LayoutSettings() {
   );
 }
 
+/** The settings' sections, in the order of the left list (as Tickbase's settings window). */
+const SETTINGS_TABS: { id: Key; icon: string }[] = [
+  { id: 'account', icon: 'settings' },
+  { id: 'appearance', icon: 'sun' },
+  { id: 'keyboard', icon: 'keyboard' },
+  { id: 'notifications', icon: 'bell' },
+  { id: 'updates', icon: 'download' },
+  { id: 'about', icon: 'alert' },
+];
+
 export function SettingsHost() {
   const store = useSlice('characterShortcuts', 'set', 'setCharacterShortcuts', 'settingsOpen');
+  const [tab, setTab] = useState<Key>('account');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
+  // On a wide screen one section shows at a time, picked on the left; a phone keeps them all in one scroll.
+  const pane = (id: Key, children: React.ReactNode) => (
+    <div className={'settings-pane' + (tab === id ? ' on' : '')} key={id}>
+      {children}
+    </div>
+  );
   return (
     <Modal title={t('settings')} onClose={close} className="settings-modal" sheet>
-      <div className="settings">
-        <AccountSettings />
-        <SettingsGroup title="appearance">
-          <SettingsRow label={t('theme')}>
-            <ThemeControl />
-          </SettingsRow>
-          <LayoutSettings />
-        </SettingsGroup>
-        <SettingsGroup title="keyboard">
-          <CheckRow
-            label={t('characterShortcuts')}
-            hint={t('characterShortcutsHint')}
-            hintId="character-shortcuts-hint"
-            checked={store.characterShortcuts}
-            onChange={store.setCharacterShortcuts}
-          />
-        </SettingsGroup>
-        <NotificationSettings />
-        <UpdateSettings />
-        <SettingsGroup title="about">
-          <SettingsRow label={t('appVersion')}>
-            <span className="settings-value muted">{appVersion}</span>
-          </SettingsRow>
-        </SettingsGroup>
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label={t('settings')}>
+          {SETTINGS_TABS.filter((x) => x.id !== 'updates' || !androidNotifications.available()).map((x) => (
+            <button key={x.id} className={'nav-item' + (tab === x.id ? ' active' : '')} aria-current={tab === x.id ? 'page' : undefined} onClick={() => setTab(x.id)}>
+              <span className="ico">
+                <Icon name={x.icon} size={18} />
+              </span>
+              <span className="lbl">{t(x.id)}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="settings">
+          {pane('account', <AccountSettings />)}
+          {pane(
+            'appearance',
+            <SettingsGroup title="appearance">
+              <SettingsRow label={t('theme')}>
+                <ThemeControl />
+              </SettingsRow>
+              <LayoutSettings />
+            </SettingsGroup>,
+          )}
+          {pane(
+            'keyboard',
+            <SettingsGroup title="keyboard">
+              <CheckRow
+                label={t('characterShortcuts')}
+                hint={t('characterShortcutsHint')}
+                hintId="character-shortcuts-hint"
+                checked={store.characterShortcuts}
+                onChange={store.setCharacterShortcuts}
+              />
+            </SettingsGroup>,
+          )}
+          {pane('notifications', <NotificationSettings />)}
+          {pane('updates', <UpdateSettings />)}
+          {pane(
+            'about',
+            <SettingsGroup title="about">
+              <SettingsRow label={t('appVersion')}>
+                <span className="settings-value muted">{appVersion}</span>
+              </SettingsRow>
+            </SettingsGroup>,
+          )}
+        </div>
       </div>
     </Modal>
   );

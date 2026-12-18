@@ -39,8 +39,23 @@ function Empty({ title, hint }: { title: string; hint?: string }) {
 }
 
 // `kind` goes to the top bar's breadcrumb only; the page itself leads with its title.
-export function Header({ title, kind = '', children, sub }: { title: React.ReactNode; kind?: string; children?: React.ReactNode; sub?: React.ReactNode }) {
+export function Header({
+  title,
+  kind = '',
+  children,
+  sub,
+  aside,
+}: {
+  title: React.ReactNode;
+  kind?: string;
+  children?: React.ReactNode;
+  sub?: React.ReactNode;
+  /** A quiet fact on the title's line, before the actions: Today's date, as Tickbase. */
+  aside?: React.ReactNode;
+}) {
   const h1 = useRef<HTMLHeadingElement>(null);
+  const sidebarOpen = useStore((s) => s.sidebarOpen);
+  const set = useStore((s) => s.set);
   const plain = typeof title === 'string' ? title : '';
   // When the large title scrolls away, the top bar takes it over.
   useEffect(() => {
@@ -61,7 +76,14 @@ export function Header({ title, kind = '', children, sub }: { title: React.React
   return (
     <>
       <div className="view-h">
+        {/* With the sidebar closed on a wide screen, its toggle leads the list's head. */}
+        {!sidebarOpen && (
+          <button className="icon-btn sb-open" onClick={() => set({ sidebarOpen: true })} title={t('openSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('openSidebar')}>
+            <Icon name="sidebar" size={18} />
+          </button>
+        )}
         <h1 ref={h1}>{title}</h1>
+        {aside && <span className="view-aside">{aside}</span>}
         {children}
       </div>
       {sub && <div className="view-sub">{sub}</div>}
@@ -131,8 +153,14 @@ function ViewMenu({
   if (extra?.length) items.push({ sep: true }, ...extra);
   return (
     <>
-      <button className={'btn ghost' + (pref.by !== 'manual' ? ' active-sort' : '')} onClick={(e) => setAnchor(anchorOf(e))}>
-        <Icon name={layout === 'board' ? 'board' : 'filters'} size={16} /> {t('view')}
+      <button
+        className={'icon-btn view-menu' + (pref.by !== 'manual' ? ' active-sort' : '')}
+        aria-label={t('view')}
+        title={t('view')}
+        aria-haspopup="menu"
+        onClick={(e) => setAnchor(anchorOf(e))}
+      >
+        <Icon name="dots" size={18} />
       </button>
       <Menu anchor={anchor} align="right" onClose={() => setAnchor(null)} items={items} />
     </>
@@ -232,6 +260,7 @@ export function TodayView() {
   }, [now]);
   const viewing = useStore((s) => !!s.detailTaskId && s.tasks.some((x) => x.id === s.detailTaskId));
   const [resched, setResched] = useState<Anchor>(null);
+  const sortPrefToday = useStore((st) => st.sortOf('today'));
   const today = todayYmd();
   const open = liveTasks(all, projects);
   const pref = useStore((s) => s.sortOf('today'));
@@ -260,12 +289,14 @@ export function TodayView() {
         <Header
           title={t('today')}
           // The date is said once, here; the list below needs only "Overdue" and "Today".
+          aside={cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }))}
           sub={
-            <>
-              <span>{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>
-              <Planned tasks={todays} />
-              <SortNote sortKey="today" />
-            </>
+            (plannedLabel(todays) || sortPrefToday.by !== 'manual') && (
+              <>
+                <Planned tasks={todays} />
+                <SortNote sortKey="today" />
+              </>
+            )
           }
         >
           <button
@@ -335,13 +366,15 @@ export function TodayView() {
         <aside className="rail" aria-label={t('sidePanel')}>
           <PanelGrip side="right" />
           <div className="panel-switch">
-            {(['inbox', 'calendar'] as const).map((key) => (
-              <button key={key} aria-pressed={panel === key} onClick={() => useLayout.setState({ panel: key })}>
-                <Icon name={key} size={16} />
-                {t(key)}
-              </button>
-            ))}
-            <button aria-label={t('hideSidePanel')} onClick={() => useLayout.setState({ hidden: true })}>
+            <div className="segmented">
+              {(['inbox', 'calendar'] as const).map((key) => (
+                <button key={key} aria-pressed={panel === key} onClick={() => useLayout.setState({ panel: key })}>
+                  <Icon name={key} size={16} />
+                  {t(key)}
+                </button>
+              ))}
+            </div>
+            <button className="icon-btn" aria-label={t('hideSidePanel')} title={t('hideSidePanel')} onClick={() => useLayout.setState({ hidden: true })}>
               <Icon name="close" size={16} />
             </button>
           </div>

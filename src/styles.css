@@ -1,133 +1,130 @@
 /* ---------- design tokens ----------
-   The look follows Sencillo Daily Planner's (see DESIGN.md): a white page, a floating sidebar card
-   in a pale blue wash, toolbar islands, rows flat on the page, soft tinted chips; navy ink and one
-   blue accent, colour kept for content (priorities, dates, labels, projects). */
+   The look follows Tickbase (see DESIGN.md): a soft grey page, a white sidebar and side panel split
+   off by hairlines, lists as white cards with hairline rows, rounded-square checkboxes in the
+   priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
-  --shade: #0a2540; /* shadows and dims; black in the dark theme */
+  --shade: #141428; /* shadows and dims; black in the dark theme */
   --sh-k: 1;
   /* surfaces */
-  --bg: #ffffff; /* the page */
-  --bg-sidebar: #f9fafb; /* the sidebar, the task panel's side */
-  --lane: #f6f7f9; /* the main column: a pale grey, so the white list cards stand off it */
-  /* the sidebar: a floating card in a pale blue wash, inset from the window's edge */
-  --side-a: #eef4fc;
-  --side-b: #e6eefa;
-  --side-line: #dbe4f0;
-  --card-grey: #f5f5f6; /* board cards: grey plates without a shadow */
-  --island: 0 1px 3px color-mix(in srgb, var(--shade) 8%, transparent), 0 0 0 1px color-mix(in srgb, var(--shade) 6%, transparent);
-  --panel: #f2f3f5; /* plates: chips, segment tracks */
-  --panel-strong: #e4e7eb;
-  --bg-hover: #f2f4f6;
-  --bg-card: #ffffff; /* a list's card: the page colour inside a hairline */
-  --sel-nav: rgba(10, 37, 64, 0.08); /* the sidebar's current place, over its blue wash */
+  --bg: #ffffff; /* surfaces: cards, menus, dialogs, the sidebar */
+  --bg-sidebar: #ffffff; /* the sidebar, the task panel's side */
+  --lane: #f5f5f7; /* the page: the main column, a soft grey the white list cards stand off */
+  /* the sidebar: white and flush with the window, a hairline on its right */
+  --side-line: #e4e4ea;
+  --card-grey: #f1f1f4; /* board cards: grey plates without a shadow */
+  --island: 0 0 0 1px #e4e4ea;
+  --panel: #f1f1f4; /* plates: chips, segment tracks, the quick-add field */
+  --panel-strong: #e4e4ea;
+  --bg-hover: #f1f1f4;
+  --bg-card: #ffffff; /* a list's card */
+  --sel-nav: #dbeafe; /* the sidebar's current place: the accent's soft tint */
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
   --bg-chrome: rgba(255, 255, 255, 0.92);
-  /* text: --text, --text-2 (readable on every plate), --text-3 (only on --bg and the sidebar) */
-  --ink: #061a2e;
-  --text: #0a2540;
-  --text-2: #4b5563;
-  --text-3: #636a72;
-  --tag: #3b4654;
+  /* text: --text, --text-2 (readable on every plate), --text-3 (only on white and the page) */
+  --ink: #16161c;
+  --text: #16161c;
+  --text-2: #5c5c66;
+  --text-3: #6e6e78;
+  --tag: #3d3d47;
   /* lines */
-  --line: #e3e5e7;
-  --line-2: #d5d9de;
-  --line-input: #808b98; /* visible control edges, distinct from decorative separators */
+  --line: #e4e4ea;
+  --line-2: #d9d9e0;
+  --line-input: #8a8a95; /* visible control edges, distinct from decorative separators */
   --line-hover: color-mix(in srgb, var(--text-3) 55%, var(--line));
   /* the accent: links, focus, the chosen item; --cta for filled buttons */
-  --accent: #0061c2;
-  --accent-strong: #0061c2;
-  --accent-strong-hover: #0054a8;
-  --accent-soft: #e7f3fe;
-  --accent-text: #0061c2;
-  --danger-strong: #c42f27;
-  --toast-action: #8ec5ff;
-  --due-bg: #fde8e6;
-  --due-fg: #a8251e;
+  --accent: #2563eb;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --accent-text: #2563eb;
+  --danger-strong: #dc2626;
+  --toast-action: #93c5fd;
+  --due-bg: #fde8e9;
+  --due-fg: #b91c1c;
   --on-accent: #ffffff;
   --scroll-thumb: color-mix(in srgb, var(--text) 14%, transparent);
   --scroll-thumb-hover: color-mix(in srgb, var(--text) 28%, transparent);
-  /* elevation: Tailwind's sm, md, lg and xl at 10% of --shade; whatever floats keeps a hairline */
-  --shadow-1: 0 1px 3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 1px 2px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
-  --shadow-2: 0 4px 6px -1px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 2px 4px -2px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
-  --shadow-3: 0 10px 15px -3px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 4px 6px -4px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
-  --shadow-4: 0 20px 25px -5px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent), 0 8px 10px -6px color-mix(in srgb, var(--shade) calc(10% * var(--sh-k)), transparent);
+  /* elevation: soft and wide, as Tickbase's menus and dialogs; whatever floats keeps a hairline */
+  --shadow-1: 0 1px 2px color-mix(in srgb, var(--shade) calc(6% * var(--sh-k)), transparent);
+  --shadow-2: 0 4px 12px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent);
+  --shadow-3: 0 8px 30px color-mix(in srgb, var(--shade) calc(12% * var(--sh-k)), transparent);
+  --shadow-4: 0 16px 40px color-mix(in srgb, var(--shade) calc(16% * var(--sh-k)), transparent);
   --shadow-sm: var(--shadow-1);
   --shadow: 0 0 0 1px var(--line), var(--shadow-3);
   --shadow-lg: 0 0 0 1px var(--line), var(--shadow-4);
-  --ring: 0 0 0 2px var(--accent);
-  /* corners: xs chips and keys, s fields and rows, m cards, menus and buttons, l dialogs */
+  --ring: 0 0 0 3px var(--accent-soft);
+  /* corners: xs chips and keys, s fields, rows and buttons, m cards and menus, l dialogs */
   --r-xs: 6px;
   --r-s: 8px;
   --r-m: 12px;
-  --r-xl: 16px;
+  --r-xl: 14px;
   --r-pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tabbar-h: 0px;
   /* content colours: priorities and dates.
-     P3 is an indigo, not the accent's blue: a P3 ring must never read as focus or selection.
-     Dates: only overdue (red) and today (green) carry colour; tomorrow, this week and later
-     stay in the tag's grey so the two that need action stand out. */
-  --p1: #c42f27;
-  --p2: #c26a00;
-  --p3: #4b50d2;
-  --p4: #8a9099;
-  --d-overdue: #c42f27;
-  --d-today: #1b6a41;
+     Priorities as Tickbase: high red, medium amber, low blue; none is the muted grey.
+     Dates: overdue is red, today is the accent's blue; tomorrow, this week and later stay grey. */
+  --p1: #ef4444;
+  --p2: #f59e0b;
+  --p3: #3b82f6;
+  --p4: #9a9aa5;
+  --d-overdue: #dc2626;
+  --d-today: #2563eb;
   --on-today: #ffffff;
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
-  --d-later: #4b5563;
-  --scrim: color-mix(in srgb, var(--shade) 28%, transparent);
+  --d-later: #5c5c66;
+  --scrim: rgba(17, 17, 20, 0.45);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
   --shade: #000000;
-  --sh-k: 2.5;
-  --bg: #15181e;
-  --bg-sidebar: #111419;
-  --lane: #15181e;
-  --side-a: #1f242c;
-  --side-b: #1b1f26;
-  --side-line: #2c323c;
-  --card-grey: #20242a;
-  --island: 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --panel: #20242a;
-  --panel-strong: #2f3540;
-  --bg-hover: #22272e;
-  --bg-card: #1a1e25; /* a list's card: one step above the page */
-  --sel-nav: rgba(255, 255, 255, 0.08);
-  --bg-elev: #15181e;
-  --bg-input: #15181e;
-  --bg-chrome: rgba(21, 24, 30, 0.92);
-  --ink: #f0f2f4;
-  --text: #dcdee1;
-  --text-2: #b4bac1;
-  --text-3: #9399a0;
-  --tag: #c9ced4;
-  --line: #2a2e34;
-  --line-2: #353a42;
-  --line-input: #667688;
-  --accent: #4da1fe;
-  --accent-strong: #0061c2;
-  --accent-strong-hover: #0054a8;
-  --accent-soft: #1d2d40;
-  --accent-text: #4da1fe;
-  --danger-strong: #c42f27;
-  --due-bg: #3f1f1e;
-  --due-fg: #ff9d94;
-  --p1: #ff7c70;
-  --p2: #f0b47a;
-  --p3: #9a9cff;
-  --p4: #7d848c;
-  --d-overdue: #ff9d94;
-  --d-today: #8fd4a8;
-  --on-today: #13161a;
+  --sh-k: 3.5;
+  --bg: #1b1b21;
+  --bg-sidebar: #1b1b21;
+  --lane: #0f0f12;
+  --side-line: #2b2b34;
+  --card-grey: #26262e;
+  --island: 0 0 0 1px #2b2b34;
+  --panel: #26262e;
+  --panel-strong: #33333d;
+  --bg-hover: #26262e;
+  --bg-card: #1b1b21;
+  --sel-nav: #1e2f57;
+  --bg-elev: #1b1b21;
+  --bg-input: #1b1b21;
+  --bg-chrome: rgba(27, 27, 33, 0.92);
+  --ink: #f3f3f6;
+  --text: #f3f3f6;
+  --text-2: #a9a9b5;
+  --text-3: #8d8d99;
+  --tag: #d4d4dd;
+  --line: #2b2b34;
+  --line-2: #363640;
+  --line-input: #6f6f7c;
+  --accent: #60a5fa;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #1e2f57;
+  --accent-text: #60a5fa;
+  --danger-strong: #dc2626;
+  --toast-action: #2563eb;
+  --due-bg: #3b1d1d;
+  --due-fg: #ff6369;
+  --p1: #ff6369;
+  --p2: #fbbf24;
+  --p3: #60a5fa;
+  --p4: #6f6f7c;
+  --d-overdue: #ff6369;
+  --d-today: #60a5fa;
+  --on-today: #0f0f12;
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
-  --d-later: #b4bac1;
+  --d-later: #a9a9b5;
+  --scrim: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
@@ -156,7 +153,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: 0.875rem/1.5 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font: 0.875rem/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'cv11', 'calt';
@@ -203,12 +200,12 @@ a {
   height: 100%;
   overflow: hidden;
 }
-/* the sidebar: a floating card in a pale blue wash, inset from the window's edge, with the places,
-   the projects and the account; search and "add" live in the top bar's islands */
+/* the sidebar: white and flush with the window, a hairline on its right, with the places, the
+   projects and the account; search and "add" live in the top bar */
 .sidebar {
   width: 248px;
   flex: none;
-  background: linear-gradient(180deg, var(--side-a), var(--side-b));
+  background: var(--bg-sidebar);
   display: flex;
   flex-direction: column;
   transition: margin-left 0.28s var(--ease);
@@ -218,12 +215,10 @@ a {
 @media (min-width: 768px) {
   .sidebar {
     width: var(--sidebar-width);
-    margin: 8px 0 8px 8px;
-    border: 1px solid var(--side-line);
-    border-radius: 14px;
+    border-right: 1px solid var(--side-line);
   }
   .sidebar.closed {
-    margin-left: calc(-8px - var(--sidebar-width));
+    margin-left: calc(-1 * var(--sidebar-width));
   }
 }
 .sb-brand {
@@ -242,9 +237,9 @@ a {
 }
 .sb-brand .name {
   flex: 1;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 .sb-tools {
@@ -256,7 +251,7 @@ a {
 }
 kbd,
 .kbd {
-  font: 500 0.75rem/1 'Inter Variable', Inter, sans-serif;
+  font: 500 0.75rem/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
   color: var(--text-2);
   background: var(--panel);
   border-radius: var(--r-xs);
@@ -290,14 +285,15 @@ kbd,
   text-align: left;
 }
 .sb-new kbd {
-  background: color-mix(in srgb, var(--shade) 8%, transparent);
+  background: var(--panel);
 }
 .sb-new:hover {
-  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
+  background: var(--bg-hover);
 }
 .sb-foot {
   flex: none;
   padding: 6px 8px 8px;
+  border-top: 1px solid var(--line);
 }
 .sb-user {
   display: flex;
@@ -310,7 +306,7 @@ kbd,
   min-width: 0;
 }
 .sb-user:hover {
-  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
+  background: var(--bg-hover);
 }
 .sb-user .n {
   flex: 1;
@@ -400,23 +396,23 @@ kbd,
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  min-height: 34px;
-  padding: 4px 8px;
-  border-radius: 9px;
+  min-height: 36px;
+  margin: 1px 0;
+  padding: 4px 10px;
+  border-radius: var(--r-s);
   transition: background 0.12s, color 0.12s;
   text-align: left;
   color: var(--ink);
   position: relative;
 }
 .nav-item:hover {
-  background: color-mix(in srgb, var(--sel-nav) 60%, transparent);
+  background: var(--bg-hover);
 }
 .nav-item.active {
   background: var(--sel-nav);
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--accent-text);
 }
 /* a task dragged over a project (or the Inbox): the row takes it, in the accent */
 .nav-item.drop-on,
@@ -492,12 +488,12 @@ kbd,
   white-space: nowrap;
 }
 .nav-item .cnt {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .nav-item.active .cnt {
-  color: var(--text-2);
+  color: var(--accent-text);
 }
 .nav-item .more {
   display: none;
@@ -509,7 +505,7 @@ kbd,
   display: none;
 }
 .sb-group {
-  margin-top: 16px;
+  margin-top: 20px;
 }
 /* a group's heading: a small label in sentence case, quieter than the rows */
 .sb-group-h {
@@ -520,7 +516,7 @@ kbd,
   border-radius: var(--r-s);
   color: var(--text-2);
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: 0.78125rem;
   min-height: 28px;
 }
 .sb-group-h .t {
@@ -543,7 +539,7 @@ kbd,
   color: var(--text-3);
 }
 .sb-group-h .fold:hover {
-  background: var(--sel-nav);
+  background: var(--bg-hover);
   color: var(--text);
 }
 .proj-dot {
@@ -554,8 +550,8 @@ kbd,
 }
 .proj-dot::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -569,7 +565,7 @@ kbd,
   flex: none;
 }
 .collapser:hover {
-  background: var(--sel-nav);
+  background: var(--bg-hover);
 }
 .sb-scrim {
   display: none;
@@ -607,15 +603,15 @@ kbd,
 .island {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: var(--r-pill);
+  padding: 2px;
+  border-radius: 10px;
   background: var(--bg-elev);
   box-shadow: var(--island);
 }
 .island .icon-btn {
   width: 30px;
   height: 30px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-s);
 }
 .top-search {
   margin: 0 auto;
@@ -624,8 +620,8 @@ kbd,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 8px 0 14px;
-  border-radius: var(--r-pill);
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
   background: var(--bg-elev);
   box-shadow: var(--island);
   color: var(--text-2);
@@ -639,9 +635,11 @@ kbd,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.top-search:hover,
+.top-search:hover {
+  box-shadow: 0 0 0 1px var(--line-2);
+}
 .top-search.active {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, var(--line)), var(--shadow-1);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
 }
 .topbar .ttl {
   color: var(--ink);
@@ -660,7 +658,7 @@ kbd,
 .view {
   max-width: 860px;
   margin: 0 auto;
-  padding: 16px 40px 120px;
+  padding: 12px 28px 120px;
   animation: view-in 0.24s var(--ease);
 }
 @keyframes view-in {
@@ -684,13 +682,13 @@ kbd,
 }
 .view-h > :not(h1) {
   /* centred on the title's first line: (line height − the 32px button) / 2 */
-  margin-top: calc((min(2.125rem, 48px) * 1.25 - 2rem) / 2);
+  margin-top: calc((min(1.5rem, 34px) * 1.4 - 2rem) / 2);
 }
 .view-h h1 {
-  font-size: min(2.125rem, 48px) /* large titles grow less than body text */;
+  font-size: min(1.5rem, 34px) /* large titles grow less than body text */;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.4;
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -787,7 +785,7 @@ kbd,
 
 /* ---------- sections ---------- */
 .section {
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 }
 /* a section's head: a quiet label over its cards */
 .section-h {
@@ -795,10 +793,11 @@ kbd,
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 0 8px;
-  margin-bottom: 2px;
+  padding: 0 4px;
+  margin-bottom: 4px;
   font-weight: 700;
   font-size: 0.9375rem;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 .section-h .title {
@@ -821,14 +820,24 @@ kbd,
   color: var(--text-2);
   font-weight: 500;
   font-size: 0.8125rem;
-  margin-left: 4px;
+  letter-spacing: 0;
+  margin-left: 2px;
+}
+/* "Overdue": the heading in the ink, as every other; only its count is red */
+.section-h .title .tone-overdue,
+.section-h .title.tone-overdue {
+  color: var(--ink) !important;
+}
+.section-h .title:has(.tone-overdue) .cnt,
+.section-h .title.tone-overdue .cnt {
+  color: var(--d-overdue);
 }
 .section-h .cnt:empty {
   display: none;
 }
 .section-h .link {
   color: var(--accent-text);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.875rem;
   padding: 2px 6px;
   border-radius: var(--r-s);
@@ -872,10 +881,10 @@ kbd,
 }
 .task {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   padding: 8px 8px; /* compact: about 9 tasks on a laptop screen */
   background: transparent;
-  border-radius: 10px;
+  border-radius: var(--r-s);
   position: relative;
   cursor: pointer;
   transition: background 0.12s, box-shadow 0.12s;
@@ -891,11 +900,11 @@ kbd,
 .task:has(:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-/* open in the side panel: the hover wash, held, with a hairline in the accent */
+/* open in the side panel: the accent's soft tint, held */
 .task.open,
 .task-group .task.open {
-  background: var(--bg-hover);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+  box-shadow: none;
 }
 /* picked for a bulk action: the accent's soft tint */
 .task.selected {
@@ -1014,8 +1023,9 @@ kbd,
   width: 100%;
   text-align: start; /* follows dir="auto", so RTL titles align right */
   overflow-wrap: anywhere;
-  line-height: 1.25rem;
-  font-weight: 500;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 400;
   color: var(--ink);
   position: relative;
 }
@@ -1042,8 +1052,8 @@ kbd,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8125rem;
+  gap: 4px 10px;
+  font-size: 0.78125rem;
   color: var(--text-2);
   margin-top: 4px;
 }
@@ -1160,12 +1170,12 @@ kbd,
   color: var(--d-later) !important;
 }
 
-/* the round checkbox: the ring in the priority's colour; done is a filled disc with a tick */
+/* the checkbox: a rounded square, its edge in the priority's colour; done is filled, with a tick */
 .check {
-  width: 18px;
-  height: 18px;
-  margin-top: calc((1.25rem - 18px) / 2) /* centred on the title's first line, at any text size */;
-  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: calc((1.375rem - 20px) / 2) /* centred on the title's first line, at any text size */;
+  border-radius: 5px;
   border: 1.5px solid var(--p4);
   --ring: var(--p4);
   flex: none;
@@ -1193,17 +1203,18 @@ kbd,
 }
 .check:hover {
   color: var(--p4);
+  background: color-mix(in srgb, var(--ring) 15%, transparent);
 }
 .check.p1 {
-  border: 1.75px solid var(--p1);
+  border: 1.5px solid var(--p1);
   --ring: var(--p1);
 }
 .check.p2 {
-  border: 1.75px solid var(--p2);
+  border: 1.5px solid var(--p2);
   --ring: var(--p2);
 }
 .check.p3 {
-  border: 1.75px solid var(--p3);
+  border: 1.5px solid var(--p3);
   --ring: var(--p3);
 }
 /* some sub-tasks done: the ring fills in by that share, as a pie */
@@ -1211,7 +1222,7 @@ kbd,
   content: '';
   position: absolute;
   inset: 2.5px;
-  border-radius: 50%;
+  border-radius: 2px;
   background: conic-gradient(var(--ring) var(--part), transparent 0);
   pointer-events: none;
 }
@@ -1231,7 +1242,7 @@ kbd,
 .check.on,
 .check.on:hover {
   background: var(--accent);
-  color: var(--bg);
+  color: #ffffff;
   border-color: var(--accent);
 }
 .check.on.p1 {
@@ -1255,6 +1266,7 @@ kbd,
 .check.big {
   width: 22px;
   height: 22px;
+  border-radius: 6px;
 }
 
 /* inside the task's card, sub-tasks are rows with hairlines, not cards */
@@ -1327,7 +1339,7 @@ kbd,
   margin: 0;
 }
 .task-group .task {
-  padding: 10px 14px;
+  padding: 13px 12px;
   background: transparent;
   border-radius: 0;
   box-shadow: none;
@@ -1342,6 +1354,7 @@ kbd,
   top: 0;
   height: 1px;
   background: var(--line);
+  opacity: 0.75;
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -1575,10 +1588,11 @@ body.task-dragging .task-group .drop-end {
 .btn.primary {
   background: var(--accent-strong);
   color: var(--on-accent);
-  box-shadow: var(--shadow-1);
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
 }
 .btn.primary:hover {
   background: var(--accent-strong-hover);
+  box-shadow: inset 0 0 0 1px var(--accent-strong-hover);
 }
 .btn.primary:disabled {
   opacity: 0.45;
@@ -1591,7 +1605,7 @@ body.task-dragging .task-group .drop-end {
 }
 .btn.secondary:hover {
   background: var(--bg-hover);
-  box-shadow: inset 0 0 0 1px var(--line-hover);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .btn.ghost {
   color: var(--text-2);
@@ -1603,7 +1617,6 @@ body.task-dragging .task-group .drop-end {
 .btn.danger {
   background: var(--danger-strong);
   color: var(--on-accent);
-  box-shadow: var(--shadow-1);
 }
 .btn.danger:hover {
   background: color-mix(in srgb, var(--danger-strong) 88%, #000);
@@ -1639,7 +1652,7 @@ body.task-dragging .task-group .drop-end {
 .pop {
   position: fixed;
   background: var(--bg-elev);
-  border-radius: var(--r-m);
+  border-radius: 10px;
   box-shadow: 0 0 0 1px var(--line), var(--shadow-3);
   min-width: 220px;
   max-width: calc(100vw - 16px);
@@ -1661,9 +1674,9 @@ body.task-dragging .task-group .drop-end {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 6px 8px;
+  padding: 6px 10px;
   min-height: 32px;
-  border-radius: var(--r-s);
+  border-radius: var(--r-xs);
   text-align: left;
   font-size: 0.875rem;
   color: var(--text);
@@ -2052,37 +2065,42 @@ body.task-dragging .task-group .drop-end {
   align-items: flex-start;
 }
 .detail .tline .check {
-  margin-top: 13px;
+  margin-top: 11px;
 }
 .detail .ttitle {
   overflow: hidden;
   flex: 1;
-  font-size: min(1.5rem, 36px) /* large titles grow less than body text */;
+  font-size: min(1.25rem, 30px) /* large titles grow less than body text */;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--ink);
   border: 1px solid transparent;
-  border-radius: var(--r-m);
-  padding: 8px 12px;
-  background: var(--panel);
+  border-radius: var(--r-s);
+  padding: 6px 10px;
+  background: transparent;
   width: 100%;
   resize: none;
   outline: none;
   line-height: 1.25;
 }
+/* the description: a grey field, as Tickbase's */
 .detail .tdesc {
   overflow: hidden;
   width: 100%;
+  margin-top: 6px;
   border: 1px solid transparent;
-  border-radius: var(--r-s);
-  padding: 4px 12px;
-  background: transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
   resize: none;
   outline: none;
-  min-height: 28px;
+  min-height: 64px;
   color: var(--text);
-  font-size: 1rem;
+  font-size: 0.875rem;
   line-height: 1.5;
+}
+.detail .tdesc:focus {
+  background: var(--bg-input);
 }
 .detail .ttitle:hover,
 .detail .tdesc:hover {
@@ -2096,20 +2114,23 @@ body.task-dragging .task-group .drop-end {
 .detail .blk {
   margin: 24px 0 0 38px;
 }
+/* a block's heading: small capitals in the muted grey, as Tickbase's "SUBTASKS" and "WHEN" */
 .detail .blk-h {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
   display: flex;
   align-items: center;
   gap: 6px;
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .detail .blk-h .c {
   color: var(--text-3);
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .prop {
   display: grid;
@@ -2192,8 +2213,8 @@ body.task-dragging .task-group .drop-end {
 }
 .comment-box .inp {
   flex: 1;
-  border: 1px solid var(--line-input);
-  border-radius: var(--r-m);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
   overflow: hidden;
   transition: border-color 0.12s, box-shadow 0.12s;
 }
@@ -2427,7 +2448,7 @@ body.task-dragging .task-group .drop-end {
   border-inline-start: 1px solid var(--line);
 }
 .cal-cell.out {
-  background: var(--bg-sidebar);
+  background: var(--lane);
 }
 .cal-cell.sel {
   background: var(--bg-hover);
@@ -2457,7 +2478,7 @@ body.task-dragging .task-group .drop-end {
 .cal-cell.out .cal-day-number {
   color: var(--text-2);
 }
-/* today: one filled green disc, the same mark on every calendar */
+/* today: one filled blue disc, the same mark on every calendar */
 .cal-cell.today .cal-day-number {
   border-radius: 50%;
   background: var(--d-today);
@@ -2482,7 +2503,7 @@ body.task-dragging .task-group .drop-end {
   width: 100%;
   padding: 4px 6px;
   border-radius: var(--r-xs);
-  background: var(--bg-sidebar);
+  background: var(--panel);
   color: var(--text);
   text-align: start;
   font-size: 0.875rem;
@@ -2675,7 +2696,7 @@ body.task-dragging .task-group .drop-end {
   .cal-cell.out .cal-day-number {
     color: var(--text-3);
   }
-  /* today: the filled green disc; another chosen day: an accent ring */
+  /* today: the filled blue disc; another chosen day: an accent ring */
   .cal-cell.today .cal-day-number {
     background: var(--d-today);
     color: var(--on-today);
@@ -2933,13 +2954,14 @@ body.task-dragging .task-group .drop-end {
   flex-direction: column;
   gap: 8px;
 }
+/* a toast: dark on the light theme and light on the dark one, as Tickbase's */
 .toast {
-  background: var(--bg-elev);
-  color: var(--text);
-  padding: 8px 8px 8px 16px;
-  border-radius: var(--r-m);
+  background: var(--ink);
+  color: var(--lane);
+  padding: 6px 6px 6px 16px;
+  border-radius: 10px;
   animation: modal-in 0.22s var(--ease);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-3);
+  box-shadow: var(--shadow-3);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -2947,28 +2969,34 @@ body.task-dragging .task-group .drop-end {
   max-width: calc(100vw - 48px);
 }
 .toast button.a {
-  color: var(--accent-text);
+  color: var(--toast-action);
   font-weight: 600;
   padding: 4px 8px;
   border-radius: var(--r-s);
 }
 .toast button.a:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--lane) 12%, transparent);
 }
 .toast .icon-btn {
-  color: var(--text-2);
+  color: inherit;
+  opacity: 0.7;
   width: 28px;
   height: 28px;
 }
+.toast .icon-btn:hover {
+  color: inherit;
+  opacity: 1;
+  background: color-mix(in srgb, var(--lane) 12%, transparent);
+}
 
-/* ---------- login: a white card on the sidebar's grey, ---------- */
+/* ---------- login: a white card on the page's grey ---------- */
 .login {
   min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: var(--bg-sidebar);
+  background: var(--lane);
 }
 .login-card {
   width: 100%;
@@ -3035,7 +3063,7 @@ body.task-dragging .task-group .drop-end {
   }
 }
 .err {
-  color: var(--p1);
+  color: var(--d-overdue);
   font-size: 0.875rem;
   margin: -4px 0 12px;
 }
@@ -3087,7 +3115,7 @@ body.task-dragging .task-group .drop-end {
     z-index: 40;
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 0 4px env(safe-area-inset-bottom);
-    background: var(--bg);
+    background: var(--lane); /* the page's grey, as the system's navigation bar below it */
     border-top: 1px solid var(--line);
   }
   .tabbar button {
@@ -4136,157 +4164,6 @@ label.settings-row {
 .rail-more {
   color: var(--accent-text);
 }
-/* the summary: a grey plate holding white tiles, as a dashboard's head */
-.summary {
-  background: var(--panel);
-  border-radius: 18px;
-  padding: 14px 16px 16px;
-  margin: 0 0 28px;
-}
-.summary-h {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 2px 4px 12px;
-  text-align: left;
-  border-radius: 10px;
-}
-.summary-h b {
-  font-size: 1rem;
-  color: var(--ink);
-  margin-right: auto;
-}
-.summary-h span {
-  font-size: 0.8125rem;
-  color: var(--text-2);
-}
-.summary-h .chev {
-  flex: none;
-  color: var(--text-2);
-  transition: transform 0.15s;
-}
-.summary-h:hover .chev {
-  color: var(--ink);
-}
-.summary.collapsed {
-  padding-bottom: 12px;
-}
-.summary.collapsed .summary-h {
-  padding-bottom: 2px;
-}
-.summary.collapsed .chev {
-  transform: rotate(-90deg);
-}
-.tiles[hidden] {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .summary-h .chev {
-    transition: none;
-  }
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.tile {
-  background: var(--bg);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--line);
-  padding: 14px 16px;
-  min-height: 118px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  min-width: 0;
-}
-button.tile {
-  transition: box-shadow 0.12s;
-}
-button.tile:hover:not(:disabled) {
-  box-shadow: 0 0 0 1px var(--line-2), var(--shadow-2);
-}
-button.tile:disabled {
-  cursor: default;
-}
-.tile.wide {
-  grid-column: span 2;
-}
-.tile .lbl {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.84375rem;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.tile .lbl.prio-ink {
-  color: color-mix(in srgb, var(--p2) 70%, var(--ink));
-}
-:root[data-theme='dark'] .tile .lbl.prio-ink {
-  color: var(--p2);
-}
-.tile .lbl.accent {
-  color: var(--accent-text);
-}
-.tile .big {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  margin-top: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.tile .big small {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.tile .sub {
-  font-size: 0.8125rem;
-  color: var(--text-2);
-  margin-top: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.tile .bar {
-  display: block;
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--panel);
-  margin-top: 12px;
-  overflow: hidden;
-}
-.tile .bar i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--d-today);
-  transition: width 0.3s var(--ease);
-}
-.tile .qa-field {
-  width: 100%;
-  margin-top: 12px;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--text-3);
-  text-align: left;
-  transition: box-shadow 0.12s;
-}
-.tile .qa-field:hover {
-  box-shadow: inset 0 0 0 1px var(--line-hover);
-}
-
 .tab-settings summary {
   cursor: pointer;
   font-weight: 550;
@@ -4438,9 +4315,12 @@ button.tile:disabled {
   border-radius: 50%;
   background: var(--c);
 }
-.task .meta .m.prio {
-  padding: 0 4px;
-  font-size: 0.75rem;
+/* the priority: its colour on the checkbox says it; the text beside is plain, in a deep shade of it */
+.task .meta .m.prio,
+:root[data-theme='dark'] .task .meta .m.prio {
+  padding: 0;
+  background: none;
+  font-size: 0.78125rem;
   min-height: 16px;
   font-weight: 600;
 }
@@ -4492,22 +4372,6 @@ button.tile:disabled {
   .settings .tab-settings .settings-row .ctl {
     flex: 0 1 auto !important;
   }
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .tile {
-    min-height: 0;
-    padding: 12px 14px;
-  }
-  .tile .big {
-    margin-top: 10px;
-    font-size: 1.625rem;
-  }
-  .summary {
-    container: today-summary / inline-size;
-    padding: 12px;
-    margin-bottom: 20px;
-  }
   .task .title {
     font-size: 1rem;
   }
@@ -4551,13 +4415,13 @@ button.tile:disabled {
   }
 }
 
-/* Today, wherever a calendar names it: green text, never a filled badge. */
+/* Today, wherever a calendar names it: blue text, never a filled badge. */
 .today-tag {
   color: var(--d-today);
   font-size: 0.875rem;
   font-weight: 600;
 }
-/* The panel's week: the chosen day is a neutral wash, today's number the green disc. */
+/* The panel's week: the chosen day is a neutral wash, today's number the blue disc. */
 .panel-days button[aria-pressed='true'] {
   background: var(--bg-hover);
   color: var(--ink);
@@ -4648,12 +4512,6 @@ button.tile:disabled {
 
 [data-density='Compact'] .task .meta {
   margin-top: 1px;
-}
-
-@container today-summary (width < 15rem) {
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* The sidebar, Today rail, calendar planner and task details share two saved widths. */
@@ -4844,6 +4702,10 @@ button.tile:disabled {
   .task-group .task .body > .meta > * {
     flex-shrink: 0;
   }
+  /* as Tickbase: the list and labels first, the date last, at the row's right end */
+  .task-group .task .body > .meta > .m.when {
+    order: 9;
+  }
   .task-group .task .body > .meta > :is(.proj, .task-label) {
     flex-shrink: 1;
     min-width: 0;
@@ -4947,10 +4809,11 @@ button.tile:disabled {
   color: var(--text);
 }
 .task .subs .check.sm {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   margin: 0;
   border-width: 1.5px;
+  border-radius: 4px;
 }
 .task .subs .check.sm svg {
   width: 10px;
@@ -4973,19 +4836,23 @@ button.tile:disabled {
   color: var(--text-3);
 }
 
-/* quick add at the top of a list: a filled field, ringed in the accent while typing */
+/* quick add at the top of a list: a grey filled field, white and ringed in the accent while typing */
 .view > .quick-entry .add-task-row {
-  min-height: 48px;
+  min-height: 54px;
   padding: 0 16px;
   gap: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--r-m);
-  background: var(--bg-card);
+  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
   color: var(--text-3);
+  font-size: 0.9375rem;
+}
+.view > .quick-entry .add-task-row .plus {
+  color: var(--text-2);
 }
 .view > .quick-entry .add-task-row:hover {
-  background: var(--bg-card);
-  border-color: var(--line-hover);
+  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
+  border-color: var(--line-2);
   color: var(--text-2);
 }
 .view > .quick-entry .editor {

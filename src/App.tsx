@@ -26,7 +26,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      const bg = dark ? '#15181e' : '#ffffff';
+      const bg = dark ? '#0f0f12' : '#f5f5f7';
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
       setSystemBars(dark, bg);

@@ -254,7 +254,7 @@ Breakpoints: **767px** switches to the phone layout (sidebar becomes a fixed ove
 ### Named Rules
 **The One Column Rule.** Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it. The board scrolls horizontally. The month calendar can use up to 1600px; when its container is under 720px it turns into the phone calendar (a month card with dots, then the selected day's agenda).
 
-**The Compact Row Rule.** A task row is a compact object: 8px padding, a 20px title line, no hairlines between rows. Do not add air to a list to make it feel "premium"; a task app earns trust by showing more of the work.
+**The List Card Rule.** Each list (a day, a section) is one card with a 1px hairline edge and 12px corners; its rows take 10px by 14px padding, a 20px title line and a hairline between them. Do not add air to a list to make it feel "premium"; a task app earns trust by showing more of the work.
 
 ## Elevation & Depth
 

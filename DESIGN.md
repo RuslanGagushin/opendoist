@@ -175,7 +175,7 @@ Rules:
 - The Rem Rule. Every size is in `rem`, including titles and badge text.
 - The Twenty-Pixel Line Rule. A task title occupies a 20px line at rest and 22px on a phone.
 - The One Column Rule. Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it.
-- The Compact Row Rule. A task row is a compact object: 8px padding, a 20px title line, no hairlines between rows.
+- The List Card Rule. Each list (a day, a section) is one card: a 1px hairline edge, 12px corners, no shadow; rows inside take 10px by 14px padding, a 20px title line and a hairline between them. The card is white on the light page and `#1a1e25` on the dark one.
 - The Flat Page Rule. Rows, sections and board cards have no shadow at rest.
 - The Shadow Follows the Hairline Rule. No floating shadow without its 1px outline.
 - The Wash, Not Lift Rule. Hover on a row or board card is a grey wash (`#f2f4f6`, dark `#22272e`); only a summary tile lifts.
@@ -187,7 +187,7 @@ Elevation:
 Don't:
 - Don't use Signal Blue as decoration, a section marker or a P3 priority ring; P3 is indigo so it cannot be mistaken for focus.
 - Don't colour future dates; only overdue (red) and today (green) carry colour.
-- Don't put cards or hairlines around and between list rows, or shadows on board cards at rest.
+- Don't give each row its own card, or put shadows on list cards or board cards at rest.
 - Don't add gradients beyond the sidebar's wash, glass blur, glows, 3D illustrations or a second typeface.
 - Don't use pure black for text; light-theme ink is navy `#0a2540`, dark-theme body text is `#dcdee1`.
 - Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.

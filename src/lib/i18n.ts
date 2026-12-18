@@ -246,6 +246,8 @@ const en = {
   commentDeleteFailed: 'Couldn’t delete the comment: {msg}',
   more: 'More',
   moveTo: 'Move to…',
+  tasksMovedTo: '{n} tasks moved to {project}',
+  tasksMovedTo_one: '“{name}” moved to {project}',
   moveUp: 'Move up',
   moveDown: 'Move down',
   taskMoved: '“{name}” moved to position {position} of {total}',

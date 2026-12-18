@@ -680,8 +680,8 @@
         "section": "layout"
       },
       {
-        "name": "The Compact Row Rule",
-        "body": "A task row is a compact object: 8px padding, a 20px title line, no hairlines between rows. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
+        "name": "The List Card Rule",
+        "body": "Each list (a day, a section) is one card with a 1px hairline edge and 12px corners; its rows take 10px by 14px padding, a 20px title line and a hairline between them. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
         "section": "layout"
       },
       {

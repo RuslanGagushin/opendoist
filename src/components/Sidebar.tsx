@@ -4,6 +4,7 @@ import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';
+import { projectDropProps, todayDropProps } from '../lib/taskDrag';
 import { byPos, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
@@ -43,6 +44,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
         className={'nav-item' + (active ? ' active' : '') + (p.archived ? ' archived' : '')}
         style={{ paddingLeft: 8 + depth * 18 }}
         onClick={() => store.go({ kind: 'project', id: p.id })}
+        {...(p.archived ? {} : projectDropProps(p.id))}
       >
         <button className="nav-link" aria-current={active ? 'page' : undefined}>
           {p.archived ? (
@@ -223,7 +225,7 @@ export function Sidebar() {
   const name = store.user?.name || store.user?.email || '';
 
   const Item = ({ kind, icon, label, count }: { kind: 'inbox' | 'today' | 'upcoming' | 'calendar' | 'filters' | 'completed'; icon: React.ReactNode; label: string; count?: number }) => (
-    <button className={'nav-item' + (v.kind === kind ? ' active' : '')} onClick={() => store.go({ kind })}>
+    <button className={'nav-item' + (v.kind === kind ? ' active' : '')} onClick={() => store.go({ kind })} {...(kind === 'inbox' ? projectDropProps(null) : kind === 'today' ? todayDropProps() : {})}>
       <span className="ico">{icon}</span>
       <span className="lbl">{label}</span>
       {!!count && <span className="cnt">{count}</span>}

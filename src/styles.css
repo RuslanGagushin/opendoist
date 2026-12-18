@@ -18,6 +18,7 @@
   --panel: #f2f3f5; /* plates: chips, segment tracks */
   --panel-strong: #e4e7eb;
   --bg-hover: #f2f4f6;
+  --bg-card: #ffffff; /* a list's card: the page colour inside a hairline */
   --sel-nav: rgba(10, 37, 64, 0.08); /* the sidebar's current place, over its blue wash */
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
@@ -96,6 +97,7 @@
   --panel: #20242a;
   --panel-strong: #2f3540;
   --bg-hover: #22272e;
+  --bg-card: #1a1e25; /* a list's card: one step above the page */
   --sel-nav: rgba(255, 255, 255, 0.08);
   --bg-elev: #15181e;
   --bg-input: #15181e;
@@ -415,6 +417,16 @@ kbd,
   background: var(--sel-nav);
   color: var(--ink);
   font-weight: 600;
+}
+/* a task dragged over a project (or the Inbox): the row takes it, in the accent */
+.nav-item.drop-on,
+.nav-item.drop-on:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-text);
+}
+.nav-item.drop-on * {
+  pointer-events: none; /* the row's own buttons must not end the hover mid-row */
 }
 .nav-item .ico {
   width: 20px;
@@ -775,7 +787,7 @@ kbd,
 
 /* ---------- sections ---------- */
 .section {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 /* a section's head: a quiet label over its cards */
 .section-h {
@@ -1301,9 +1313,12 @@ kbd,
 
 /* ---------- task group: one card per list (a day, a section), its rows split by hairlines ---------- */
 .task-group {
-  --group-r: 10px;
-  border-radius: var(--r-m);
-  transition: box-shadow 0.12s;
+  --group-r: var(--r-m);
+  --row-r: calc(var(--group-r) - 1px); /* the rows' corners, inside the card's 1px edge */
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--group-r);
+  transition: border-color 0.12s, box-shadow 0.12s;
 }
 .task-group:not(:has(.task, .editor, .add-task-row)) {
   display: none;
@@ -1312,13 +1327,14 @@ kbd,
   margin: 0;
 }
 .task-group .task {
+  padding: 10px 14px;
   background: transparent;
-  border-radius: 10px;
+  border-radius: 0;
   box-shadow: none;
 }
-/* rows sit on the page without hairlines between them */
+/* a hairline above every row but the card's first */
 .task-group .task::before {
-  display: none;
+  display: block;
   content: '';
   position: absolute;
   left: 0;
@@ -1343,8 +1359,8 @@ kbd,
 }
 .task-group > .task-wrap:first-child > .task,
 .task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task {
-  border-top-left-radius: var(--group-r);
-  border-top-right-radius: var(--group-r);
+  border-top-left-radius: var(--row-r);
+  border-top-right-radius: var(--row-r);
 }
 .task-group > .task-wrap:first-child > .task::before,
 .task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task::before {
@@ -1352,15 +1368,17 @@ kbd,
 }
 /* the last row takes the card's lower corners */
 .task-group > .task-wrap:last-child > .task:last-child,
+.task-group > .task-wrap:last-child > .task-wrap:last-child > .task,
 .task-group > .dnd-list:last-child > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
-  border-bottom-left-radius: var(--group-r);
-  border-bottom-right-radius: var(--group-r);
+  border-bottom-left-radius: var(--row-r);
+  border-bottom-right-radius: var(--row-r);
 }
 .task-group .editor {
   margin: 6px;
 }
 /* dragging a task: the target card takes the accent, the drop line sits on the hairline */
 .task-group:has(.dnd-row.drop-before, .drop-end.on) {
+  border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
 .task-group .dnd-row.drop-before::before,
@@ -3175,8 +3193,8 @@ body.task-dragging .task-group .drop-end {
   }
   .content .task-group > .task-wrap:nth-last-child(1 of .task-wrap) > .task:last-child,
   .content .task-group > .dnd-list:last-of-type > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
-    border-bottom-left-radius: var(--group-r);
-    border-bottom-right-radius: var(--group-r);
+    border-bottom-left-radius: var(--row-r);
+    border-bottom-right-radius: var(--row-r);
   }
   .task .title {
     font-size: 1rem;

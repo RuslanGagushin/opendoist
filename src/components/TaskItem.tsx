@@ -5,6 +5,7 @@ import { useInlineEditorTrigger } from '../lib/a11y';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
+import { carriesTask, draggingSubTask, startTaskDrag } from '../lib/taskDrag';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityFlag, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -355,6 +356,14 @@ export const TaskItem = memo(function TaskItem({
         data-task-id={task.id}
         style={{ marginLeft: depth * 28 }}
         onClick={open}
+        // With a mouse every row drags: into a project in the sidebar, a day on the board, or
+        // (in a manually sorted list, through its row) a new place in the order.
+        draggable={canMouseDrag() && !task.completed_at}
+        onDragStart={(e) => {
+          startTaskDrag(e, task.id, depth > 0);
+          // A sub-task is not one of the list's rows: its drag must not reorder the list.
+          if (depth > 0) e.stopPropagation();
+        }}
         onTouchStart={(e) => {
           swipe.current = null;
           delete e.currentTarget.dataset.swipe;
@@ -605,6 +614,9 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
     </button>
   );
 }
+
+/** Whether rows drag with a mouse: touch keeps its own grip and swipe gestures. */
+const canMouseDrag = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /** Whether a row sits inside a TaskGroup, and so is one item of its list. */
 const InTaskGroup = createContext(false);
@@ -946,7 +958,7 @@ export function TaskList({
     reorder
       ? {
           onDragOver: (e: React.DragEvent) => {
-            if (!e.dataTransfer.types.includes('text/x-task')) return;
+            if (!carriesTask(e) || draggingSubTask()) return;
             e.preventDefault();
             e.stopPropagation();
             setOver(highlight);
@@ -980,8 +992,7 @@ export function TaskList({
                 reorder
                   ? (e) => {
                       e.stopPropagation();
-                      e.dataTransfer.setData('text/x-task', x.id);
-                      e.dataTransfer.effectAllowed = 'move';
+                      startTaskDrag(e, x.id);
                       setDragging(x.id);
                       // Opens the end-of-list drop zone, which otherwise would cover the "Add task" row.
                       document.body.classList.add('task-dragging');

@@ -45,6 +45,9 @@ const P: Record<string, string> = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 20a2 2 0 0 0 4 0',
   chevronsUpDown: 'M7 15l5 5 5-5M7 9l5-5 5 5',
   deadline: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v9l5 3',
+  later: 'M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2',
+  timer: 'M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 10v4l2 2M10 2h4M12 2v4',
+  plane: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
 };
 
 export function Icon({ name, size = 24, className, fill }: { name: string; size?: number; className?: string; fill?: string }) {

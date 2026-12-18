@@ -5,6 +5,7 @@ import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';
 import { projectDropProps, todayDropProps } from '../lib/taskDrag';
+import { usePlanDialogs } from './PlanDialogs';
 import { byPos, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon, TodayIcon } from './Icon';
@@ -199,6 +200,13 @@ export function BrowseView() {
         {!tabs.includes('calendar') && row('calendar', 'calendar', t('calendar'))}
         {row('filters', 'grid', t('filtersLabels'))}
         {!tabs.includes('completed') && row('completed', 'checkCircle', t('completed'))}
+        <button className="nav-item" onClick={() => usePlanDialogs.setState({ away: true })}>
+          <span className="ico">
+            <Icon name="plane" size={22} />
+          </span>
+          <span className="lbl">{t('awayTitle')}</span>
+          <Icon name="chevronRight" size={16} className="chev" />
+        </button>
       </div>
       <div className="browse-group">
         <ProjectsGroup />
@@ -281,6 +289,7 @@ export function Sidebar() {
         onClose={() => setUserMenu(null)}
         items={[
           { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
+          { label: t('away'), icon: <Icon name="plane" size={18} />, run: () => usePlanDialogs.setState({ away: true }) },
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
           { label: t('shortcuts'), hint: store.characterShortcuts ? '?' : undefined, icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
           { sep: true },

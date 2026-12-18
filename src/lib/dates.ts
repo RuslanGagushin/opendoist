@@ -119,3 +119,16 @@ export function dayHeading(date: string): string {
   if (diff === 1) return `${base} · ${t('tomorrow')} · ${wd}`;
   return `${base} · ${wd}`;
 }
+
+/** A length of time, short: "45m", "2h", "1h 30m". */
+export function minutesLabel(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+
+/** The estimated time of a list's tasks, or '' when none carries one. */
+export function plannedLabel(tasks: { estimate_minutes?: number | null }[]): string {
+  const sum = tasks.reduce((n, x) => n + (x.estimate_minutes ?? 0), 0);
+  return sum ? minutesLabel(sum) : '';
+}

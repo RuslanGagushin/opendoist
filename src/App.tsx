@@ -3,6 +3,7 @@ import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
+import { PlanDialogsHost } from './components/PlanDialogs';
 import { Icon, TodayIcon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
 import { lastSyncedLabel, todayYmd } from './lib/dates';
@@ -424,6 +425,7 @@ export function App() {
       <TaskDetail />
       <ProjectDialogHost />
       <LabelDialogHost />
+      <PlanDialogsHost />
       <SettingsHost />
       <ShortcutsHost />
       <ConfirmHost />

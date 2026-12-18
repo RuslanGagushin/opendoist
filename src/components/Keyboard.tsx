@@ -109,6 +109,14 @@ const SHEET: { group: Key; rows: [string[], Key, boolean?][] }[] = [
       [['Esc'], 'scClear'],
     ],
   },
+  {
+    group: 'scGroupDrag',
+    rows: [
+      [['Drag'], 'scDragMove'],
+      [['Alt'], 'scDragCopy'],
+      [['Esc'], 'scDragCancel'],
+    ],
+  },
 ];
 
 export function ShortcutsHost() {

@@ -101,6 +101,23 @@ test('duplicate keeps the deadline and never persists historical ID mappings', a
   assert.deepEqual(JSON.parse(localStorage.getItem('ot.outbox')!).idMap, {});
 });
 
+test('an estimate and a deadline set here reach the server, and a copy keeps them', async () => {
+  await state().addTask({ title: 'Estimated', estimate_minutes: 45 });
+  await state().flush();
+  await state().refresh();
+  const made = state().tasks.find((x) => x.title === 'Estimated')!;
+  assert.equal(made.estimate_minutes, 45);
+  state().updateTask(made.id, { estimate_minutes: 90, deadline: ymd(4) });
+  await state().flush();
+  const fromServer = await state().client().get<Task>(`/tasks/${made.id}`);
+  assert.equal(fromServer.estimate_minutes, 90);
+  assert.equal(fromServer.deadline, ymd(4));
+  await state().duplicateTask(made.id);
+  await state().flush();
+  await state().refresh();
+  assert.equal(state().tasks.filter((x) => x.title === 'Estimated' && x.estimate_minutes === 90).length, 2);
+});
+
 test('a failed restore lookup is recovered by the next pull', async (t) => {
   const item = await create('Restored');
   const client = state().client();

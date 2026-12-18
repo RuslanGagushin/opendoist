@@ -7,7 +7,9 @@ import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
-import { addDays, cap, dayDiff, dayHeading, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, parseYmd, plannedLabel, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { moveTasksToToday } from '../lib/taskDrag';
+import { usePlanDialogs } from '../components/PlanDialogs';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
@@ -84,11 +86,14 @@ function ViewMenu({
   layoutKey,
   completedKey,
   manualLabel = 'sortManual',
+  extra,
 }: {
   sortKey: string;
   layoutKey?: string;
   completedKey?: string;
   manualLabel?: Key;
+  /** The list's own actions, after the view's choices. */
+  extra?: MenuEntry[];
 }) {
   const store = useSlice('projectLayout', 'set', 'setSort', 'showCompleted', 'sortOf', 'sortPrefs');
   const [anchor, setAnchor] = useState<Anchor>(null);
@@ -123,6 +128,7 @@ function ViewMenu({
       { label: on ? t('hideCompleted') : t('showCompleted'), icon: <Icon name="checkCircle" size={18} />, run: () => store.set({ showCompleted: { ...store.showCompleted, [completedKey]: !on } }) },
     );
   }
+  if (extra?.length) items.push({ sep: true }, ...extra);
   return (
     <>
       <button className={'btn ghost' + (pref.by !== 'manual' ? ' active-sort' : '')} onClick={(e) => setAnchor(anchorOf(e))}>
@@ -152,6 +158,36 @@ function SortNote({ sortKey }: { sortKey: string }) {
 
 const byCompleted = (a: Task, b: Task) => (b.completed_at ?? 0) - (a.completed_at ?? 0);
 
+/** The time a list's tasks are estimated at, beside its heading: "· 3h 20m planned". */
+function Planned({ tasks }: { tasks: Task[] }) {
+  const label = plannedLabel(tasks);
+  if (!label) return null;
+  return (
+    <span className="planned">
+      <Icon name="timer" size={13} />
+      {t('plannedTime', { time: label })}
+    </span>
+  );
+}
+
+/** A list's completed tasks, folded under a small counted heading at its foot. */
+function DoneGroup({ tasks, openKey, open }: { tasks: Task[]; openKey: string; open: boolean }) {
+  const store = useSlice('set', 'showCompleted');
+  if (!tasks.length) return null;
+  return (
+    <div className="section done-group">
+      <div className="section-h">
+        <button className="fold" aria-expanded={open} onClick={() => store.set({ showCompleted: { ...store.showCompleted, [openKey]: !open } })}>
+          <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
+          <span className="title">{t('completed')}</span>
+          <span className="cnt">{tasks.length}</span>
+        </button>
+      </div>
+      {open && <TaskList tasks={tasks} pageLabel={t('completed')} nested={false} />}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- inbox
 
 export function InboxView() {
@@ -159,17 +195,17 @@ export function InboxView() {
   const showDone = useStore((s) => !!s.showCompleted.inbox);
   const pref = useStore((s) => s.sortOf('inbox'));
   const open = useMemo(() => sortTasks(roots(openTasks(all).filter((x) => !x.project_id), all), pref), [all, pref]);
-  const done = useMemo(() => showDone ? all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted) : [], [all, showDone]);
+  const done = useMemo(() => all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted), [all]);
   return (
     <div className="view">
       <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
-        <ViewMenu sortKey="inbox" completedKey="inbox" />
+        <ViewMenu sortKey="inbox" extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: null, section_id: null } }) }]} />
       </Header>
       <QuickEntry defaults={{ project_id: null }} />
       <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
       />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
-      {showDone && <TaskList tasks={done} pageLabel={t('completed')} nested={false} />}
+      <DoneGroup tasks={done} openKey="inbox" open={showDone} />
     </div>
   );
 }
@@ -227,6 +263,7 @@ export function TodayView() {
           sub={
             <>
               <span>{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>
+              <Planned tasks={todays} />
               <SortNote sortKey="today" />
             </>
           }
@@ -253,6 +290,9 @@ export function TodayView() {
               <h2 className="title" id="today-overdue-h" tabIndex={-1}>
                 <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
               </h2>
+              <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>
+                {t('allToToday')}
+              </button>
               <button className="link" onClick={(e) => setResched(anchorOf(e))}>
                 {t('reschedule')}
               </button>
@@ -747,6 +787,9 @@ export function UpcomingView() {
                 <h2 className="title tone-overdue">
                   {t('overdue')} <span className="cnt">{overdue.length}</span>
                 </h2>
+                <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>
+                  {t('allToToday')}
+                </button>
               </div>
               {overdue.map((x) => card(x))}
             </div>
@@ -766,7 +809,7 @@ export function UpcomingView() {
                 onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragOver((cur) => (cur === d ? null : cur))}
                 onDrop={drop(d)}
               >
-                <ColumnHead date={d} open={list.length} />
+                <ColumnHead date={d} open={list.length} dayTasks={list} />
                 {list.map((x) => card(x, d))}
                 <AddTaskRow defaults={{ due: { date: d } }} />
               </div>
@@ -803,6 +846,9 @@ export function UpcomingView() {
             <h2 className="title">
               <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
             </h2>
+            <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>
+              {t('allToToday')}
+            </button>
             <button className="link" onClick={(e) => setResched(anchorOf(e))}>
               {t('reschedule')}
             </button>
@@ -832,6 +878,7 @@ export function UpcomingView() {
           <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
               <h2 className="title">{dayHeading(d)}</h2>
+              <Planned tasks={list} />
             </div>
             <TaskGroup label={dayHeading(d)}>
               {list.map((x) => (
@@ -847,7 +894,7 @@ export function UpcomingView() {
 }
 
 /** A board day's head: its name large (Today in the accent), the date, and a ring of how much of it is done. */
-function ColumnHead({ date, open }: { date: string; open: number }) {
+function ColumnHead({ date, open, dayTasks }: { date: string; open: number; dayTasks: Task[] }) {
   const done = useStore((s) => s.tasks.filter((x) => x.completed_at && !x.parent_id && !x.deleted_at && !x.skipped && x.due?.date === date).length);
   const today = todayYmd();
   const d = parseYmd(date);
@@ -859,6 +906,7 @@ function ColumnHead({ date, open }: { date: string; open: number }) {
     <div className="col-h">
       <h2 className={diff === 0 ? 'td' : ''}>{name}</h2>
       <span className="dt">{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
+      <Planned tasks={dayTasks} />
       <span
         className="ring"
         role="img"
@@ -1037,7 +1085,11 @@ export function ProjectView({ id }: { id: string }) {
           <Icon name="archive" size={16} /> {t('unarchive')}
         </button>
       ) : (
-        <ViewMenu sortKey={'project:' + id} layoutKey={id} completedKey={id} />
+        <ViewMenu
+          sortKey={'project:' + id}
+          layoutKey={id}
+          extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: id, section_id: null } }) }]}
+        />
       )}
       <button className="icon-btn" aria-label={t('editProject')} onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
         <Icon name="edit" size={18} />
@@ -1145,14 +1197,7 @@ export function ProjectView({ id }: { id: string }) {
       <div className="touch-only" style={{ marginBottom: 16 }}>
         <SectionAdder projectId={id} board />
       </div>
-      {store.showCompleted[id] && done.length > 0 && (
-        <div className="section">
-          <div className="section-h">
-            <h2 className="title">{t('completed')}</h2>
-          </div>
-          <TaskList tasks={done} nested={false} />
-        </div>
-      )}
+      <DoneGroup tasks={done} openKey={id} open={!!store.showCompleted[id]} />
     </div>
   );
 }

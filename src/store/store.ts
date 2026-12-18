@@ -37,6 +37,7 @@ export interface NewTask {
   priority?: 1 | 2 | 3 | 4;
   due?: Task['due'];
   deadline?: string | null;
+  estimate_minutes?: number | null;
   labels?: string[];
   recurrence?: string | null;
   position?: number;
@@ -858,7 +859,7 @@ export const useStore = create<State>((set, get) => {
       const tmpId = 'tmp:' + key;
       const now = Date.now();
       const body: Record<string, unknown> = { title: f.title };
-      for (const k of ['description', 'project_id', 'section_id', 'parent_id', 'priority', 'due', 'deadline', 'labels', 'recurrence', 'position'] as const) {
+      for (const k of ['description', 'project_id', 'section_id', 'parent_id', 'priority', 'due', 'deadline', 'estimate_minutes', 'labels', 'recurrence', 'position'] as const) {
         if (f[k] !== undefined && f[k] !== null && !(Array.isArray(f[k]) && !(f[k] as unknown[]).length)) body[k] = f[k];
       }
       const local: Task = {
@@ -871,6 +872,7 @@ export const useStore = create<State>((set, get) => {
         priority: f.priority ?? 4,
         due: f.due ?? null,
         deadline: f.deadline ?? null,
+        ...(f.estimate_minutes ? { estimate_minutes: f.estimate_minutes } : {}),
         labels: f.labels ?? [],
         recurrence: f.recurrence ?? null,
         position: f.position ?? now,
@@ -928,6 +930,7 @@ export const useStore = create<State>((set, get) => {
         priority: task.priority,
         due: due === undefined ? task.due : due,
         deadline: task.deadline,
+        estimate_minutes: task.estimate_minutes ?? null,
         labels: task.labels,
         recurrence: due === null ? null : task.recurrence,
         position: task.position + 0.5,

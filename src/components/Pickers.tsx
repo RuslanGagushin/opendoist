@@ -17,12 +17,15 @@ export function DatePicker({
   due,
   recurrence,
   onChange,
+  dateOnly = false,
 }: {
   anchor: Anchor;
   onClose: () => void;
   due: Due | null;
   recurrence: string | null;
   onChange: (due: Due | null, recurrence: string | null) => void;
+  /** A plain day (a deadline): no time and no repeat. */
+  dateOnly?: boolean;
 }) {
   const [typed, setTyped] = useState('');
   const [typedErr, setTypedErr] = useState(false);
@@ -139,7 +142,7 @@ export function DatePicker({
       <div className="menu-sep" />
       <MonthGrid selected={due?.date} onPick={set} />
       {/* Time and repeat stay in view at the sheet's bottom while the calendar scrolls. */}
-      <div className="dp-foot">
+      {!dateOnly && <div className="dp-foot">
         <button className="menu-item" aria-haspopup="dialog" onClick={(e) => setSub({ kind: 'time', a: anchorOf(e) })}>
           <Icon name="alarm" size={18} />
           <span className="sp">{t('time')}</span>
@@ -150,7 +153,7 @@ export function DatePicker({
           <span className="sp">{t('repeat')}</span>
           <span className={recurrence ? 'field-val' : 'hint'}>{repeatLabel}</span>
         </button>
-      </div>
+      </div>}
       {sub?.kind === 'time' && <TimePicker anchor={sub.a} onClose={() => setSub(null)} value={time} onChange={pickTime} />}
       {sub?.kind === 'repeat' && (
         <Menu

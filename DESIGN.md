@@ -175,7 +175,7 @@ Rules:
 - The Rem Rule. Every size is in `rem`, including titles and badge text.
 - The Twenty-Pixel Line Rule. A task title occupies a 20px line at rest and 22px on a phone.
 - The One Column Rule. Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it.
-- The List Card Rule. Each list (a day, a section) is one card: a 1px hairline edge, 12px corners, no shadow; rows inside take 10px by 14px padding, a 20px title line and a hairline between them. The card is white on the light page and `#1a1e25` on the dark one.
+- The List Card Rule. Each list (a day, a section) is one card: a 1px hairline edge, 12px corners, no shadow; rows inside take 10px by 14px padding, a 20px title line and a hairline between them. The card is white on the pale grey light page (`#f6f7f9`) and `#1a1e25` on the dark one. On a wide screen a row is one line: title left, meta right; a date the heading already names shows only on hover.
 - The Flat Page Rule. Rows, sections and board cards have no shadow at rest.
 - The Shadow Follows the Hairline Rule. No floating shadow without its 1px outline.
 - The Wash, Not Lift Rule. Hover on a row or board card is a grey wash (`#f2f4f6`, dark `#22272e`); only a summary tile lifts.

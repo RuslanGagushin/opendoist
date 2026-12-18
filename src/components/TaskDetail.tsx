@@ -2,7 +2,7 @@ import { PanelGrip } from './PanelGrip';
 import { useDetailLayout, useLayout } from '../store/layout';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
-import { dueLabel, dueTone, todayYmd } from '../lib/dates';
+import { dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
 import { useChrome } from '../store/chrome';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
@@ -21,6 +21,9 @@ function autosize(el: HTMLTextAreaElement | null) {
   // border-box: add the border, which scrollHeight leaves out
   el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
 }
+
+/** The estimates offered in the task panel, in minutes. */
+const ESTIMATES = [5, 15, 30, 45, 60, 90, 120, 180, 240];
 
 export function TaskDetail() {
   const store = useSlice(
@@ -41,7 +44,7 @@ export function TaskDetail() {
   const task = store.tasks.find((x) => x.id === id);
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more'; a: Anchor } | null>(null);
+  const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more' | 'deadline' | 'estimate'; a: Anchor } | null>(null);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [draft, setDraft] = useState('');
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -378,15 +381,23 @@ export function TaskDetail() {
                 </div>
               )}
             </div>
-            {task.deadline && (
-              <div className="prop">
-                <div className="k">{t('deadline')}</div>
-                <div className="v">
-                  <Icon name="deadline" size={16} />
-                  <span className="e">{dueLabel({ date: task.deadline })}</span>
-                </div>
-              </div>
-            )}
+            <div className="prop">
+              <div className="k">{t('deadline')}</div>
+              <button
+                className={'v' + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
+                onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
+              >
+                <Icon name="deadline" size={16} />
+                <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('noDeadline')}</span>
+              </button>
+            </div>
+            <div className="prop">
+              <div className="k">{t('estimate')}</div>
+              <button className="v" onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
+                <Icon name="timer" size={16} />
+                <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('noEstimate')}</span>
+              </button>
+            </div>
             <div className="prop-sep" />
             <div className="prop">
               <div className="k">{t('priority')}</div>
@@ -438,6 +449,27 @@ export function TaskDetail() {
             due={task.due}
             recurrence={task.recurrence}
             onChange={(due, recurrence) => store.updateTask(task.id, { due, recurrence })}
+          />
+        )}
+        {pop?.kind === 'deadline' && (
+          <DatePicker
+            anchor={pop.a}
+            dateOnly
+            onClose={() => setPop(null)}
+            due={task.deadline ? { date: task.deadline } : null}
+            recurrence={null}
+            onChange={(due) => store.updateTask(task.id, { deadline: due?.date ?? null })}
+          />
+        )}
+        {pop?.kind === 'estimate' && (
+          <Menu
+            anchor={pop.a}
+            onClose={() => setPop(null)}
+            items={[
+              ...ESTIMATES.map((m) => ({ label: minutesLabel(m), checked: task.estimate_minutes === m, run: () => store.updateTask(task.id, { estimate_minutes: m }) })),
+              { sep: true },
+              { label: t('noEstimate'), checked: !task.estimate_minutes, run: () => store.updateTask(task.id, { estimate_minutes: null }) },
+            ]}
           />
         )}
         {pop?.kind === 'prio' && (

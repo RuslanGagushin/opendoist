@@ -2,10 +2,10 @@ import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffec
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
-import { dueLabel, dueTone } from '../lib/dates';
+import { cap, dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
 import { t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
-import { carriesTask, draggingSubTask, startTaskDrag } from '../lib/taskDrag';
+import { carriesTask, draggingSubTask, laterChoices, putOff, startTaskDrag, toSomeday } from '../lib/taskDrag';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityFlag, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -111,27 +111,40 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
   const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
   const dueText = task.due && !sameDay ? dueLabel({ date: task.due.date }) : '';
-  const showDue = !!task.due && (!sameDay || !!dueText || !!task.recurrence || hasReminder);
-  const has = (task.priority < 4 && !task.completed_at) || unsynced || kidCount || showDue || task.deadline || tl.length || showProject;
-  if (!has) return null;
+  // Under a heading that already names the day, the date is said only on hover ("quiet").
+  const quiet = !!task.due && !!sameDay;
+  const showDue = !!task.due;
+  const today = todayYmd();
+  const deadlineTone = task.deadline && !task.completed_at ? (task.deadline < today ? 'overdue' : task.deadline === today ? 'today' : '') : '';
+  const estimate = task.estimate_minutes ?? 0;
+  const quietOnly = quiet && !task.recurrence && !hasReminder;
+  const rest = (task.priority < 4 && !task.completed_at) || unsynced || kidCount || task.deadline || estimate || tl.length || showProject;
+  if (!rest && !showDue) return null;
   return (
-    <div className="meta">
+    // Only a quiet date to say: the line shows on hover alone, and takes no room otherwise.
+    <div className={'meta' + (!rest && quietOnly ? ' only-quiet' : '')}>
       {unsynced && (
         <span className="m unsynced" role="img" aria-label={t('notSynced')} title={t('notSynced')}>
           <Icon name="cloudUp" size={14} />
         </span>
       )}
       {showDue && (
-        <span className={'m when tone-' + tone} title={sameDay ? dueLabel(task.due) : undefined}>
-          {dueText}
+        <span className={'m when tone-' + tone + (quietOnly ? ' quiet' : '')} title={sameDay ? dueLabel(task.due) : undefined}>
+          {dueText || (quiet && <span className="quiet-date">{dueLabel({ date: task.due!.date })}</span>)}
           {task.recurrence && <Icon name="repeat" size={12} />}
           {hasReminder && <Icon name="alarm" size={12} />}
         </span>
       )}
       {task.deadline && (
-        <span className="m">
+        <span className={'m deadline' + (deadlineTone ? ' tone-' + deadlineTone : '')} title={deadlineTone === 'overdue' ? t('deadlinePassed') : undefined}>
           <Icon name="deadline" size={12} />
-          {dueLabel({ date: task.deadline })}
+          {t('deadlineN', { date: dueLabel({ date: task.deadline }) })}
+        </span>
+      )}
+      {estimate > 0 && (
+        <span className="m est" title={t('estimateN', { time: minutesLabel(estimate) })}>
+          <Icon name="timer" size={12} />
+          {minutesLabel(estimate)}
         </span>
       )}
       {task.priority < 4 && !task.completed_at && (
@@ -237,7 +250,7 @@ export const TaskItem = memo(function TaskItem({
   const lastDue = useRef(task.due?.date + '/' + task.due?.time);
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move'; a: Anchor } | null>(null);
+  const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move' | 'later'; a: Anchor } | null>(null);
   const titleRef = useInlineEditorTrigger(editing);
   useEffect(() => {
     const due = task.due?.date + '/' + task.due?.time;
@@ -443,12 +456,14 @@ export const TaskItem = memo(function TaskItem({
           </button>
           {task.description && (
             <div className="desc" dir="auto">
-              {task.description.split('\n')[0]}
+              {task.description.split('\n').filter((l) => l.trim()).slice(0, 2).join('\n')}
             </div>
           )}
           <TaskMeta task={task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
           {task.due?.time && <RowTime due={task.due} />}
+          {!nested && depth === 0 && <SubList parentId={task.id} />}
         </div>
+        <ProgressBar task={task} />
         {!task.completed_at && (
           <div className="hover-acts">
             <button
@@ -514,6 +529,7 @@ export const TaskItem = memo(function TaskItem({
           onChange={(due, recurrence) => store.updateTask(task.id, { due, recurrence })}
         />
       )}
+      {pop?.kind === 'later' && <LaterMenu anchor={pop.a} ids={[task.id]} onClose={() => setPop(null)} onPick={() => setPop({ kind: 'date', a: pop.a })} />}
       {pop?.kind === 'move' && (
         <ProjectPicker
           anchor={pop.a}
@@ -533,6 +549,7 @@ export const TaskItem = memo(function TaskItem({
             { label: t('openTask'), icon: <Icon name="arrowRight" size={18} />, run: () => store.set({ detailTaskId: task.id }) },
             // On touch this menu is the row's only action surface, so it must reach the date too.
             { label: t('date'), icon: <Icon name="calendar" size={18} />, run: () => setPop({ kind: 'date', a: pop.a }) },
+            { label: t('later'), icon: <Icon name="later" size={18} />, run: () => setPop({ kind: 'later', a: pop.a }) },
             { sep: true },
             ...([1, 2, 3, 4] as const).map((p) => ({
               label: t('priorityN', { n: p }),
@@ -581,10 +598,71 @@ export const TaskItem = memo(function TaskItem({
   );
 });
 
+/** "Later": put a task off to a coming day, or onto the someday shelf. */
+export function LaterMenu({ anchor, ids, onClose, onPick }: { anchor: Anchor; ids: string[]; onClose: () => void; onPick?: () => void }) {
+  return (
+    <Menu
+      anchor={anchor}
+      onClose={onClose}
+      items={[
+        ...laterChoices().map((c) => ({
+          label: c.label,
+          hint: cap(dueLabel({ date: c.date })),
+          icon: <Icon name="arrowRight" size={18} />,
+          run: () => putOff(ids, c.date),
+        })),
+        ...(onPick ? [{ label: t('laterPick'), icon: <Icon name="calendar" size={18} />, run: onPick }] : []),
+        { sep: true as const },
+        { label: t('someday'), hint: t('somedayHint'), icon: <Icon name="archive" size={18} />, run: () => void toSomeday(ids) },
+      ]}
+    />
+  );
+}
+
+/** A thin bar along the row's foot: how much of its sub-tasks is done. */
+function ProgressBar({ task }: { task: Task }) {
+  const part = useStore((s) => {
+    if (task.completed_at) return 0;
+    const kids = childrenOf(task.id, s.tasks).filter((x) => !x.skipped);
+    return kids.length ? Math.round((kids.filter((x) => x.completed_at).length / kids.length) * 100) : -1;
+  });
+  if (part < 0) return null;
+  return (
+    <span className="task-bar" aria-hidden="true">
+      <span style={{ width: part + '%' }} />
+    </span>
+  );
+}
+
+const SUB_LIMIT = 5;
+
+/** A flat list's row shows its open sub-tasks inside the card, each with a small box to tick. */
+function SubList({ parentId }: { parentId: string }) {
+  const kids = useStore(useShallow((s) => childrenOf(parentId, s.tasks).filter((x) => !x.completed_at && !x.skipped)));
+  const toggle = useStore((s) => s.toggleTask);
+  const set = useStore((s) => s.set);
+  if (!kids.length) return null;
+  return (
+    <ul className="subs" onClick={(e) => e.stopPropagation()}>
+      {kids.slice(0, SUB_LIMIT).map((k) => (
+        <li key={k.id}>
+          <button className={'check sm' + (k.priority < 4 ? ' p' + k.priority : '')} role="checkbox" aria-checked={false} tabIndex={-1} aria-label={t('completeTask', { name: k.title })} onClick={() => void toggle(k.id)}>
+            <Icon name="check" />
+          </button>
+          <button className="sub-title" tabIndex={-1} dir="auto" onClick={() => set({ detailTaskId: k.id })}>
+            {k.title}
+          </button>
+        </li>
+      ))}
+      {kids.length > SUB_LIMIT && <li className="more">{t('moreSubtasks', { n: kids.length - SUB_LIMIT })}</li>}
+    </ul>
+  );
+}
+
 export function QuickEntry({ defaults }: { defaults: Partial<NewTask> }) {
   return (
     <div className="quick-entry">
-      <AddTaskRow defaults={defaults} />
+      <AddTaskRow defaults={defaults} label={t('quickEntryHint')} />
     </div>
   );
 }
@@ -1019,6 +1097,12 @@ export function TaskList({
           );
         })}
         {reorder && <div role="none" className={'drop-end' + (over === '__end' ? ' on' : '')} {...dropProps(nextPageTask, '__end')} />}
+        {/* An empty list still takes a task: its card opens as a drop zone while one is dragged. */}
+        {reorder && !visibleTasks.length && (
+          <div role="none" className={'drop-empty' + (over === '__end' ? ' on' : '')} {...dropProps(null, '__end')}>
+            {t('dropTaskHere')}
+          </div>
+        )}
       </div>
       </TaskGroup>
       {footer}

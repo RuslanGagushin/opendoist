@@ -22,7 +22,6 @@ interface Layout {
   panel: 'inbox' | 'calendar';
   hidden: boolean;
   tabs: Shortcut[];
-  summary: boolean;
   sidebarWidth: number;
   panelWidth: number;
   dockDetails: boolean;
@@ -35,7 +34,6 @@ export const useLayout = create<Layout>()(
       panel: 'inbox',
       hidden: false,
       tabs: ['inbox', 'upcoming', 'search'],
-      summary: false,
       sidebarWidth: 248,
       panelWidth: 320,
       dockDetails: true,

@@ -39,7 +39,7 @@ function createWindow(show = true) {
     title: APP_NAME,
     icon: ICON,
     show,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f5f5f7',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

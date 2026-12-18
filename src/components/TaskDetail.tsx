@@ -172,6 +172,90 @@ export function TaskDetail() {
 
   const me = store.user;
 
+  const commentsBlock = (
+    <div className="blk">
+      <div className="blk-h">
+        {t('comments')} {comments && comments.length > 0 && <span className="c">{comments.length}</span>}
+      </div>
+      {comments
+        ?.filter((c) => !c.deleted_at)
+        .map((c) => {
+          const mine = c.author_id === me?.id;
+          const author = mine ? me?.name || me?.email || '' : typeof c.author_name === 'string' && c.author_name ? c.author_name : t('someone');
+          return (
+            <div className="comment" key={c.id}>
+              <span className="avatar">{author.slice(0, 1).toUpperCase()}</span>
+              <div className="cb">
+                <div className="ch">
+                  <b>{author}</b>
+                  <span className="when">
+                    {new Date(c.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <div className="txt">{c.body}</div>
+              </div>
+              {mine && (
+                <button
+                  className="icon-btn sm del"
+                  aria-label={t('deleteComment')}
+                  onClick={async () => {
+                    setComments((cs) => cs?.filter((x) => x.id !== c.id) ?? null);
+                    try {
+                      await store.client().deleteComment(c.id);
+                    } catch (e) {
+                      // Not deleted on the server: put it back where it was.
+                      setComments((cs) => (cs ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
+                      store.toast(t('commentDeleteFailed', { msg: String((e as Error).message) }));
+                    }
+                  }}
+                >
+                  <Icon name="trash" size={16} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      {!task.id.startsWith('tmp:') && (
+        <div className="comment-box">
+          <span className="avatar">{(me?.name || me?.email || '?').slice(0, 1).toUpperCase()}</span>
+          <div className="inp">
+            <textarea
+              rows={1}
+              placeholder={t('writeComment')}
+              value={draft}
+              onChange={(e) => {
+                drafts.current.set(task.id, e.target.value);
+                setDraft(e.target.value);
+                autosize(e.target);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendComment();
+              }}
+            />
+            {draft.trim() && (
+              <div className="row">
+                <button
+                  className="btn secondary"
+                  onClick={() => {
+                    drafts.current.delete(task.id);
+                    setDraft('');
+                  }}
+                >
+                  {t('cancel')}
+                </button>
+                <button className="btn primary" onClick={sendComment}>
+                  {t('comment')}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+  // In the floating window the comments sit under the sub-tasks; docked (one column), last.
+  const split = wide && !dock;
+
   return (
     <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
       {dock && <PanelGrip side="right" />}
@@ -186,20 +270,23 @@ export function TaskDetail() {
         onKeyDown={dock ? undefined : trap}
       >
         <div className="modal-h detail-h">
-          <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <ProjectGlyph project={project} size={16} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {project ? path.map((p) => p.name).join(' / ') : t('inbox')}
-              {section ? ' / ' + section.name : ''}
-            </span>
-          </span>
-          {wide && (
-            <button className="icon-btn sm" title={t(dock ? 'floatDetails' : 'dockDetails')}
-              aria-label={t(dock ? 'floatDetails' : 'dockDetails')} aria-pressed={dock}
-              onClick={() => useLayout.setState({ dockDetails: !dock })}>
-              <Icon name="sidebar" size={16} />
+          {/* As Tickbase: the checkbox, the date with a way to clear it, the priority's flag, then the ways around */}
+          <Checkbox task={task} />
+          <span className="detail-h-sep" aria-hidden="true" />
+          <button className={'detail-due' + (task.due ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+            <Icon name="calendar" size={16} />
+            <span>{task.due ? dueLabel(task.due) : t('noDate')}</span>
+            {task.recurrence && <Icon name="repeat" size={14} />}
+          </button>
+          {task.due && (
+            <button className="icon-btn sm" aria-label={t('clear') + ': ' + t('date')} title={t('clear')} onClick={() => store.updateTask(task.id, { due: null, recurrence: null })}>
+              <Icon name="close" size={14} />
             </button>
           )}
+          <span className="sp" />
+          <button className="icon-btn sm" aria-label={t('priority') + ': ' + t('priorityN', { n: task.priority })} title={t('priorityN', { n: task.priority })} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+            <PriorityFlag p={task.priority} size={16} />
+          </button>
           <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
             <Icon name="chevronUp" size={18} />
           </button>
@@ -225,149 +312,50 @@ export function TaskDetail() {
                 <Icon name="sub" size={14} /> {parent.title}
               </button>
             )}
-            <div className="tline">
-              <Checkbox task={task} big />
-              <div style={{ flex: 1 }}>
-                <textarea
-                  className="ttitle"
-                  dir="auto"
-                  rows={1}
-                  ref={titleRef}
-                  aria-label={t('taskName')}
-                  value={title}
-                  onChange={(e) => {
-                    setTitle(e.target.value.replace(/\n/g, ''));
-                    autosize(e.target);
-                  }}
-                  onBlur={saveTitle}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
-                />
-                <textarea
-                  className="tdesc"
-                  dir="auto"
-                  rows={1}
-                  ref={descRef}
-                  aria-label={t('description')}
-                  placeholder={t('description')}
-                  value={desc}
-                  onChange={(e) => {
-                    setDesc(e.target.value);
-                    autosize(e.target);
-                  }}
-                  onBlur={saveDesc}
-                />
-              </div>
-            </div>
+            <textarea
+              className="ttitle"
+              dir="auto"
+              rows={1}
+              ref={titleRef}
+              aria-label={t('taskName')}
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value.replace(/\n/g, ''));
+                autosize(e.target);
+              }}
+              onBlur={saveTitle}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
+            />
+            <textarea
+              className="tdesc"
+              dir="auto"
+              rows={1}
+              ref={descRef}
+              aria-label={t('description')}
+              placeholder={t('description')}
+              value={desc}
+              onChange={(e) => {
+                setDesc(e.target.value);
+                autosize(e.target);
+              }}
+              onBlur={saveDesc}
+            />
 
             <div className="blk">
-              {kids.length > 0 && (
-                <div className="blk-h">
-                  {t('subtasks')}{' '}
-                  <span className="c">
-                    {kids.length - openKids.length}/{kids.length}
-                  </span>
-                </div>
-              )}
+              <div className="blk-h">
+                {t('subtasks')} {kids.length > 0 && <span className="c">{kids.length - openKids.length}/{kids.length}</span>}
+              </div>
               {openKids.map((k) => (
                 <TaskItem key={k.id} task={k} />
               ))}
               <AddTaskRow label={t('addSubtask')} defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }} />
             </div>
-
-            <div className="blk">
-              <div className="blk-h">
-                {t('comments')} {comments && comments.length > 0 && <span className="c">{comments.length}</span>}
-              </div>
-              {comments
-                ?.filter((c) => !c.deleted_at)
-                .map((c) => {
-                  const mine = c.author_id === me?.id;
-                  const author = mine ? me?.name || me?.email || '' : typeof c.author_name === 'string' && c.author_name ? c.author_name : t('someone');
-                  return (
-                    <div className="comment" key={c.id}>
-                      <span className="avatar">{author.slice(0, 1).toUpperCase()}</span>
-                      <div className="cb">
-                        <div className="ch">
-                          <b>{author}</b>
-                          <span className="when">
-                            {new Date(c.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-                        <div className="txt">{c.body}</div>
-                      </div>
-                      {mine && (
-                        <button
-                          className="icon-btn sm del"
-                          aria-label={t('deleteComment')}
-                          onClick={async () => {
-                            setComments((cs) => cs?.filter((x) => x.id !== c.id) ?? null);
-                            try {
-                              await store.client().deleteComment(c.id);
-                            } catch (e) {
-                              // Not deleted on the server: put it back where it was.
-                              setComments((cs) => (cs ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
-                              store.toast(t('commentDeleteFailed', { msg: String((e as Error).message) }));
-                            }
-                          }}
-                        >
-                          <Icon name="trash" size={16} />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              {!task.id.startsWith('tmp:') && (
-                <div className="comment-box">
-                  <span className="avatar">{(me?.name || me?.email || '?').slice(0, 1).toUpperCase()}</span>
-                  <div className="inp">
-                    <textarea
-                      rows={1}
-                      placeholder={t('writeComment')}
-                      value={draft}
-                      onChange={(e) => {
-                        drafts.current.set(task.id, e.target.value);
-                        setDraft(e.target.value);
-                        autosize(e.target);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendComment();
-                      }}
-                    />
-                    {draft.trim() && (
-                      <div className="row">
-                        <button
-                          className="btn secondary"
-                          onClick={() => {
-                            drafts.current.delete(task.id);
-                            setDraft('');
-                          }}
-                        >
-                          {t('cancel')}
-                        </button>
-                        <button className="btn primary" onClick={sendComment}>
-                          {t('comment')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            {split && commentsBlock}
           </div>
 
           <div className="right">
-            <div className="prop">
-              <div className="k">{t('project')}</div>
-              <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
-                <ProjectGlyph project={project} size={16} />
-                <span className="e">
-                  {project ? project.name : t('inbox')}
-                  {section ? ' / ' + section.name : ''}
-                </span>
-                <Icon name="chevronDown" size={14} />
-              </button>
-            </div>
-            <div className="prop-sep" />
+            <div className="blk">
+              <div className="blk-h">{t('when')}</div>
             <div className="prop">
               <div className="k">{t('date')}</div>
               <button className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
@@ -398,20 +386,31 @@ export function TaskDetail() {
                 <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('noEstimate')}</span>
               </button>
             </div>
-            <div className="prop-sep" />
-            <div className="prop">
-              <div className="k">{t('priority')}</div>
-              <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
-                <PriorityFlag p={task.priority} size={16} />
-                <span className="e">P{task.priority}</span>
-              </button>
-            </div>
-            <div className="prop-sep" />
             <div className="prop">
               <div className="k">{t('reminders')}</div>
               <TaskReminders task={task} />
             </div>
-            <div className="prop-sep" />
+            </div>
+            <div className="blk">
+              <div className="blk-h">{t('details')}</div>
+            <div className="prop">
+              <div className="k">{t('project')}</div>
+              <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+                <ProjectGlyph project={project} size={16} />
+                <span className="e">
+                  {project ? project.name : t('inbox')}
+                  {section ? ' / ' + section.name : ''}
+                </span>
+                <Icon name="chevronDown" size={14} />
+              </button>
+            </div>
+            <div className="prop">
+              <div className="k">{t('priority')}</div>
+              <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+                <PriorityFlag p={task.priority} size={16} />
+                <span className="e">{t('priorityN', { n: task.priority })}</span>
+              </button>
+            </div>
             <div className="prop">
               <div className="k">{t('labels')}</div>
               {/* Like Reminders below it: with none yet, the row says what it does. */}
@@ -430,7 +429,29 @@ export function TaskDetail() {
                 )}
               </button>
             </div>
+            </div>
+            {!split && commentsBlock}
           </div>
+        </div>
+        {/* the foot, as Tickbase's: where the task lives, and a way to delete it */}
+        <div className="detail-f">
+          <button className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+            <ProjectGlyph project={project} size={14} />
+            <span>
+              {project ? path.map((p) => p.name).join(' / ') : t('inbox')}
+              {section ? ' / ' + section.name : ''}
+            </span>
+          </button>
+          <button
+            className="icon-btn sm"
+            aria-label={t('delete')}
+            title={t('delete')}
+            onClick={async () => {
+              if (await confirmAsk(t('deleteTaskQ', { name: task.title }), t('delete'))) store.deleteTask(task.id);
+            }}
+          >
+            <Icon name="trash" size={16} />
+          </button>
         </div>
 
         {pop?.kind === 'project' && (
@@ -485,6 +506,8 @@ export function TaskDetail() {
             onClose={() => setPop(null)}
             items={[
               { label: t('duplicate'), icon: <Icon name="list" size={18} />, run: () => void store.duplicateTask(task.id) },
+              // Docked beside the list or floating over it: with the panel's head kept to Tickbase's few buttons, the choice lives here.
+              ...(wide ? [{ label: t(dock ? 'floatDetails' : 'dockDetails'), icon: <Icon name="sidebar" size={18} />, run: () => useLayout.setState({ dockDetails: !dock }) }] : []),
               { sep: true },
               {
                 label: t('delete'),

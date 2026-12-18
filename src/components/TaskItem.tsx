@@ -154,7 +154,7 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
       )}
 
       {tl.map((l) => (
-        <span key={l.id} className="task-label">
+        <span key={l.id} className="task-label" style={l.color ? ({ '--c': l.color } as React.CSSProperties) : undefined}>
           {l.name}
         </span>
       ))}

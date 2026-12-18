@@ -68,6 +68,7 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       onClick={onOpen}
     >
       <span className="cal-task-title" dir="auto">
+        <i className={'cal-task-dot p' + task.priority} aria-hidden="true" />
         {task.title}
       </span>
       <TaskTime task={task} />
@@ -380,7 +381,20 @@ export function CalendarView() {
     <div className="calendar-wrap">
     <div className="view calendar">
       <Header title={t("calendar")}>
-        <button className="btn ghost" aria-pressed={planning && !plannerHidden} onClick={() => {
+        {/* As Tickbase: the month's way around on the title's line (a phone keeps it in the month card). */}
+        <span className="cal-head-nav hide-phone">
+          <button className="icon-btn sm" aria-label={t("previousMonth")} onClick={() => shift(-1)}>
+            <Icon name="chevronLeft" size={18} />
+          </button>
+          <span className="m" aria-live="polite">{monthTitle(month)}</span>
+          <button className="icon-btn sm" aria-label={t("nextMonth")} onClick={() => shift(1)}>
+            <Icon name="chevronRight" size={18} />
+          </button>
+          <button className="btn secondary" onClick={goToday}>
+            {t("today")}
+          </button>
+        </span>
+        <button className="btn secondary" aria-pressed={planning && !plannerHidden} onClick={() => {
           if (plannerHidden) useStore.setState({ detailTaskId: null });
           setPlanning(plannerHidden || !planning);
         }}>

@@ -1,195 +1,156 @@
 ---
 name: OpenDoist
-description: A quiet task workspace for a self-hosted OpenTodo server.
+description: A quiet task workspace for a self-hosted OpenTodo server, styled after Tickbase.
 colors:
-  signal-blue: "#0061c2"
-  signal-blue-hover: "#0054a8"
-  signal-blue-soft: "#e7f3fe"
-  signal-blue-dark: "#4da1fe"
-  navy-ink: "#0a2540"
-  navy-ink-deep: "#061a2e"
-  text-secondary: "#4b5563"
-  text-muted: "#636a72"
-  tag-grey: "#3b4654"
-  page-white: "#ffffff"
-  cool-paper: "#f9fafb"
-  lane-grey: "#f2f3f5"
-  sidebar-wash-top: "#eef4fc"
-  sidebar-wash-bottom: "#e6eefa"
-  sidebar-edge: "#dbe4f0"
-  card-grey: "#f5f5f6"
-  panel-grey: "#e4e7eb"
-  hairline: "#e3e5e7"
-  hairline-strong: "#d5d9de"
-  field-edge: "#808b98"
-  danger-red: "#c42f27"
-  priority-p1: "#c42f27"
-  priority-p2: "#c26a00"
-  priority-p3: "#4b50d2"
-  priority-p4: "#8a9099"
-  date-overdue: "#c42f27"
-  date-today: "#1b6a41"
-  due-tint: "#fde8e6"
-  due-tint-ink: "#a8251e"
+  accent: "#2563eb"
+  accent-hover: "#1d4ed8"
+  accent-soft: "#dbeafe"
+  accent-dark: "#60a5fa"
+  accent-soft-dark: "#1e2f57"
+  ink: "#16161c"
+  text-secondary: "#5c5c66"
+  text-muted: "#6e6e78"
+  tag-grey: "#3d3d47"
+  surface: "#ffffff"
+  page-grey: "#f5f5f7"
+  plate-grey: "#f1f1f4"
+  plate-strong: "#e4e4ea"
+  hairline: "#e4e4ea"
+  hairline-strong: "#d9d9e0"
+  field-edge: "#8a8a95"
+  danger-red: "#dc2626"
+  priority-high: "#ef4444"
+  priority-medium: "#f59e0b"
+  priority-low: "#3b82f6"
+  priority-none: "#9a9aa5"
+  date-overdue: "#dc2626"
+  date-today: "#2563eb"
+  due-tint: "#fde8e9"
+  due-tint-ink: "#b91c1c"
+  dark-page: "#0f0f12"
+  dark-surface: "#1b1b21"
+  dark-plate: "#26262e"
+  dark-hairline: "#2b2b34"
+  dark-ink: "#f3f3f6"
+  dark-text-secondary: "#a9a9b5"
 typography:
   headline:
-    fontFamily: "Inter Variable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "2.125rem"
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontSize: "1.5rem"
     fontWeight: 700
-    lineHeight: 1.25
+    lineHeight: 1.4
     letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Inter Variable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 600
-    lineHeight: 1.5
+  section:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "0.9375rem"
+    fontWeight: 700
+    letterSpacing: "-0.01em"
+  task-title:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: "1.375rem"
   body:
-    fontFamily: "Inter Variable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "{typography.headline.fontFamily}"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "Inter Variable, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    lineHeight: 1.45
+  meta:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "0.78125rem"
+    fontWeight: 400
+  caps-label:
+    fontFamily: "{typography.headline.fontFamily}"
     fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.35
+    fontWeight: 700
+    letterSpacing: "0.06em"
+    textTransform: uppercase
 rounded:
   xs: "6px"
   s: "8px"
-  nav: "9px"
-  row: "10px"
-  m: "12px"
-  tile: "14px"
-  xl: "16px"
-  plate: "18px"
+  field: "10px"
+  card: "12px"
+  dialog: "14px"
   pill: "999px"
-spacing:
-  xs: "6px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  2xl: "32px"
 components:
-  button-primary:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.page-white}"
-    rounded: "{rounded.s}"
-    padding: "0 12px"
-    height: "32px"
-  button-primary-hover:
-    backgroundColor: "{colors.signal-blue-hover}"
-  button-secondary:
-    backgroundColor: "{colors.page-white}"
-    textColor: "{colors.navy-ink}"
-    rounded: "{rounded.s}"
-    padding: "0 12px"
-    height: "32px"
-  button-ghost:
-    textColor: "{colors.text-secondary}"
-    rounded: "{rounded.s}"
-    padding: "0 12px"
-    height: "32px"
-  button-danger:
-    backgroundColor: "{colors.danger-red}"
-    textColor: "{colors.page-white}"
-    rounded: "{rounded.s}"
-    padding: "0 12px"
-    height: "32px"
-  input-field:
-    backgroundColor: "{colors.page-white}"
-    textColor: "{colors.navy-ink}"
-    rounded: "{rounded.s}"
-    padding: "7px 10px"
-    width: "100%"
-  task-row:
-    backgroundColor: "transparent"
-    textColor: "{colors.navy-ink}"
-    rounded: "{rounded.row}"
-    padding: "8px 8px"
-  board-card:
-    backgroundColor: "{colors.card-grey}"
-    rounded: "{rounded.m}"
-    padding: "11px 12px"
-  chip-tint:
-    rounded: "{rounded.xs}"
-    padding: "0 7px"
-    height: "20px"
-  nav-item:
-    textColor: "{colors.navy-ink}"
-    rounded: "{rounded.nav}"
-    padding: "4px 8px"
-    height: "34px"
-  sidebar-card:
-    backgroundColor: "{colors.sidebar-wash-top}"
-    textColor: "{colors.navy-ink}"
-    rounded: "{rounded.tile}"
+  sidebar:
+    backgroundColor: "{colors.surface}"
+    borderRight: "1px solid {colors.hairline}"
     width: "248px"
-  toolbar-island:
-    backgroundColor: "{colors.page-white}"
-    rounded: "{rounded.pill}"
-    padding: "3px"
+  nav-item:
+    rounded: "{rounded.s}"
     height: "36px"
-  summary-tile:
-    backgroundColor: "{colors.page-white}"
-    rounded: "{rounded.tile}"
-    padding: "14px 16px"
-  summary-plate:
-    backgroundColor: "{colors.lane-grey}"
-    rounded: "{rounded.plate}"
-  calendar-month-card:
-    backgroundColor: "{colors.cool-paper}"
-    rounded: "{rounded.plate}"
-    padding: "12px 10px 8px"
-  calendar-day-today:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.page-white}"
-    rounded: "{rounded.pill}"
-    size: "2.125rem"
+    padding: "4px 10px"
+  nav-item-active:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent}"
+  list-card:
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+    rounded: "{rounded.card}"
+  task-row:
+    padding: "13px 12px"
+    gap: "14px"
+    hover: "{colors.plate-grey}"
+    open: "{colors.accent-soft}"
+  checkbox:
+    size: "20px"
+    rounded: "50%"
+    border: "1.5px solid (priority colour)"
+  quick-add:
+    backgroundColor: "{colors.plate-grey}"
+    rounded: "{rounded.card}"
+    height: "54px"
+    focus: "white, 1px accent edge, 3px accent-soft ring"
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "#ffffff"
+    rounded: "{rounded.s}"
+    height: "32px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+    rounded: "{rounded.s}"
+    height: "32px"
   menu:
-    backgroundColor: "{colors.page-white}"
-    rounded: "{rounded.m}"
+    backgroundColor: "{colors.surface}"
+    rounded: "10px"
     padding: "4px"
-    width: "220px"
-  login-card:
-    backgroundColor: "{colors.page-white}"
-    rounded: "{rounded.xl}"
-    padding: "32px"
-    width: "420px"
+  dialog:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.dialog}"
+  toast:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.page-grey}"
+    rounded: "10px"
 ---
 
 # Design System: OpenDoist
 
-<!-- impeccable:design-map -->
-Name: OpenDoist
-Colors: primary: signal-blue #0061c2; neutral: navy-ink #0a2540; content: danger-red #c42f27; primary: signal-blue-hover #0054a8; primary: signal-blue-soft #e7f3fe; primary: signal-blue-dark #4da1fe (+23 more in the sidecar)
-Fonts: Inter Variable (headline, title, body, label)
-Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
-Radius: xs 6px, s 8px, nav 9px, row 10px, m 12px, tile 14px, xl 16px, plate 18px, pill 999px
-North Star: "The Calm Daily Planner"
+The look follows [Tickbase](https://app.tickbase.app): a soft grey page, a white sidebar and side
+panel split off by hairlines, every list a white card with hairline rows, round checkboxes
+in the priority's colour and one blue accent.
+
 Rules:
-- The One Signal Rule. Signal Blue appears only on action, selection, focus and links.
-- The Content Carries Colour Rule. Priority, date, project and label colours live inside the content.
-- The Two Dates Rule. Only overdue (red) and today (green) carry date colour.
-- The One Family Rule. Inter only.
+- The One Signal Rule. The accent (`#2563eb`, dark `#60a5fa`) marks action, selection, focus, links and today's date.
+- The Page and Surface Rule. The main column is the page grey (`#f5f5f7`, dark `#0f0f12`); the sidebar, side panel, list cards, menus and dialogs are the white surface (dark `#1b1b21`).
+- The Hairline Rule. Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.
+- The List Card Rule. Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 13px by 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last.
+- The Round Check Rule. A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
+- The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu. Phones keep their top bar and tab bar.
+- The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
+- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete.
+- The Settings Nav Rule. Desktop settings is a wide modal with a section nav on the left and one pane at a time; phones keep one scrolling list.
+- The Two Dates Rule. Only overdue (red) and today (blue) carry date colour.
+- The Plain Meta Rule. Project, labels and priority in a row's meta are plain text, not tinted plates; a project leads with its colour dot.
+- The Grey Field Rule. Quick add and the task description are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring.
+- The Active Place Rule. The sidebar's current place is the accent's soft tint with the accent text.
+- The Caps Label Rule. Small block headings in the task panel are uppercase, 12px, bold, letter-spaced, muted.
+- The Dark Toast Rule. A toast is the ink colour with the page colour as text.
 - The Rem Rule. Every size is in `rem`, including titles and badge text.
-- The Twenty-Pixel Line Rule. A task title occupies a 20px line at rest and 22px on a phone.
-- The One Column Rule. Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it.
-- The List Card Rule. Each list (a day, a section) is one card: a 1px hairline edge, 12px corners, no shadow; rows inside take 10px by 14px padding, a 20px title line and a hairline between them. The card is white on the pale grey light page (`#f6f7f9`) and `#1a1e25` on the dark one. On a wide screen a row is one line: title left, meta right; a date the heading already names shows only on hover.
-- The Flat Page Rule. Rows, sections and board cards have no shadow at rest.
-- The Shadow Follows the Hairline Rule. No floating shadow without its 1px outline.
-- The Wash, Not Lift Rule. Hover on a row or board card is a grey wash (`#f2f4f6`, dark `#22272e`); only a summary tile lifts.
-- (+1 more)
-Elevation:
-- Island: 0 1px 3px
-- Ring: 0 0 0 2px var(--accent)
-- (+4 more)
+
 Don't:
-- Don't use Signal Blue as decoration, a section marker or a P3 priority ring; P3 is indigo so it cannot be mistaken for focus.
-- Don't colour future dates; only overdue (red) and today (green) carry colour.
-- Don't give each row its own card, or put shadows on list cards or board cards at rest.
-- Don't add gradients beyond the sidebar's wash, glass blur, glows, 3D illustrations or a second typeface.
-- Don't use pure black for text; light-theme ink is navy `#0a2540`, dark-theme body text is `#dcdee1`.
+- Don't add gradients, glass blur, glows or a second accent.
+- Don't give each row its own card, or put shadows on list cards at rest.
 - Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.
 - Don't replace the app's line icons with filled, coloured or emoji icons.
-Full: .impeccable/design-full.md (read a section when you need its detail)

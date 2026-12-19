@@ -841,6 +841,7 @@ kbd,
 }
 .task {
   display: flex;
+  align-items: center /* the checkbox and the row's actions sit at the row's vertical middle */;
   gap: 14px;
   padding: 8px 8px; /* compact: about 9 tasks on a laptop screen */
   background: transparent;
@@ -1134,7 +1135,6 @@ kbd,
 .check {
   width: 20px;
   height: 20px;
-  margin-top: calc((1.375rem - 20px) / 2) /* centred on the title's first line, at any text size */;
   border-radius: 50%;
   border: 1.5px solid var(--p4);
   --ring: var(--p4);
@@ -2070,7 +2070,7 @@ body.task-dragging .task-group .drop-end {
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 6px 10px 6px 12px;
+  padding: 6px 10px 6px 16px;
   border-top: 1px solid var(--line);
   flex: none;
 }
@@ -2081,7 +2081,7 @@ body.task-dragging .task-group .drop-end {
   flex: 1;
   min-width: 0;
   min-height: 32px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: var(--r-s);
   color: var(--text);
   font-size: 0.875rem;
@@ -2132,7 +2132,7 @@ body.task-dragging .task-group .drop-end {
   color: var(--ink);
   border: 1px solid transparent;
   border-radius: var(--r-s);
-  padding: 6px 10px;
+  padding: 6px 9px /* with the 1px edge, text lines up with the plates' 10px inset */;
   background: transparent;
   width: 100%;
   resize: none;
@@ -2146,7 +2146,7 @@ body.task-dragging .task-group .drop-end {
   margin-top: 6px;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 10px 9px;
   background: var(--panel);
   resize: none;
   outline: none;
@@ -3322,7 +3322,6 @@ body.task-dragging .task-group .drop-end {
   .check {
     width: 20px;
     height: 20px;
-    margin-top: calc((1.375rem - 20px) / 2);
   }
   /* the plus button is the one way to add a task on a phone; inline rows only inside a task */
   .content .add-task-row {
@@ -3448,6 +3447,10 @@ body.task-dragging .task-group .drop-end {
   .view-h > :not(h1) {
     margin-top: 0; /* the phone's 40px line and 40px buttons already match */
   }
+  /* the date fills the title's whole line, so its text sits at the title's middle */
+  .view-h > .view-aside {
+    line-height: calc(min(2rem, 48px) * 1.4);
+  }
   .section-h {
     margin-left: 0;
   }
@@ -3458,7 +3461,8 @@ body.task-dragging .task-group .drop-end {
   .task .hover-acts {
     opacity: 1;
     pointer-events: auto;
-    top: calc(0.6875rem - 11px) /* the 44px button centred on the title's first line */;
+    top: 50%;
+    transform: translateY(-50%) /* the 44px button at the row's vertical middle */;
     right: 2px;
     padding: 0;
     background: transparent;
@@ -3472,7 +3476,7 @@ body.task-dragging .task-group .drop-end {
     height: 44px;
   }
   .card .task .hover-acts {
-    top: 2px;
+    top: 50%;
     right: 2px;
   }
   .task:not(.done) .body {
@@ -3694,6 +3698,14 @@ body.task-dragging .task-group .drop-end {
 }
 ::-webkit-scrollbar-button {
   display: none;
+}
+/* Touch screens scroll with a finger: a styled scrollbar there turns into a classic one that
+   takes 10px from every long list, so long lists would sit narrower than short ones. */
+@media (hover: none) and (pointer: coarse) {
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
 }
 /* Firefox has no ::-webkit-scrollbar; give it the standard properties instead */
 @supports not selector(::-webkit-scrollbar) {

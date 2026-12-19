@@ -278,14 +278,15 @@ export function LabelDialogHost() {
 
 // ---------------------------------------------------------------- settings
 
-function SettingsGroup({ title, children }: { title: Key; children: React.ReactNode }) {
-  const id = 'settings-' + title;
+/** A group of settings: a caps label, then its rows on one bordered card (as Tickbase's). */
+function SettingsGroup({ title, label, children }: { title?: Key; label?: string; children: React.ReactNode }) {
+  const id = 'settings-' + (title ?? label ?? '').replace(/\s+/g, '-').toLowerCase();
   return (
     <section className="settings-group" aria-labelledby={id}>
       <h3 className="settings-h" id={id}>
-        {t(title)}
+        {title ? t(title) : label}
       </h3>
-      {children}
+      <div className="settings-card">{children}</div>
     </section>
   );
 }
@@ -325,10 +326,10 @@ function CheckRow({ label, hint, hintId, checked, onChange }: { label: string; h
   );
 }
 
-const THEMES: { id: Theme; label: Key }[] = [
-  { id: 'system', label: 'themeSystem' },
-  { id: 'light', label: 'themeLight' },
-  { id: 'dark', label: 'themeDark' },
+const THEMES: { id: Theme; label: Key; icon: string }[] = [
+  { id: 'system', label: 'themeSystem', icon: 'monitor' },
+  { id: 'light', label: 'themeLight', icon: 'sun' },
+  { id: 'dark', label: 'themeDark', icon: 'moon' },
 ];
 
 /** System / Light / Dark as a segmented track; native radios keep arrow-key switching. */
@@ -339,7 +340,10 @@ function ThemeControl() {
       {THEMES.map((x) => (
         <label key={x.id}>
           <input type="radio" name="settings-theme" value={x.id} checked={store.theme === x.id} onChange={() => store.setTheme(x.id)} />
-          <span>{t(x.label)}</span>
+          <span>
+            <Icon name={x.icon} size={15} />
+            {t(x.label)}
+          </span>
         </label>
       ))}
     </div>
@@ -351,7 +355,7 @@ function AccountSettings() {
   const name = store.user?.name || store.user?.email || '';
   return (
     <SettingsGroup title="account">
-      <div className="settings-account">
+      <div className="settings-row settings-account">
         <span className="avatar" aria-hidden="true">
           {name.slice(0, 1).toUpperCase()}
         </span>
@@ -371,7 +375,7 @@ function AccountSettings() {
         </SettingsRow>
       )}
       <div className="settings-row">
-        <button className="btn ghost settings-signout" onClick={() => void askSignOut()}>
+        <button className="btn secondary settings-signout" onClick={() => void askSignOut()}>
           <Icon name="logout" size={16} /> {t('signOut')}
         </button>
       </div>
@@ -512,10 +516,9 @@ function UpdateSettings() {
 }
 
 function LayoutSettings() {
-  const { density, tabs } = useLayout();
+  const { density } = useLayout();
   return (
-    <>
-      <SettingsRow label="Task spacing">
+    <SettingsRow label="Task spacing">
         <select
           className="layout-choice"
           aria-label="Task spacing"
@@ -526,10 +529,16 @@ function LayoutSettings() {
             <option key={d}>{d}</option>
           ))}
         </select>
-      </SettingsRow>
-      <details className="tab-settings">
-        <summary>Phone navigation</summary>
-        {tabs.map((key, i) => {
+    </SettingsRow>
+  );
+}
+
+/** The phone's tab bar: which places its three free tabs hold. */
+function PhoneTabSettings() {
+  const { tabs } = useLayout();
+  return (
+    <SettingsGroup label="Phone navigation">
+      {tabs.map((key, i) => {
           const label = 'Tab ' + [1, 3, 4][i];
           return (
             <SettingsRow key={i} label={label}>
@@ -550,20 +559,23 @@ function LayoutSettings() {
               </select>
             </SettingsRow>
           );
-        })}
-      </details>
-    </>
+      })}
+    </SettingsGroup>
   );
 }
 
-/** The settings' sections, in the order of the left list (as Tickbase's settings window). */
-const SETTINGS_TABS: { id: Key; icon: string }[] = [
-  { id: 'account', icon: 'settings' },
-  { id: 'appearance', icon: 'sun' },
-  { id: 'keyboard', icon: 'keyboard' },
-  { id: 'notifications', icon: 'bell' },
-  { id: 'updates', icon: 'download' },
-  { id: 'about', icon: 'alert' },
+/** The settings' sections, in the left list's groups (as Tickbase's settings window). */
+const SETTINGS_TABS: { id: Key; icon: string }[][] = [
+  [{ id: 'account', icon: 'user' }],
+  [
+    { id: 'appearance', icon: 'sun' },
+    { id: 'notifications', icon: 'bell' },
+    { id: 'keyboard', icon: 'keyboard' },
+  ],
+  [
+    { id: 'updates', icon: 'download' },
+    { id: 'about', icon: 'info' },
+  ],
 ];
 
 export function SettingsHost() {
@@ -571,35 +583,56 @@ export function SettingsHost() {
   const [tab, setTab] = useState<Key>('account');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
-  // On a wide screen one section shows at a time, picked on the left; a phone keeps them all in one scroll.
+  // Android ships without the desktop updater, so it has no Updates section.
+  const groups = SETTINGS_TABS.map((g) => g.filter((x) => x.id !== 'updates' || !androidNotifications.available()));
+  // One section shows at a time, picked in the list: on the left on a wide screen, a row of chips on a phone.
   const pane = (id: Key, children: React.ReactNode) => (
-    <div className={'settings-pane' + (tab === id ? ' on' : '')} key={id}>
-      {children}
+    <div className={'settings-pane' + (tab === id ? ' on' : '')} key={id} role="tabpanel" aria-labelledby={'settings-tab-' + id}>
+      <div className="settings-pane-h">
+        <h2>{t(id)}</h2>
+        <button className="icon-btn sm" aria-label={t('close')} onClick={close}>
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      <div className="settings-groups">{children}</div>
     </div>
   );
   return (
     <Modal title={t('settings')} onClose={close} className="settings-modal" sheet>
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t('settings')}>
-          {SETTINGS_TABS.filter((x) => x.id !== 'updates' || !androidNotifications.available()).map((x) => (
-            <button key={x.id} className={'nav-item' + (tab === x.id ? ' active' : '')} aria-current={tab === x.id ? 'page' : undefined} onClick={() => setTab(x.id)}>
-              <span className="ico">
-                <Icon name={x.icon} size={18} />
-              </span>
-              <span className="lbl">{t(x.id)}</span>
-            </button>
+          <h2 className="settings-nav-title">{t('settings')}</h2>
+          {groups.map((g, i) => (
+            <div className="settings-nav-group" key={i}>
+              {g.map((x) => (
+                <button
+                  key={x.id}
+                  id={'settings-tab-' + x.id}
+                  className={'settings-nav-item' + (tab === x.id ? ' on' : '')}
+                  aria-current={tab === x.id ? 'page' : undefined}
+                  onClick={() => setTab(x.id)}
+                >
+                  <Icon name={x.icon} size={16} />
+                  <span>{t(x.id)}</span>
+                </button>
+              ))}
+            </div>
           ))}
+          <span className="settings-nav-foot">OpenDoist {appVersion}</span>
         </nav>
         <div className="settings">
           {pane('account', <AccountSettings />)}
           {pane(
             'appearance',
-            <SettingsGroup title="appearance">
-              <SettingsRow label={t('theme')}>
-                <ThemeControl />
-              </SettingsRow>
-              <LayoutSettings />
-            </SettingsGroup>,
+            <>
+              <SettingsGroup title="appearance">
+                <div className="settings-row block">
+                  <ThemeControl />
+                </div>
+                <LayoutSettings />
+              </SettingsGroup>
+              <PhoneTabSettings />
+            </>,
           )}
           {pane(
             'keyboard',
@@ -619,7 +652,7 @@ export function SettingsHost() {
             'about',
             <SettingsGroup title="about">
               <SettingsRow label={t('appVersion')}>
-                <span className="settings-value muted">{appVersion}</span>
+                <span className="settings-value">{appVersion}</span>
               </SettingsRow>
             </SettingsGroup>,
           )}
@@ -628,8 +661,6 @@ export function SettingsHost() {
     </Modal>
   );
 }
-
-// ---------------------------------------------------------------- toasts
 
 export function Toasts() {
   const toasts = useStore((s) => s.toasts);

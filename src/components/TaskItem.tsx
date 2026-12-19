@@ -1092,7 +1092,6 @@ export function TaskList({
                 task={x}
                 showProject={showProject}
                 nested={nested}
-                dragHandle={!!reorder}
                 moveBefore={reorder && tasks.length > 1 ? moveBefore : undefined}
                 moveUpBefore={reorder ? tasks[index - 1]?.id : undefined}
                 moveDownBefore={reorder && index + 1 < tasks.length ? tasks[index + 2]?.id ?? null : undefined}

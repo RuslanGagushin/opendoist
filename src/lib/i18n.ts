@@ -337,7 +337,7 @@ const en = {
   label: 'Label',
   keyboardHint: 'Q — quick add',
   reorderTask: 'Reorder “{name}”',
-  reorderHint: 'Hold the grip to reorder tasks',
+  reorderHint: 'Press and hold a task to reorder it',
   reorderBoardHint: 'Hold a card to move it between columns',
   gotIt: 'Got it',
   everyDay: 'Every day',

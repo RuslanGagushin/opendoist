@@ -1887,11 +1887,17 @@ body.task-dragging .task-group .drop-end {
 .modal.settings-modal {
   max-width: 540px;
 }
-/* wide screens: Tickbase's settings window, the sections listed on the left on the page's grey */
+/* Tickbase's settings window: the sections on the left on the page's grey, one open on the right */
 @media (min-width: 768px) {
   .modal.settings-modal {
-    max-width: min(920px, calc(100vw - 48px));
-    height: min(640px, calc(100vh - 48px));
+    max-width: none;
+    width: min(1000px, calc(100vw - 32px));
+    height: min(740px, calc(100vh - 48px));
+    border-radius: 14px;
+  }
+  /* the window has no title bar: "Settings" heads the list, each section's pane has its close */
+  .settings-modal > .modal-h {
+    display: none;
   }
   .settings-modal .modal-b {
     flex: 1;
@@ -1901,26 +1907,103 @@ body.task-dragging .task-group .drop-end {
   }
   .settings-layout {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 224px minmax(0, 1fr);
     height: 100%;
   }
   .settings-nav {
-    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 18px 12px 14px;
     background: var(--lane);
     border-right: 1px solid var(--line);
     overflow-y: auto;
   }
   .settings-layout > .settings {
-    padding: 24px 28px;
+    padding: 18px 24px 24px;
     overflow-y: auto;
   }
-  .settings-pane:not(.on) {
-    display: none;
+}
+.settings-nav-title {
+  margin: 0 8px 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav-group + .settings-nav-group {
+  margin-top: 14px;
+}
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--text);
+  text-align: left;
+}
+.settings-nav-item svg {
+  flex: none;
+  color: var(--text-2);
+}
+@media (hover: hover) {
+  .settings-nav-item:hover {
+    background: var(--panel);
   }
 }
+.settings-nav-item.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.settings-nav-item.on svg {
+  color: var(--accent-text);
+}
+.settings-nav-foot {
+  margin-top: auto;
+  padding: 12px 8px 0;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+/* a phone: the sections as a wrapped row of chips over the open one, as Tickbase's narrow window */
 @media (max-width: 767px) {
   .settings-nav {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .settings-nav-group {
+    display: contents;
+  }
+  .settings-nav-title,
+  .settings-nav-foot,
+  .settings-pane-h {
+    display: none !important;
+  }
+  .settings-nav-item {
+    padding: 8px 12px;
+    min-height: 40px;
+    background: var(--panel);
+  }
+  .settings-modal .modal-b {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+  }
+  /* one height for every section, so the sheet stays put while the chips switch them */
+  .scrim.sheet .modal.settings-modal {
+    height: min(88dvh, 760px);
+  }
+  .settings-layout > .settings {
+    padding: 16px 16px 24px;
   }
 }
 .modal.alert {
@@ -3873,47 +3956,71 @@ body.reordering {
 }
 
 /* ---------- settings ---------- */
-.settings {
+.settings-pane:not(.on) {
+  display: none;
+}
+.settings-pane-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -6px 16px 0;
+}
+.settings-pane-h h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.settings-groups {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
 }
-.settings-group + .settings-group,
-.settings-pane:not(:empty) ~ .settings-pane:not(:empty) {
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-@media (min-width: 768px) {
-  .settings-pane:not(:empty) ~ .settings-pane:not(:empty) {
-    padding-top: 0;
-    border-top: 0;
-  }
-  /* the open section's name leads its pane, as a title */
-  .settings-pane .settings-h {
-    margin-bottom: 12px;
-    font-size: 1.125rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    text-transform: none;
-    color: var(--ink);
-  }
+/* the pane's title already names its first group */
+.settings-groups > .settings-group:first-child > .settings-h {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .settings-h {
-  margin: 0 0 8px;
+  margin: 0 0 0 2px;
   font-weight: 600;
   font-size: 0.75rem;
   line-height: 1.35;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-2);
+}
+/* the rows of a group on one card, lined apart */
+.settings-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--lane);
+}
+.settings-card > .settings-row + .settings-row {
+  border-top: 1px solid var(--line);
 }
 .settings-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 28px;
   min-height: 44px;
+  padding: 13px 16px;
   width: 100%;
   text-align: left;
+}
+.settings-row.block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
 }
 label.settings-row {
   cursor: pointer;
@@ -3924,14 +4031,18 @@ label.settings-row {
 }
 .settings-row .lbl {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
   font-size: 0.875rem;
   line-height: 1.35;
   color: var(--text);
 }
 .settings-row .hint {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
+  max-width: 62ch;
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  color: var(--text-2);
 }
 .settings-row .ctl {
   flex: 0 1 auto;
@@ -3953,12 +4064,8 @@ label.settings-row {
   font-size: 0.75rem;
   color: var(--text-3);
 }
-.settings-account {
-  display: flex;
-  align-items: center;
+.settings-row.settings-account {
   gap: 12px;
-  min-height: 44px;
-  padding: 4px 0 8px;
 }
 .settings-account .avatar {
   width: 36px;
@@ -3985,9 +4092,6 @@ label.settings-row {
 .settings-account .n small {
   font-size: 0.75rem;
   color: var(--text-3);
-}
-.settings-signout {
-  margin-left: -10px;
 }
 /* a secondary control's edge is a control boundary: Field Edge keeps it above 3:1 */
 .settings .btn.secondary {
@@ -4032,8 +4136,10 @@ label.settings-row {
   pointer-events: none;
 }
 .seg span {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 32px;
   padding: 0 12px;
   border-radius: var(--r-xs);
@@ -4117,16 +4223,16 @@ label.settings-row {
   .scrim.sheet .settings .settings-row:not(label) {
     flex-wrap: wrap;
   }
+  .scrim.sheet .settings .settings-row:not(label) {
+    row-gap: 8px;
+    column-gap: 16px;
+  }
+  /* a short control stays beside its label; a long one (large text) moves under it */
   .scrim.sheet .settings .settings-row:not(label) .txt {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
   }
   .scrim.sheet .settings .settings-row:not(label) .ctl {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-  .scrim.sheet .settings .settings-value {
-    text-align: left;
-    max-width: none;
+    flex: 0 1 auto;
   }
   .scrim.sheet .settings .settings-row .btn {
     min-height: 44px;
@@ -4305,12 +4411,6 @@ label.settings-row {
 .rail-more {
   color: var(--accent-text);
 }
-.tab-settings summary {
-  cursor: pointer;
-  font-weight: 550;
-  padding: 14px 0;
-  font-size: 1rem;
-}
 .panel-switch,
 .panel-week-nav,
 .offline-toggle {
@@ -4434,12 +4534,13 @@ label.settings-row {
   padding: 8px 16px 12px;
 }
 .layout-choice {
-  border: 1px solid var(--line-hover);
-  border-radius: var(--r-s);
-  padding: 8px;
+  border: 1px solid var(--line-input);
+  border-radius: 8px;
+  padding: 5px 8px;
   color: var(--text);
   background: var(--bg);
   font: inherit;
+  font-size: 0.8125rem;
 }
 
 /* Task hierarchy */
@@ -4537,16 +4638,6 @@ label.settings-row {
 }
 
 @media (max-width: 767px) {
-  .settings-row:has(.layout-choice) {
-    margin-top: 12px;
-    gap: 8px;
-  }
-  .settings .tab-settings .settings-row .txt {
-    flex: 1 1 auto !important;
-  }
-  .settings .tab-settings .settings-row .ctl {
-    flex: 0 1 auto !important;
-  }
   .task .title {
     font-size: 1rem;
   }

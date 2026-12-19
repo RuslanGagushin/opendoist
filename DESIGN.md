@@ -140,7 +140,7 @@ Rules:
 - The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu. Phones keep their top bar and tab bar.
 - The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
 - The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete.
-- The Settings Nav Rule. Desktop settings is a wide modal with a section nav on the left and one pane at a time; phones keep one scrolling list.
+- The Settings Nav Rule. Settings is Tickbase's window: on a wide screen 1000×740 with no title bar, "Settings" heading the grouped section list on the left on the page grey (version at its foot), and one section on the right under its own title and close. Each group is a caps label over one bordered card of rows (13×16px, label 14px, hint 12.5px under it, control on the right). On a phone the sections are a wrapped row of chips over the open one.
 - The Two Dates Rule. Only overdue (red) and today (blue) carry date colour.
 - The Plain Meta Rule. Project, labels and priority in a row's meta are plain text, not tinted plates; a project leads with its colour dot.
 - The Grey Field Rule. Quick add and the task description are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring.

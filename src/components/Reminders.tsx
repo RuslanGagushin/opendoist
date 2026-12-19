@@ -95,8 +95,8 @@ export function TaskReminders({ task }: { task: Task }) {
           </div>
         );
       })}
-      <button className="v" onClick={(e) => setAnchor(anchorOf(e))}>
-        <Icon name="plus" size={16} />
+      <button className="v adder" onClick={(e) => setAnchor(anchorOf(e))}>
+        <Icon name="alarm" size={16} />
         <span className="e">{t('addReminder')}</span>
       </button>
       {anchor && (

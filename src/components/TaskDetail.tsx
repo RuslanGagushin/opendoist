@@ -287,11 +287,11 @@ export function TaskDetail() {
           <button className="icon-btn sm" aria-label={t('priority') + ': ' + t('priorityN', { n: task.priority })} title={t('priorityN', { n: task.priority })} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
             <PriorityFlag p={task.priority} size={16} />
           </button>
-          <button className="icon-btn sm" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
+          <button className="icon-btn sm hide-phone" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
             <Icon name="chevronUp" size={18} />
           </button>
           <button
-            className="icon-btn sm"
+            className="icon-btn sm hide-phone"
             aria-label={t('nextTask')}
             disabled={idx < 0 || idx >= siblings.length - 1}
             onClick={() => idx >= 0 && idx < siblings.length - 1 && show(siblings[idx + 1].id)}
@@ -356,7 +356,8 @@ export function TaskDetail() {
           <div className="right">
             <div className="blk">
               <div className="blk-h">{t('when')}</div>
-            <div className="prop">
+            {/* on a phone the date is the header's, as Tickbase's */}
+            <div className="prop prop-date">
               <div className="k">{t('date')}</div>
               <button className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
                 <Icon name="calendar" size={16} />
@@ -372,18 +373,18 @@ export function TaskDetail() {
             <div className="prop">
               <div className="k">{t('deadline')}</div>
               <button
-                className={'v' + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
+                className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
                 onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
               >
                 <Icon name="deadline" size={16} />
-                <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('noDeadline')}</span>
+                <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('addDeadline')}</span>
               </button>
             </div>
             <div className="prop">
               <div className="k">{t('estimate')}</div>
-              <button className="v" onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
+              <button className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
                 <Icon name="timer" size={16} />
-                <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('noEstimate')}</span>
+                <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
               </button>
             </div>
             <div className="prop">
@@ -393,7 +394,8 @@ export function TaskDetail() {
             </div>
             <div className="blk">
               <div className="blk-h">{t('details')}</div>
-            <div className="prop">
+            {/* on a phone the project is the foot's and the priority the header's flag, as Tickbase's */}
+            <div className="prop prop-project">
               <div className="k">{t('project')}</div>
               <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
                 <ProjectGlyph project={project} size={16} />
@@ -404,7 +406,7 @@ export function TaskDetail() {
                 <Icon name="chevronDown" size={14} />
               </button>
             </div>
-            <div className="prop">
+            <div className="prop prop-prio">
               <div className="k">{t('priority')}</div>
               <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
                 <PriorityFlag p={task.priority} size={16} />
@@ -414,7 +416,7 @@ export function TaskDetail() {
             <div className="prop">
               <div className="k">{t('labels')}</div>
               {/* Like Reminders below it: with none yet, the row says what it does. */}
-              <button className="v" onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+              <button className={'v' + (tl.length ? '' : ' empty')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
                 {tl.length ? (
                   <>
                     <Icon name="tag" size={16} />
@@ -431,6 +433,7 @@ export function TaskDetail() {
             </div>
             </div>
             {!split && commentsBlock}
+            <div className="detail-created">{t('createdOn', { date: new Date(task.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: new Date(task.created_at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) })}</div>
           </div>
         </div>
         {/* the foot, as Tickbase's: where the task lives, and a way to delete it */}

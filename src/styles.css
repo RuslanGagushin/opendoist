@@ -2312,6 +2312,47 @@ body.task-dragging .task-group .drop-end {
   color: var(--accent-text);
   font-size: inherit;
 }
+/* unset and optional: a plain accent link, no plate, as Tickbase's "Add a deadline" */
+.prop .v.empty {
+  min-height: 30px;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--accent-text);
+}
+.prop .v.adder {
+  color: var(--accent-text);
+}
+.prop .v.empty:hover {
+  background: transparent;
+}
+@media (hover: hover) {
+  .prop .v.empty:hover .e {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.detail-created {
+  margin-top: 22px;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
+.detail .add-task-row:hover {
+  background: transparent;
+}
+@media (max-width: 767px) {
+  /* the header holds the date and the flag, the foot the project: the body doesn't repeat them */
+  .detail :is(.prop-date, .prop-project, .prop-prio) {
+    display: none;
+  }
+  /* the title in its column's line, as large as Tickbase's */
+  .detail .ttitle {
+    font-size: min(1.625rem, 36px) !important;
+    letter-spacing: -0.02em;
+    padding-inline: 0;
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+}
 .prop .v span.e {
   flex: 1;
   overflow: hidden;
@@ -3649,8 +3690,9 @@ body.task-dragging .task-group .drop-end {
     overflow-y: auto;
   }
   .detail .left {
+    flex: none /* the column is as tall as what it holds: no gap before When */;
     overflow: visible;
-    padding: 16px;
+    padding: 16px 16px 0;
   }
   .detail .right {
     width: auto;

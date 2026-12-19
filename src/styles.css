@@ -1971,27 +1971,33 @@ body.task-dragging .task-group .drop-end {
   font-size: 0.6875rem;
   color: var(--text-3);
 }
-/* a phone: the sections as a wrapped row of chips over the open one, as Tickbase's narrow window */
+/* a phone: no section list, every section in one scroll, each named over its cards */
 @media (max-width: 767px) {
-  .settings-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .settings-nav-group {
-    display: contents;
-  }
-  .settings-nav-title,
-  .settings-nav-foot,
+  .settings-nav,
   .settings-pane-h {
     display: none !important;
   }
-  .settings-nav-item {
-    padding: 8px 12px;
-    min-height: 40px;
-    background: var(--panel);
+  .settings .settings-pane:not(.on) {
+    display: block;
+  }
+  .settings .settings-pane:not(:has(.settings-group)) {
+    display: none;
+  }
+  /* a touch screen has no keyboard to set up */
+  @media (hover: none) and (pointer: coarse) {
+    .settings .settings-pane:has(#settings-keyboard) {
+      display: none;
+    }
+  }
+  .settings-pane:has(.settings-group) ~ .settings-pane:has(.settings-group) {
+    margin-top: 28px;
+  }
+  .settings-groups > .settings-group:first-child > .settings-h {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
   }
   .settings-modal .modal-b {
     flex: 1;
@@ -4047,6 +4053,12 @@ body.reordering {
   border-radius: 10px;
   background: var(--lane);
 }
+.settings-note {
+  margin: 0 2px;
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
 .settings-card > .settings-row + .settings-row {
   border-top: 1px solid var(--line);
 }
@@ -4271,7 +4283,7 @@ label.settings-row {
   }
   /* a short control stays beside its label; a long one (large text) moves under it */
   .scrim.sheet .settings .settings-row:not(label) .txt {
-    flex: 1 1 auto;
+    flex: 1 1 140px;
   }
   .scrim.sheet .settings .settings-row:not(label) .ctl {
     flex: 0 1 auto;

@@ -279,7 +279,7 @@ export function LabelDialogHost() {
 // ---------------------------------------------------------------- settings
 
 /** A group of settings: a caps label, then its rows on one bordered card (as Tickbase's). */
-function SettingsGroup({ title, label, children }: { title?: Key; label?: string; children: React.ReactNode }) {
+function SettingsGroup({ title, label, note, children }: { title?: Key; label?: string; note?: string; children: React.ReactNode }) {
   const id = 'settings-' + (title ?? label ?? '').replace(/\s+/g, '-').toLowerCase();
   return (
     <section className="settings-group" aria-labelledby={id}>
@@ -287,6 +287,7 @@ function SettingsGroup({ title, label, children }: { title?: Key; label?: string
         {title ? t(title) : label}
       </h3>
       <div className="settings-card">{children}</div>
+      {note && <p className="settings-note">{note}</p>}
     </section>
   );
 }
@@ -518,7 +519,7 @@ function UpdateSettings() {
 function LayoutSettings() {
   const { density } = useLayout();
   return (
-    <SettingsRow label="Task spacing">
+    <SettingsRow label="Task spacing" hint="How much room each task row takes in a list.">
         <select
           className="layout-choice"
           aria-label="Task spacing"
@@ -537,9 +538,9 @@ function LayoutSettings() {
 function PhoneTabSettings() {
   const { tabs } = useLayout();
   return (
-    <SettingsGroup label="Phone navigation">
+    <SettingsGroup label="Phone tab bar" note="Today always stays the second tab and Browse the last; pick what the other three open.">
       {tabs.map((key, i) => {
-          const label = 'Tab ' + [1, 3, 4][i];
+          const label = ['First tab', 'Third tab', 'Fourth tab'][i];
           return (
             <SettingsRow key={i} label={label}>
               <select
@@ -626,14 +627,15 @@ export function SettingsHost() {
             'appearance',
             <>
               <SettingsGroup title="appearance">
-                <div className="settings-row block">
+                <SettingsRow label={t('theme')}>
                   <ThemeControl />
-                </div>
+                </SettingsRow>
                 <LayoutSettings />
               </SettingsGroup>
               <PhoneTabSettings />
             </>,
           )}
+          {pane('notifications', <NotificationSettings />)}
           {pane(
             'keyboard',
             <SettingsGroup title="keyboard">
@@ -646,7 +648,6 @@ export function SettingsHost() {
               />
             </SettingsGroup>,
           )}
-          {pane('notifications', <NotificationSettings />)}
           {pane('updates', <UpdateSettings />)}
           {pane(
             'about',

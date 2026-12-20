@@ -608,7 +608,7 @@ export const useStore = create<State>((set, get) => {
       generation = head?.generation ?? null;
       lastFull = Date.now();
       refreshed = upTo;
-      set({ ...l, keepOpenSubtasks: me ? !!me.keep_open_subtasks : get().keepOpenSubtasks, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
+      set({ ...l, user: me?.user ?? get().user, keepOpenSubtasks: me ? !!me.keep_open_subtasks : get().keepOpenSubtasks, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
       persist();
     } catch (e) {
       if (session !== epoch) return;

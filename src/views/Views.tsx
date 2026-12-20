@@ -1,5 +1,3 @@
-import { PanelGrip } from '../components/PanelGrip';
-import { useLayout } from '../store/layout';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Section, Task } from '../api/types';
 import { confirmAsk } from '../components/Dialogs';
@@ -7,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
-import { addDays, cap, dayDiff, dayHeading, parseYmd, plannedLabel, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, parseYmd, plannedLabel, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { copyOnDrop, dragIds, droppedTasks, moveBoardTasks, moveTasksToToday, startTaskDrag, taskDragOver } from '../lib/taskDrag';
 import { usePlanDialogs } from '../components/PlanDialogs';
 import { locale, t, tn, type Key } from '../lib/i18n';
@@ -244,9 +242,6 @@ export function TodayView() {
   const all = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
   const updateTasks = useStore((s) => s.updateTasks);
-  const set = useStore((s) => s.set);
-  const { panel, hidden } = useLayout();
-  const [panelDate, setPanelDate] = useState(todayYmd);
   // Refresh both the next appointment and the day groups at the minute boundary.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -258,7 +253,6 @@ export function TodayView() {
       document.removeEventListener('visibilitychange', refreshClock);
     };
   }, [now]);
-  const viewing = useStore((s) => !!s.detailTaskId && s.tasks.some((x) => x.id === s.detailTaskId));
   const [resched, setResched] = useState<Anchor>(null);
   const sortPrefToday = useStore((st) => st.sortOf('today'));
   const today = todayYmd();
@@ -299,18 +293,6 @@ export function TodayView() {
             )
           }
         >
-          <button
-            className="icon-btn rail-toggle"
-            aria-label={t('sidePanel')}
-            aria-expanded={!hidden || viewing}
-            title={t('sidePanel')}
-            onClick={() => {
-              if (viewing) set({ detailTaskId: null });
-              useLayout.setState({ hidden: viewing || !hidden });
-            }}
-          >
-            <Icon name="sidebar" size={18} />
-          </button>
           <ViewMenu sortKey="today" manualLabel="sortDefault" />
         </Header>
         <QuickEntry defaults={{ due: { date: today } }} />
@@ -362,141 +344,11 @@ export function TodayView() {
           />
         )}
       </div>
-      {!hidden && !viewing && (
-        <aside className="rail" aria-label={t('sidePanel')}>
-          <PanelGrip side="right" />
-          <div className="panel-switch">
-            <div className="segmented">
-              {(['inbox', 'calendar'] as const).map((key) => (
-                <button key={key} aria-pressed={panel === key} onClick={() => useLayout.setState({ panel: key })}>
-                  <Icon name={key} size={16} />
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-            <button className="icon-btn" aria-label={t('hideSidePanel')} title={t('hideSidePanel')} onClick={() => useLayout.setState({ hidden: true })}>
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-          {panel === 'inbox' ? <InboxRail /> : <PanelWeek date={panelDate} select={setPanelDate} />}
-        </aside>
-      )}
     </div>
   );
 }
 
 
-function PanelWeek({ date, select }: { date: string; select: (date: string) => void }) {
-  const { tasks, projects, go } = useSlice('tasks', 'projects', 'go');
-
-  const day = parseYmd(date);
-  const start = startOfWeek(day);
-  const list = roots(
-    liveTasks(tasks, projects).filter((x) => x.due?.date === date),
-    tasks,
-  ).sort(byTime);
-  return (
-    <div className="rail-b">
-      <div className="panel-week-nav">
-        <button className="icon-btn" aria-label="Previous week" onClick={() => select(ymd(addDays(day, -7)))}>
-          <Icon name="chevronLeft" />
-        </button>
-        <button onClick={() => select(todayYmd())}>{day.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</button>
-        <button className="icon-btn" aria-label="Next week" onClick={() => select(ymd(addDays(day, 7)))}>
-          <Icon name="chevronRight" />
-        </button>
-      </div>
-      <div className="panel-days">
-        {Array.from({ length: 7 }, (_, i) => {
-          const d = addDays(start, i);
-          return (
-            <button
-              key={i}
-              className={ymd(d) === todayYmd() ? 'today' : undefined}
-              aria-current={ymd(d) === todayYmd() ? 'date' : undefined}
-              aria-pressed={ymd(d) === date}
-              onClick={() => select(ymd(d))}
-            >
-              {weekdayName(d, 'short')}
-              <b>{d.getDate()}</b>
-            </button>
-          );
-        })}
-      </div>
-      <h3 className="rail-gh">{day.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' })}</h3>
-      {list.map((task) => (
-        <TaskItem key={task.id} task={task} day={date} nested={false} />
-      ))}
-      <AddTaskRow defaults={{ due: { date } }} />
-      <button
-        className="link rail-more"
-        onClick={() => {
-          useChrome.setState({ focus: date });
-          go({ kind: 'calendar' });
-        }}
-      >
-        {t('openCalendar')}
-      </button>
-    </div>
-  );
-}
-
-/** Beside Today on a wide window: the Inbox, to file or schedule what came in. Tasks already in
- *  Today (overdue or due today) stay out of it, so nothing shows twice. */
-function InboxRail() {
-  const all = useStore((s) => s.tasks);
-  const go = useStore((s) => s.go);
-  const today = todayYmd();
-  const inbox = useMemo(
-    () =>
-      roots(
-        openTasks(all).filter((x) => !x.project_id),
-        all,
-      ),
-    [all],
-  );
-  const scheduled = inbox.filter((x) => x.due && x.due.date > today).sort((a, b) => a.due!.date.localeCompare(b.due!.date) || byTime(a, b));
-  const undated = inbox.filter((x) => !x.due).sort(byPos);
-  return (
-    <>
-      <div className="rail-h">
-        <h2>
-          <button onClick={() => go({ kind: 'inbox' })}>{t('inbox')}</button>
-        </h2>
-        {inbox.length > 0 && <span className="cnt">{inbox.length}</span>}
-      </div>
-      <div className="rail-b">
-        <AddTaskRow defaults={{ project_id: null }} />
-        {undated.length > 0 && (
-          <div className="rail-g">
-            <h3 className="rail-gh">{t('noDate')}</h3>
-            <TaskGroup label={t('noDate')}>
-              {undated.map((x) => (
-                <TaskItem key={x.id} task={x} showProject={false} nested={false} />
-              ))}
-            </TaskGroup>
-          </div>
-        )}
-        {scheduled.length > 0 && (
-          <div className="rail-g">
-            <h3 className="rail-gh">{t('scheduled')}</h3>
-            <TaskGroup label={t('scheduled')}>
-              {scheduled.map((x) => (
-                <TaskItem key={x.id} task={x} showProject={false} nested={false} />
-              ))}
-            </TaskGroup>
-          </div>
-        )}
-        {!undated.length && !scheduled.length && <p className="rail-empty">{inbox.length ? 'All inbox tasks are already in Today.' : t('inboxEmpty')}</p>}
-        {inbox.length > undated.length + scheduled.length && (
-          <button className="link rail-more" onClick={() => go({ kind: 'inbox' })}>
-            {tn('inboxInToday', inbox.length - undated.length - scheduled.length)}
-          </button>
-        )}
-      </div>
-    </>
-  );
-}
 
 // ---------------------------------------------------------------- upcoming
 
@@ -519,7 +371,9 @@ export function UpcomingView() {
     if (useChrome.getState().focus) useChrome.setState({ focus: '' });
   }, []);
   const [base, setBase] = useState(focus || today);
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(focus ? parseYmd(focus) : new Date()));
+  // The strip shows seven days from today, then the seven after: never days already gone.
+  const stripStart = (d: string) => addDays(parseYmd(today), 7 * Math.max(0, Math.floor(dayDiff(d, today) / 7)));
+  const [weekStart, setWeekStart] = useState(() => stripStart(focus || today));
   const [active, setActive] = useState(focus || today);
   useEffect(() => {
     useChrome.setState({ day: active });
@@ -577,7 +431,7 @@ export function UpcomingView() {
   /** Shows a day: scrolls to it, or starts the list at it when it lies outside. */
   const goTo = (d: string) => {
     setActive(d);
-    setWeekStart(startOfWeek(parseYmd(d)));
+    setWeekStart(stripStart(d));
     if (days.includes(d)) scrollToDay(d);
     else {
       pending.current = d;
@@ -613,9 +467,9 @@ export function UpcomingView() {
         if (!sec || sec.getBoundingClientRect().top > line) break;
         top = d;
       }
-      const monday = startOfWeek(parseYmd(top));
+      const first = stripStart(top);
       setActive(top);
-      setWeekStart((w) => (ymd(w) === ymd(monday) ? w : monday));
+      setWeekStart((w) => (ymd(w) === ymd(first) ? w : first));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(follow);
@@ -641,12 +495,12 @@ export function UpcomingView() {
   const thisWeek = week.map(ymd);
   const monthDay = thisWeek.includes(active) ? active : (thisWeek.find((d) => d >= today) ?? thisWeek[0]);
   const month = cap(parseYmd(monthDay).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
-  const thisMonday = ymd(startOfWeek(new Date()));
+  const firstStrip = today;
   // A week arrow scrolls a list to that week; a board starts at it.
-  const toWeek = (monday: Date) => {
-    const d = ymd(monday) < today ? today : ymd(monday);
+  const toWeek = (first: Date) => {
+    const d = ymd(first) < today ? today : ymd(first);
     if (layout !== 'board') return goTo(d);
-    setWeekStart(monday);
+    setWeekStart(first);
     setActive(d);
     setBase(d);
   };
@@ -654,13 +508,13 @@ export function UpcomingView() {
   const nav = (
     <div className="week-nav">
       <span className="m">{month}</span>
-      <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= thisMonday} onClick={() => toWeek(addDays(weekStart, -7))}>
+      <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= firstStrip} onClick={() => toWeek(addDays(weekStart, -7))}>
         <Icon name="chevronLeft" size={18} />
       </button>
       <button
         className="btn ghost"
         onClick={() => {
-          setWeekStart(startOfWeek(new Date()));
+          setWeekStart(stripStart(today));
           setActive(today);
           setBase(today);
           setJump((n) => n + 1);
@@ -796,7 +650,7 @@ export function UpcomingView() {
         return (
           <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
-              <h2 className="title">{dayHeading(d)}</h2>
+              <h2 className="title"><DayTitle date={d} /></h2>
               <Planned tasks={list} />
             </div>
             <TaskGroup label={dayHeading(d)}>
@@ -809,6 +663,17 @@ export function UpcomingView() {
         );
       })}
     </div>
+  );
+}
+
+/** A day's heading: the date in bold, "Today · Sunday" after it in the quiet colour. */
+function DayTitle({ date }: { date: string }) {
+  const [day, ...rest] = dayHeading(date).split(' · ');
+  return (
+    <>
+      {day}
+      {rest.length > 0 && <span className="day-rest"> · {rest.join(' · ')}</span>}
+    </>
   );
 }
 
@@ -1229,7 +1094,7 @@ export function CompletedView() {
       {[...groups].map(([d, list]) => (
         <div className="section" key={d}>
           <div className="section-h" style={{ marginLeft: 0 }}>
-            <h2 className="title">{dayHeading(d)}</h2>
+            <h2 className="title"><DayTitle date={d} /></h2>
           </div>
           <TaskGroup label={dayHeading(d)}>
             {list.map((x) => (

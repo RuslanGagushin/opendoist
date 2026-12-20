@@ -43,7 +43,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
           (a click on it, by Enter or Space, reaches the row), next to the other buttons. */}
       <div
         className={'nav-item' + (active ? ' active' : '') + (p.archived ? ' archived' : '')}
-        style={{ paddingLeft: 8 + depth * 18 }}
+        style={{ paddingLeft: 10 + depth * 18 }}
         onClick={() => store.go({ kind: 'project', id: p.id })}
         {...(p.archived ? {} : projectDropProps(p.id))}
       >

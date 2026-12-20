@@ -448,7 +448,7 @@ kbd,
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: inherit; /* the row's own gap, so a project's name lines up with Inbox and Today */
   flex: 1;
   min-width: 0;
   align-self: stretch;
@@ -615,17 +615,13 @@ kbd,
   overflow-y: auto;
   position: relative; /* keep off-screen status regions inside the list's scrollport */
 }
+/* Every list starts at the same left edge, so switching views (a centred list, the wide
+   calendar, Today beside its panel) leaves the title where it was. A view appears at once:
+   no fade or slide on a switch, which read as the page jerking. */
 .view {
   max-width: 860px;
-  margin: 0 auto;
+  margin: 0;
   padding: 20px 28px 120px;
-  animation: view-in 0.24s var(--ease);
-}
-@keyframes view-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 .view.wide {
   --view-pad-r: 24px;
@@ -808,9 +804,40 @@ kbd,
 .section-h .cnt:empty {
   display: none;
 }
+/* a day's heading: the date leads, "Today · Sunday" follows quietly */
+.section-h .title .day-rest {
+  font-weight: 400;
+  color: var(--text-2);
+}
+/* Upcoming: each day's "Add task" waits for the pointer (or the keyboard); the field at the
+   top and the + button already add, so the line doesn't repeat under every day */
+.section[id^='day-'] {
+  position: relative;
+  margin-bottom: 36px;
+}
+/* it lies in the gap under the day's card, so showing it moves nothing */
+.section[id^='day-'] > .add-task-row {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  min-height: 32px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.section[id^='day-']:hover > .add-task-row,
+.section[id^='day-'] > .add-task-row:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .section[id^='day-'] > .add-task-row {
+    display: none;
+  }
+}
+/* a heading's actions: in the accent, but lighter than the heading they serve */
 .section-h .link {
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--fs-sm);
   padding: 2px 6px;
   border-radius: var(--r-s);
@@ -1257,14 +1284,17 @@ kbd,
   box-shadow: none;
   background: transparent;
 }
+/* "Add sub-task" reads as the panel's other offers ("Add a deadline", "Add label"): in the accent */
 .detail .add-task-row {
   box-shadow: none;
   background: transparent;
   padding: 0;
   min-height: 40px;
+  color: var(--accent-text);
 }
 .detail .add-task-row:hover {
   box-shadow: none;
+  color: var(--accent-text);
 }
 
 /* "Add task": a white field that starts with a + */
@@ -2138,9 +2168,19 @@ body.task-dragging .task-group .drop-end {
   min-height: 52px;
   padding: 8px 8px 8px 16px;
   gap: 2px;
+  container-type: inline-size;
 }
-.detail-h .check {
+.detail-h .check,
+.detail-h .icon-btn {
   margin: 0;
+  flex: none;
+}
+/* the docked panel at its usual 320px: the arrows go (↑/↓ and the list still move between
+   tasks) so the date and close keep their room */
+@container (max-width: 360px) {
+  .detail-h .hide-phone {
+    display: none;
+  }
 }
 .detail-h .sp {
   flex: 1;
@@ -2162,6 +2202,11 @@ body.task-dragging .task-group .drop-end {
   color: var(--text-2);
   font-size: var(--fs-base);
   white-space: nowrap;
+  min-width: 0;
+}
+.detail-due > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .detail-due:hover {
   background: var(--bg-hover);
@@ -2234,9 +2279,12 @@ body.task-dragging .task-group .drop-end {
   color: var(--ink);
   border: 1px solid transparent;
   border-radius: var(--r-s);
-  padding: 6px 9px /* with the 1px edge, text lines up with the plates' 10px inset */;
+  padding: 6px 9px;
+  /* the text on the column's edge, with SUB-TASKS, WHEN and DETAILS; the edit outline
+     reaches into the gutter instead */
+  margin-inline: -10px;
+  width: calc(100% + 20px);
   background: transparent;
-  width: 100%;
   resize: none;
   outline: none;
   line-height: 1.25;
@@ -2368,6 +2416,8 @@ body.task-dragging .task-group .drop-end {
     font-size: var(--fs-2xl) !important;
     letter-spacing: -0.02em;
     padding-inline: 0;
+    margin-inline: 0;
+    width: 100%;
     border-color: transparent !important;
     background: transparent !important;
   }
@@ -2461,24 +2511,6 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-pill);
   padding: 0 14px;
 }
-/* the Inbox beside Today, on windows wide enough for both */
-.rail {
-  display: none;
-}
-@media (min-width: 1240px) {
-  .rail {
-    display: flex;
-    flex-direction: column;
-    width: var(--right-width);
-    flex: none;
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100dvh;
-    border-left: 1px solid var(--line);
-    background: var(--bg-sidebar);
-  }
-}
 .rail-h {
   display: flex;
   align-items: baseline;
@@ -2497,35 +2529,6 @@ body.task-dragging .task-group .drop-end {
 .rail-h .cnt {
   color: var(--text-2);
   font-size: var(--fs-base);
-}
-.rail-b {
-  overflow-y: auto;
-  padding: 0 10px 24px;
-}
-.rail-gh {
-  margin: 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-2);
-  padding: 14px 8px 2px;
-}
-.rail .task:hover,
-.rail .add-task-row:hover {
-  background: var(--bg);
-}
-/* the same plain "+ Add task" line as under a list, not a field of its own */
-.rail .add-task-row {
-  margin-top: 4px;
-}
-.rail-more {
-  padding: 8px;
-  text-align: left;
-  font-size: var(--fs-base);
-}
-.rail-empty {
-  color: var(--text-2);
-  padding: 16px 8px;
-  margin: 0;
 }
 
 @media (max-width: 767px) {
@@ -2695,7 +2698,8 @@ body.task-dragging .task-group .drop-end {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  min-height: 8.25rem;
+  /* a quiet week stays low; a busy day grows its week to show four tasks before "+N more" */
+  min-height: 6.5rem;
   padding: 8px;
 }
 .cal-cell + .cal-cell {
@@ -2733,11 +2737,9 @@ body.task-dragging .task-group .drop-end {
 .cal-cell.out .cal-day-number {
   color: var(--text-2);
 }
-/* today: one filled blue disc, the same mark on every calendar */
+/* today: its number in the accent; the blue frame of the chosen day is the only outline */
 .cal-cell.today .cal-day-number {
-  border-radius: 50%;
-  background: var(--d-today);
-  color: var(--on-today);
+  color: var(--d-today);
   font-weight: 700;
 }
 .cal-date:focus-visible,
@@ -2951,16 +2953,14 @@ body.task-dragging .task-group .drop-end {
   .cal-cell.out .cal-day-number {
     color: var(--text-3);
   }
-  /* today: the filled blue disc; another chosen day: an accent ring */
+  /* today: its number in the accent; the chosen day (today too): an accent ring */
   .cal-cell.today .cal-day-number {
-    background: var(--d-today);
-    color: var(--on-today);
+    color: var(--d-today);
     font-weight: 700;
   }
-  .cal-cell.sel:not(.today) .cal-day-number {
+  .cal-cell.sel .cal-day-number {
     box-shadow: inset 0 0 0 1.5px var(--accent);
     color: var(--accent-text);
-    font-weight: 600;
   }
   .cal-dots {
     display: flex;
@@ -3006,12 +3006,22 @@ body.task-dragging .task-group .drop-end {
     margin: 0;
     padding: 8px 4px;
   }
+  /* the day's tasks in one white card with hairline rows, as every other list */
+  .cal-agenda-list {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
   .cal-agenda-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     min-height: 48px;
-    padding: 0 4px;
+    padding: 0 12px;
+  }
+  .cal-agenda-row + .cal-agenda-row {
+    border-top: 1px solid var(--line);
   }
   .cal-agenda-row .check {
     margin-top: 0;
@@ -3613,6 +3623,16 @@ body.task-dragging .task-group .drop-end {
   .task:not(.done) .body {
     padding-right: 44px;
   }
+  /* A touch phone has no ⋯ on the row: a swipe completes or reschedules, a long press
+     reorders, and a tap opens the task, whose panel holds every other action. */
+  @media (hover: none) and (pointer: coarse) {
+    .task .hover-acts {
+      display: none;
+    }
+    .task:not(.done) .body {
+      padding-right: 0;
+    }
+  }
   .fab {
     display: grid;
   }
@@ -3633,26 +3653,45 @@ body.task-dragging .task-group .drop-end {
   .scrim.sheet .editor .fields {
     padding: 16px 16px 0;
   }
+  /* one row that scrolls: its right edge fades, so the cut chip reads as "more this way";
+     the spacer at the end lets the last chip clear the fade */
   .scrim.sheet .editor .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
     margin: 0 -16px;
     padding: 12px 16px;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
+    mask-image: linear-gradient(to left, transparent, #000 32px);
+  }
+  .scrim.sheet .editor .chips::after {
+    content: '';
+    flex: 0 0 16px;
   }
   .scrim.sheet .editor .chips::-webkit-scrollbar {
     display: none;
   }
   .scrim.sheet .chip {
-    min-height: 34px;
+    position: relative;
+    min-height: 36px;
     padding: 0 12px;
     flex: none;
   }
+  /* drawn at 36px, taken at 44px: the row's 12px padding has room for the rest */
+  .scrim.sheet .chip::before {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
   .scrim.sheet .chip.has-x {
-    padding-right: 32px;
+    padding-right: 40px;
   }
   .scrim.sheet .chip-x {
-    right: 8px;
+    right: 6px;
+    z-index: 1;
+  }
+  .scrim.sheet .chip-x::after {
+    inset: -12px;
   }
   .scrim.sheet .editor .foot {
     padding: 8px 12px 8px 8px;
@@ -3785,7 +3824,9 @@ body.task-dragging .task-group .drop-end {
   }
   .nav-item,
   .menu-item,
-  .add-task-row {
+  .add-task-row,
+  .prop .v,
+  .prop .v.empty {
     min-height: 44px;
   }
   .btn {
@@ -4383,6 +4424,10 @@ label.settings-row {
 .browse-group .sb-group {
   margin-top: 0;
 }
+/* a project's row as tall as the 48px rows above it */
+.browse-group .sb-group .nav-item {
+  padding-block: 2px;
+}
 .browse-user {
   display: flex;
   align-items: center;
@@ -4414,17 +4459,15 @@ label.settings-row {
   color: var(--text-3);
 }
 .browse-group .sb-group-h {
-  padding: 4px 4px 4px 10px;
+  min-height: 44px;
+  padding: 0 4px 0 10px;
 }
 
 /* ---------- reduced motion ----------
-   Less movement, same feedback: overlays, rows and views fade instead of sliding or
+   Less movement, same feedback: overlays and rows fade instead of sliding or
    scaling, presses stop shrinking, and the completed row fades out in place. Colour
    and state changes (the filled tick, the strikethrough, focus rings) stay. */
 @media (prefers-reduced-motion: reduce) {
-  .view {
-    animation: fade-in 0.15s ease;
-  }
   .modal,
   .scrim.sheet .modal,
   .scrim.full .detail,
@@ -4461,22 +4504,12 @@ label.settings-row {
   }
 }
 
-/* Today */
-.rail-more {
-  color: var(--accent-text);
-}
-.panel-switch,
-.panel-week-nav,
 .offline-toggle {
   display: flex;
   align-items: center;
   gap: 4px;
   justify-content: space-between;
   padding: 10px;
-}
-.panel-switch {
-  border-bottom: 1px solid var(--line);
-  padding: 10px 10px 10px 16px;
 }
 /* a segmented control, as Tickbase's: a grey track, the chosen part a white plate */
 .segmented {
@@ -4508,46 +4541,6 @@ label.settings-row {
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-.panel-days button {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  border-radius: var(--r-s);
-  font-size: var(--fs-base);
-  min-height: 34px;
-  color: var(--text-2);
-  font-weight: 500;
-}
-.panel-days button:hover {
-  background: var(--bg-hover);
-}
-.panel-days button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.panel-days {
-  display: flex;
-  gap: 2px;
-}
-.panel-days button {
-  flex-direction: column;
-  padding: 6px 0;
-  font-size: var(--fs-xs);
-}
-.panel-days b {
-  font-size: var(--fs-md);
-}
-.rail-toggle svg {
-  transform: scaleX(-1);
-}
-@media (max-width: 1239px) {
-  .icon-btn.rail-toggle {
-    display: none;
-  }
 }
 .detail-dock {
   position: relative;
@@ -4726,9 +4719,6 @@ label.settings-row {
     display: none;
   }
 }
-.panel-days button.over {
-  outline: 2px solid var(--accent);
-}
 @media (max-width: 767px) {
   .tabbar button {
     font-size: var(--fs-xs);
@@ -4740,22 +4730,6 @@ label.settings-row {
   color: var(--d-today);
   font-size: var(--fs-base);
   font-weight: 600;
-}
-/* The panel's week: the chosen day is a neutral wash, today's number the blue disc. */
-.panel-days button[aria-pressed='true'] {
-  background: var(--bg-hover);
-  color: var(--ink);
-}
-.panel-days button b {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-}
-.panel-days button.today b {
-  background: var(--d-today);
-  color: var(--on-today);
 }
 @media (max-width: 767px) {
   /* The time leads the meta line instead of taking a column, so the title keeps the width. */

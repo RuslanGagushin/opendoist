@@ -90,7 +90,7 @@ function AgendaRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
 }
 
 /** One-line plates a desktop day cell shows before "+N more". */
-const CELL_TASKS = 3;
+const CELL_TASKS = 4;
 
 const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 

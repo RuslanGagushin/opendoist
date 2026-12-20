@@ -2,6 +2,7 @@
 // main process, which shows them as system notifications even with the window
 // hidden in the tray. (Android schedules its own alarms: see widget.ts.)
 import { upcomingReminders } from './reminders';
+import { useLayout } from '../store/layout';
 import { useStore } from '../store/store';
 
 export function initDesktopNotifications() {
@@ -13,15 +14,22 @@ export function initDesktopNotifications() {
   const push = () => {
     timer = null;
     const s = useStore.getState();
-    const items = s.token ? upcomingReminders(s.reminders, s.tasks) : [];
+    const minutes = useLayout.getState().autoReminder;
+    const items = s.token ? upcomingReminders(s.reminders, s.tasks, 7, minutes) : [];
     // Snoozed reminders are no longer upcoming, but stay valid while their task is open.
     const open = new Set(s.tasks.filter((task) => !task.completed_at && !task.deleted_at).map((task) => task.id));
     const active = s.token ? s.reminders.filter((r) => open.has(r.task_id) && !r.deleted_at && !r.dismissed_at).map((r) => r.id) : [];
+    if (s.token && minutes >= 0) {
+      for (const task of s.tasks) if (open.has(task.id) && task.due?.time && !task.skipped) active.push('auto:' + task.id);
+    }
     const key = JSON.stringify([items, active]);
     if (key === last) return;
     last = key;
     native.setReminders!(items, active);
   };
+  useLayout.subscribe((s, prev) => {
+    if (s.autoReminder !== prev.autoReminder) push();
+  });
   useStore.subscribe((s, prev) => {
     if (s.token !== prev.token) {
       native.setReminders!([], []);

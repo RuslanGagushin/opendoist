@@ -4,6 +4,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import type { Task } from '../api/types';
 import { todayYmd } from './dates';
 import { fireAt, upcomingReminders } from './reminders';
+import { useLayout } from '../store/layout';
 import { useStore } from '../store/store';
 import { handleBack } from './back';
 
@@ -14,7 +15,7 @@ interface LaunchAction {
 }
 
 interface WidgetPlugin {
-  setData(o: { server: string; token: string; tasks: unknown[]; projects: unknown[]; reminders: unknown[] }): Promise<void>;
+  setData(o: { server: string; token: string; autoMinutes: number; pendingTasks: string[]; tasks: unknown[]; projects: unknown[]; reminders: unknown[] }): Promise<void>;
   notificationStatus(): Promise<{ notifications: 'granted' | 'denied' | 'prompt'; exactAlarms: boolean }>;
   requestNotifications(): Promise<{ notifications: 'granted' | 'denied' | 'prompt' }>;
   openExactAlarmSettings(): Promise<void>;
@@ -38,6 +39,7 @@ function slim(t: Task) {
     title: t.title,
     priority: t.priority,
     due: t.due,
+    deadline: t.deadline,
     project_id: t.project_id,
     parent_id: t.parent_id,
     position: t.position,
@@ -135,8 +137,9 @@ export function initWidget() {
       void Widget.clear();
       return;
     }
-    // Tasks not yet on the server stay out: a checkbox on the widget needs a server id.
-    const tasks = s.tasks.filter((x) => !x.id.startsWith('tmp:') && !x.completed_at).map(slim);
+    // Native alarms need unsynced tasks too. The widget hides their checkboxes.
+    const tasks = s.tasks.filter((x) => !x.completed_at).map(slim);
+    const autoMinutes = useLayout.getState().autoReminder;
     const projects = s.projects
       .filter((p) => !p.id.startsWith('tmp:'))
       .map((p) => ({ id: p.id, name: p.name, color: p.color, position: p.position, archived: p.archived ?? false }));
@@ -144,7 +147,7 @@ export function initWidget() {
     // device's zone); the phone sets an alarm for each one due in the coming week.
     const byId = new Map(s.tasks.map((t) => [t.id, t]));
     const reminders = s.reminders
-      .filter((r) => !r.id.startsWith('tmp:') && !r.task_id.startsWith('tmp:') && !r.deleted_at)
+      .filter((r) => !r.deleted_at)
       .map((r) => ({
         id: r.id,
         task_id: r.task_id,
@@ -153,24 +156,29 @@ export function initWidget() {
         fire_at: fireAt(r, byId.get(r.task_id)),
         dismissed_at: r.dismissed_at,
       }));
-    const payload = { server: s.server, token: s.token, tasks, projects, reminders };
+    const payload = { server: s.server, token: s.token, autoMinutes, pendingTasks: [...s.pendingTasks], tasks, projects, reminders };
     // Android 13+ asks before an app may notify: ask once there is a reminder to deliver.
-    if (!askedPermission && upcomingReminders(s.reminders, s.tasks).length) {
+    if (!askedPermission && upcomingReminders(s.reminders, s.tasks, 7, autoMinutes).length) {
       askedPermission = true;
       void Widget.requestNotifications().catch(() => {});
     }
     const key = JSON.stringify(payload);
     if (key === last) return;
     last = key;
-    void Widget.setData(payload);
+    void Widget.setData(payload).catch(() => {
+      if (last === key) last = '';
+    });
   };
+  useLayout.subscribe((s, prev) => {
+    if (s.autoReminder !== prev.autoReminder) push();
+  });
   useStore.subscribe((s, prev) => {
     if (s.loaded && !prev.loaded) void adoptWidgetCompletions(Widget).catch(() => {});
     if (s.token !== prev.token) {
       if (prev.token && s.token) void Widget.clear();
       push();
-    } else if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders) {
-      if (!timer) timer = setTimeout(push, 1000);
+    } else if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders || s.pending !== prev.pending) {
+      if (!timer) timer = setTimeout(push, 250);
     }
   });
   push();
@@ -191,6 +199,8 @@ export function initWidget() {
   });
   void check();
   document.addEventListener('visibilitychange', () => {
+    if (timer) clearTimeout(timer);
+    push();
     if (!document.hidden) void check();
   });
 }

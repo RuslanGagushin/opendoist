@@ -58,19 +58,27 @@ export interface Upcoming {
 }
 
 /** Reminders of open tasks that fire in the coming days, soonest first. */
-export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7): Upcoming[] {
+export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7, autoMinutes = 0): Upcoming[] {
   const now = Date.now();
   const until = now + days * 86_400_000;
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const out: Upcoming[] = [];
   for (const r of reminders) {
     if (r.deleted_at || r.dismissed_at || r.kind === 'arrive' || r.kind === 'leave') continue;
-    if (r.id.startsWith('tmp:') || r.task_id.startsWith('tmp:')) continue; // not on the server yet
     const task = byId.get(r.task_id);
     if (!task || task.completed_at || task.deleted_at) continue;
     const when = fireAt(r, task);
     if (when === null || when <= now || when > until) continue;
     out.push({ id: r.id, taskId: task.id, title: task.title, fireAt: when });
+  }
+  if (autoMinutes >= 0) {
+    const manual = new Set(out.map((r) => r.taskId + '@' + Math.floor(r.fireAt / 60_000)));
+    for (const task of tasks) {
+      if (!task.due?.time || task.completed_at || task.deleted_at || task.skipped) continue;
+      const when = at(task.due.date, task.due.time) - autoMinutes * 60_000;
+      if (!(when > now && when <= until) || manual.has(task.id + '@' + Math.floor(when / 60_000))) continue;
+      out.push({ id: 'auto:' + task.id, taskId: task.id, title: task.title, fireAt: when });
+    }
   }
   return out.sort((a, b) => a.fireAt - b.fireAt);
 }

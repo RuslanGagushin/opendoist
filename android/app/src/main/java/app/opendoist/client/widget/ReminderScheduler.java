@@ -42,6 +42,7 @@ public final class ReminderScheduler {
             Map<String, JSONObject> tasks = WidgetStore.taskObjects(app);
             Set<String> pending = WidgetStore.pending(app);
             long t0 = System.currentTimeMillis();
+            Set<String> manual = new HashSet<>();
             try {
                 JSONArray rs = new JSONArray(WidgetStore.remindersJson(app));
                 for (int i = 0; i < rs.length(); i++) {
@@ -54,11 +55,32 @@ public final class ReminderScheduler {
                     if (task == null || task.optLong("completed_at", 0) > 0 || task.optLong("deleted_at", 0) > 0) continue;
                     if (pending.contains(task.optString("id"))) continue;
                     long when = fireAt(r, task);
-                    if (when <= t0 || when > t0 + WINDOW_MS) continue;
-                    set(am, app, when, fireIntent(app, id, task.optString("id"), task.optString("title"), when, false));
+                    if (when <= t0 || when > t0 + WINDOW_MS) {
+                        keepPending(before, now, id, when, t0);
+                        continue;
+                    }
+                    set(am, when, fireIntent(app, id, task.optString("id"), task.optString("title"), when, false));
+                    now.add(id);
+                    manual.add(task.optString("id") + "@" + when / 60_000);
+                }
+            } catch (org.json.JSONException error) {
+                android.util.Log.w("OpenDoist", "Invalid reminder data", error);
+            }
+            int minutes = WidgetStore.autoMinutes(app);
+            if (minutes >= 0) {
+                for (JSONObject task : tasks.values()) {
+                    String taskId = task.optString("id");
+                    if (pending.contains(taskId)) continue;
+                    long when = automaticTime(task, minutes);
+                    String id = "auto:" + taskId;
+                    if (when <= t0 || when > t0 + WINDOW_MS) {
+                        keepPending(before, now, id, when, t0);
+                        continue;
+                    }
+                    if (manual.contains(taskId + "@" + when / 60_000)) continue;
+                    set(am, when, fireIntent(app, id, taskId, task.optString("title"), when, false));
                     now.add(id);
                 }
-            } catch (Exception ignored) {
             }
         }
 
@@ -78,12 +100,17 @@ public final class ReminderScheduler {
         }
     }
 
+    // An inexact alarm can still be waiting for delivery when a refresh runs.
+    private static void keepPending(Set<String> before, Set<String> now, String id, long when, long clock) {
+        if (before.contains(id) && when <= clock && clock - when < AlarmManager.INTERVAL_HOUR) now.add(id);
+    }
+
     /** Snooze: the same reminder again in ten minutes. */
     static void snooze(Context c, String reminderId, String taskId, String title) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         long when = System.currentTimeMillis() + 10 * 60_000;
-        set(am, c, when, fireIntent(c, reminderId, taskId, title, when, true));
+        set(am, when, fireIntent(c, reminderId, taskId, title, when, true));
     }
 
     /** One PendingIntent per reminder (and one more for its snooze), told apart by their data URI. */
@@ -99,14 +126,17 @@ public final class ReminderScheduler {
     }
 
     /** Exact when Android allows it (otherwise it may come a few minutes late), and also in Doze. */
-    private static void set(AlarmManager am, Context c, long when, PendingIntent pi) {
-        boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
-        if (Build.VERSION.SDK_INT >= 23) {
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
-        } else {
-            am.setExact(AlarmManager.RTC_WAKEUP, when, pi);
+    private static void set(AlarmManager am, long when, PendingIntent pi) {
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+                return;
+            } catch (SecurityException denied) {
+                // Exact alarm permission may change between checking and scheduling.
+                android.util.Log.w("OpenDoist", "Using an inexact reminder", denied);
+            }
         }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
     }
 
     /**
@@ -128,6 +158,14 @@ public final class ReminderScheduler {
             if (base > 0) return base + offset;
         }
         return r.isNull("fire_at") ? 0 : r.optLong("fire_at", 0);
+    }
+
+    static long automaticTime(JSONObject task, int minutes) {
+        if (minutes < 0 || task.optLong("completed_at") > 0 || task.optLong("deleted_at") > 0
+                || task.optBoolean("skipped")) return 0;
+        JSONObject due = task.optJSONObject("due");
+        if (due == null || due.isNull("time") || due.optString("time").isEmpty()) return 0;
+        return at(due.optString("date"), due.optString("time")) - minutes * 60_000L;
     }
 
     private static long at(String date, String time) {

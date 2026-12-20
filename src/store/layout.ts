@@ -18,6 +18,7 @@ export const shortcuts = ['inbox', 'upcoming', 'search', 'calendar', 'completed'
 type Shortcut = (typeof shortcuts)[number];
 
 interface Layout {
+  autoReminder: number; // minutes before a timed task, -1 disables automatic reminders
   density: (typeof densities)[number];
   panel: 'inbox' | 'calendar';
   hidden: boolean;
@@ -30,6 +31,7 @@ interface Layout {
 export const useLayout = create<Layout>()(
   persist<Layout>(
     () => ({
+      autoReminder: 0,
       density: 'Comfortable',
       panel: 'inbox',
       hidden: false,

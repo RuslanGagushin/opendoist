@@ -37,6 +37,8 @@ public final class WidgetStore {
     private static final String K_LIST = "list_";
     private static final String K_OPACITY = "opacity_";
     private static final String K_REMINDERS = "reminders";
+    private static final String K_AUTO = "auto_minutes";
+    private static final String K_LOCAL = "local_task_ids";
     private static final String K_SCHEDULED = "scheduled_reminders";
 
     public static final String LIST_TODAY = "today";
@@ -65,6 +67,36 @@ public final class WidgetStore {
 
     public static String token(Context c) {
         return prefs(c).getString(K_TOKEN, null);
+    }
+
+    static int autoMinutes(Context c) {
+        return prefs(c).getInt(K_AUTO, 0);
+    }
+
+    static void setAlarmOptions(Context c, int minutes, JSONArray local) {
+        Set<String> ids = new HashSet<>();
+        if (local != null) {
+            for (int i = 0; i < local.length(); i++) ids.add(local.optString(i));
+        }
+        prefs(c).edit().putInt(K_AUTO, minutes).putStringSet(K_LOCAL, ids).apply();
+    }
+
+    // Background downloads must not undo local creates, edits or deletions waiting for sync.
+    static String mergeLocal(Context c, JSONArray remote, boolean reminders) throws JSONException {
+        Set<String> ids = prefs(c).getStringSet(K_LOCAL, Collections.emptySet());
+        if (ids.isEmpty()) return remote.toString();
+        String field = reminders ? "task_id" : "id";
+        JSONArray local = new JSONArray(prefs(c).getString(reminders ? K_REMINDERS : K_TASKS, "[]"));
+        JSONArray merged = new JSONArray();
+        for (int i = 0; i < remote.length(); i++) {
+            JSONObject row = remote.getJSONObject(i);
+            if (!ids.contains(row.optString(field))) merged.put(row);
+        }
+        for (int i = 0; i < local.length(); i++) {
+            JSONObject row = local.getJSONObject(i);
+            if (ids.contains(row.optString(field))) merged.put(row);
+        }
+        return merged.toString();
     }
 
     public static void setData(Context c, String tasksJson, String projectsJson) {
@@ -109,7 +141,7 @@ public final class WidgetStore {
         SharedPreferences.Editor edit = prefs(c).edit();
         for (String id : pending(c)) edit.remove("occurrence_" + id);
         claimed.clear();
-        edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).apply();
+        edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).remove(K_LOCAL).remove(K_AUTO).apply();
     }
 
     // ---- completions made on the widget -----------------------------------
@@ -249,7 +281,7 @@ public final class WidgetStore {
                 if (o.optLong("completed_at", 0) > 0 || o.optLong("deleted_at", 0) > 0) continue;
                 if (o.optBoolean("skipped", false)) continue;
                 String id = o.optString("id");
-                if (pending.contains(id)) continue;
+                if (id.startsWith("tmp:") || pending.contains(id)) continue;
                 Task t = new Task();
                 t.id = id;
                 t.title = o.optString("title");
@@ -319,7 +351,7 @@ public final class WidgetStore {
                 if (o.isNull("parent_id") || !parent.equals(o.optString("parent_id"))) continue;
                 if (o.optLong("completed_at", 0) > 0 || o.optLong("deleted_at", 0) > 0) continue;
                 String child = o.optString("id");
-                if (!out.contains(child)) out.add(child);
+                if (!child.startsWith("tmp:") && !out.contains(child)) out.add(child);
             }
         }
         return out;

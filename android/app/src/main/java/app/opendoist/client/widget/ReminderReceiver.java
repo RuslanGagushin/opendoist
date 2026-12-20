@@ -12,6 +12,8 @@ import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -49,7 +51,16 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         switch (action) {
             case ACTION_FIRE:
-                if (reminderId != null && taskId != null) show(app, reminderId, taskId, title, intent.getLongExtra(EXTRA_WHEN, System.currentTimeMillis()));
+                if (reminderId == null || taskId == null) return;
+                long when = intent.getLongExtra(EXTRA_WHEN, System.currentTimeMillis());
+                if (reminderId.startsWith("auto:")) {
+                    JSONObject task = WidgetStore.taskObjects(app).get(taskId);
+                    if (task == null || WidgetStore.pending(app).contains(taskId)) return;
+                    long expected = ReminderScheduler.automaticTime(task, WidgetStore.autoMinutes(app));
+                    boolean snoozed = intent.getData() != null && "snooze".equals(intent.getData().getHost());
+                    if (expected <= 0 || (snoozed ? expected > when : expected != when)) return;
+                }
+                show(app, reminderId, taskId, title, when);
                 break;
             case ACTION_DONE:
                 cancel(app, reminderId);
@@ -66,6 +77,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 break;
             case ACTION_DISMISS:
                 cancel(app, reminderId);
+                if (reminderId == null || reminderId.startsWith("auto:") || reminderId.startsWith("tmp:")) break;
                 background(app, () -> {
                     try {
                         WidgetApi.dismissReminder(app, reminderId);
@@ -145,9 +157,12 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
-                .setContentIntent(content)
-                .addAction(0, c.getString(R.string.reminder_done), action(c, ACTION_DONE, reminderId, taskId, title, 1))
-                .addAction(0, c.getString(R.string.reminder_snooze), action(c, ACTION_SNOOZE, reminderId, taskId, title, 2))
+                .setContentIntent(content);
+        // A local task has no server endpoint yet.
+        if (!taskId.startsWith("tmp:")) {
+            b.addAction(0, c.getString(R.string.reminder_done), action(c, ACTION_DONE, reminderId, taskId, title, 1));
+        }
+        b.addAction(0, c.getString(R.string.reminder_snooze), action(c, ACTION_SNOOZE, reminderId, taskId, title, 2))
                 .addAction(0, c.getString(R.string.reminder_dismiss), action(c, ACTION_DISMISS, reminderId, taskId, title, 3));
         try {
             NotificationManagerCompat.from(c).notify(notificationId(reminderId), b.build());

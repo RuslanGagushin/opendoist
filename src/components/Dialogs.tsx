@@ -396,6 +396,22 @@ function AccountSettings() {
   );
 }
 
+function AutomaticReminderSetting() {
+  const minutes = useLayout((s) => s.autoReminder);
+  return (
+    <SettingsRow label={t('autoReminder')} hint={t('autoReminderHint')}>
+      <select className="layout-choice" aria-label={t('autoReminder')} value={minutes}
+        onChange={(e) => useLayout.setState({ autoReminder: Number(e.target.value) })}>
+        <option value={-1}>{t('autoReminderOff')}</option>
+        <option value={0}>{t('reminderAtTime')}</option>
+        {[5, 10, 15, 30, 60].map((n) => (
+          <option key={n} value={n}>{t('reminderBefore', { t: t('minutesN', { n }) })}</option>
+        ))}
+      </select>
+    </SettingsRow>
+  );
+}
+
 /** Notification options: tray and login on the desktop, permissions on Android. */
 function NotificationSettings() {
   const native = window.otNative;
@@ -420,6 +436,7 @@ function NotificationSettings() {
     };
     return (
       <SettingsGroup title="notifications">
+        <AutomaticReminderSetting />
         <CheckRow
           label={t('backgroundRun')}
           hint={t('backgroundRunHint')}
@@ -432,9 +449,10 @@ function NotificationSettings() {
     );
   }
   if (onAndroid) {
-    if (!android) return null;
+    if (!android) return <SettingsGroup title="notifications"><AutomaticReminderSetting /></SettingsGroup>;
     return (
       <SettingsGroup title="notifications">
+        <AutomaticReminderSetting />
         {android.notifications !== 'granted' && (
           <SettingsRow label={t('notifications')}>
             <button className="btn secondary" onClick={() => androidNotifications.request().then(reload)}>

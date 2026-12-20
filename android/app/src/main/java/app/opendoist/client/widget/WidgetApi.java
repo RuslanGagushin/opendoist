@@ -2,6 +2,7 @@ package app.opendoist.client.widget;
 
 import android.content.Context;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -132,6 +133,7 @@ public final class WidgetApi {
             ids = WidgetStore.withOpenSubtasks(c, taskId);
             WidgetStore.addPending(c, ids);
         }
+        ReminderScheduler.reschedule(c);
         TaskWidgetProvider.updateAll(c);
         boolean sent = false;
         for (String id : ids) {
@@ -161,19 +163,19 @@ public final class WidgetApi {
             Response tasks = call(c, token, "GET", "/tasks", null);
             Response projects = call(c, token, "GET", "/projects", null);
             if (tasks.status == 200 && projects.status == 200) {
-                String taskData = new JSONObject(tasks.body).getJSONArray("tasks").toString();
+                JSONArray taskData = new JSONObject(tasks.body).getJSONArray("tasks");
                 String projectData = new JSONObject(projects.body).getJSONArray("projects").toString();
                 synchronized (WidgetStore.class) {
                     if (!token.equals(WidgetStore.token(c))) return;
-                    WidgetStore.setData(c, taskData, projectData);
+                    WidgetStore.setData(c, WidgetStore.mergeLocal(c, taskData, false), projectData);
                 }
             }
             Response reminders = call(c, token, "GET", "/reminders", null);
             if (reminders.status == 200) {
-                String data = new JSONObject(reminders.body).getJSONArray("reminders").toString();
+                JSONArray data = new JSONObject(reminders.body).getJSONArray("reminders");
                 synchronized (WidgetStore.class) {
                     if (!token.equals(WidgetStore.token(c))) return;
-                    WidgetStore.setReminders(c, data);
+                    WidgetStore.setReminders(c, WidgetStore.mergeLocal(c, data, true));
                 }
             }
         } catch (Exception ignored) {

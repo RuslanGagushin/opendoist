@@ -120,10 +120,15 @@ test('a relative reminder gets its firing time from the server', async () => {
   const t = await c.create<Task>('tasks', { title: 'Remind', project_id: project.id, due: { date: ymd(2), time: '10:00' } }, newKey());
   const r = await c.create<Reminder>('reminders', { task_id: t.id, kind: 'relative', offset_minutes: -30 }, newKey());
   assert.equal(r.task_id, t.id);
-  const listed = (await c.reminders()).find((x) => x.id === r.id)!;
-  assert.ok(listed);
+  // Compare server instants. Reading local minutes fails in half-hour time zones.
+  const atDue = await c.create<Reminder>('reminders', { task_id: t.id, kind: 'relative', offset_minutes: 0 }, newKey());
+  const reminders = await c.reminders();
+  const listed = reminders.find((x) => x.id === r.id)!;
+  const baseline = reminders.find((x) => x.id === atDue.id)!;
   assert.equal(typeof listed.fire_at, 'number');
-  assert.equal(new Date(listed.fire_at!).getMinutes(), 30);
+  assert.equal(typeof baseline.fire_at, 'number');
+  assert.equal(baseline.fire_at! - listed.fire_at!, 30 * 60_000);
+  await c.remove('reminders', atDue.id);
   await c.remove('reminders', r.id);
 });
 

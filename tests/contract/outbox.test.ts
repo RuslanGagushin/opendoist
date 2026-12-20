@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { newKey } from '../../src/api/client';
-import type { Project, Section, Task } from '../../src/api/types';
+import type { Project, Reminder, Section, Task } from '../../src/api/types';
 import { copyOnDrop, dragIds, laterChoices, moveBoardTasks, moveTasksToProject, moveTasksToToday, taskDragOver, TASK_TYPE, toSomeday } from '../../src/lib/taskDrag';
 import { adoptWidgetCompletions } from '../../src/lib/widget';
-import { awayTasks, useStore } from '../../src/store/store';
-import { SERVER, signedIn, ymd } from './helpers';
+import { awayTasks, useStore, viewFromHash } from '../../src/store/store';
+import { SERVER, signedIn, until, ymd } from './helpers';
 
 const state = useStore.getState;
 const task = (id: string) => state().tasks.find((x) => x.id === id);
@@ -337,4 +337,100 @@ test('late refresh and write responses cannot restore signed-out data', async (t
   assert.equal(state().tasks.length, 0);
   assert.equal(localStorage.getItem('ot.cache'), null);
   assert.equal(state().pending, 1);
+});
+
+test('sign in again after the sign-out above', async () => {
+  const client = await signedIn();
+  await state().signIn(SERVER, client.token!);
+});
+
+test('Undo of a recurring completion restores the date and removes its record, offline too', async (t) => {
+  for (const offline of [false, true]) {
+    const daily = await create('Undo daily ' + offline, { due: { date: ymd(0), time: '10:00' }, recurrence: 'every day' });
+    await state().refresh();
+    const native = window.otNative!;
+    const request = native.request;
+    let down = offline;
+    const mock = t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
+      if (down) throw new Error('offline');
+      return request(env);
+    });
+    await state().completeTasks([daily.id]);
+    await state().flush();
+    await state().toasts.at(-1)!.action!.run();
+    assert.equal(task(daily.id)?.due?.date, ymd(0), 'the date comes back at once');
+    down = false;
+    await state().flush();
+    assert.equal(state().pending, 0);
+    const remote = await state().client().tasks();
+    assert.equal(remote.find((x) => x.id === daily.id)?.due?.date, ymd(0));
+    assert.ok(!remote.some((x) => x.series_id === daily.id), 'no completion record is left');
+    mock.mock.restore();
+  }
+});
+
+test('a refused write is refreshed even when the next write has to wait for the network', async (t) => {
+  const a = await create('Refused');
+  const b = await create('Waiting');
+  await state().refresh();
+  const native = window.otNative!;
+  const request = native.request;
+  let patches = 0;
+  t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
+    if (env.method === 'PATCH' && ++patches === 1) return { status: 422, headers: {}, body: '{"error":"invalid"}' };
+    if (env.method === 'PATCH' && patches === 2) throw new Error('offline');
+    return request(env);
+  });
+  await state().updateTask(a.id, { title: 'Never saved' });
+  await state().updateTask(b.id, { title: 'Saved later' });
+  await state().flush();
+  assert.equal(state().pending, 1);
+  await state().flush();
+  assert.equal(state().pending, 0);
+  assert.ok(await until(() => task(a.id)?.title === 'Refused'));
+  assert.equal(task(b.id)?.title, 'Saved later');
+});
+
+test('a failed reminder download keeps the cached reminders and is retried', async (t) => {
+  const item = await create('Reminded', { due: { date: ymd(1), time: '10:00' } });
+  const r = await state().client().create<Reminder>('reminders', { task_id: item.id, kind: 'relative', offset_minutes: 0 }, newKey());
+  await state().refresh();
+  assert.ok(state().reminders.some((x) => x.id === r.id));
+  const native = window.otNative!;
+  const request = native.request;
+  const mock = t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
+    if (new URL(env.url).pathname.endsWith('/reminders')) return { status: 503, headers: {}, body: '{}' };
+    return request(env);
+  });
+  await state().refresh();
+  assert.equal(state().offline, true);
+  assert.ok(state().reminders.some((x) => x.id === r.id));
+  mock.mock.restore();
+  await state().pull();
+  assert.equal(state().offline, false);
+  assert.ok(state().reminders.some((x) => x.id === r.id));
+});
+
+test('with keep_open_subtasks a completed parent leaves its open children open', async () => {
+  const parent = await create('Kept parent');
+  const child = await create('Kept child', { parent_id: parent.id });
+  await state().refresh();
+  useStore.setState({ keepOpenSubtasks: true });
+  try {
+    await state().completeTasks([parent.id]);
+    await state().flush();
+    assert.ok(task(parent.id)?.completed_at);
+    assert.ok(!task(child.id)?.completed_at);
+  } finally {
+    useStore.setState({ keepOpenSubtasks: false });
+  }
+});
+
+test('a malformed link opens Today instead of failing', () => {
+  location.hash = '#/search/50%';
+  try {
+    assert.deepEqual(viewFromHash(), { kind: 'today' });
+  } finally {
+    location.hash = '';
+  }
 });

@@ -29,7 +29,26 @@ export function fmtWhen(ms: number): string {
   return new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-function at(date: string, time: string | undefined): number {
+function at(date: string, time?: string, tz?: string): number {
+  if (tz) {
+    const wall = Date.parse(`${date}T${time || '09:00'}:00Z`);
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+      });
+      // Recheck the offset at the resulting instant in case the date crosses a DST change.
+      let instant = wall;
+      for (let i = 0; i < 2; i++) {
+        const p = Object.fromEntries(fmt.formatToParts(instant).map(({ type, value }) => [type, Number(value)]));
+        const delta = wall - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+        if (!delta) break;
+        instant += delta;
+      }
+      return instant;
+    } catch {
+      // Unknown zone on this device: use the local clock.
+    }
+  }
   const d = parseYmd(date);
   const [h, m] = (time ?? '09:00').split(':').map(Number);
   d.setHours(h, m, 0, 0);
@@ -43,11 +62,13 @@ function at(date: string, time: string | undefined): number {
  * does: from the due time, or 09:00 on a date without a time.
  */
 export function fireAt(r: Reminder, task: Task | undefined): number | null {
-  if (task) {
-    if (r.kind === 'relative' && task.due) return at(task.due.date, task.due.time) + (r.offset_minutes ?? 0) * 60_000;
-    if (r.kind === 'deadline' && task.deadline) return at(task.deadline, undefined) + (r.offset_minutes ?? 0) * 60_000;
+  const offset = (r.offset_minutes ?? 0) * 60_000;
+  if (r.kind === 'relative') {
+    const due = task?.due;
+    return due ? at(due.date, due.time, due.tz) + offset : null;
   }
-  return r.kind === 'absolute' ? r.fire_at : (r.fire_at ?? null);
+  if (r.kind === 'deadline') return task?.deadline ? at(task.deadline) + offset : null;
+  return r.fire_at ?? null;
 }
 
 export interface Upcoming {
@@ -55,6 +76,7 @@ export interface Upcoming {
   taskId: string;
   title: string;
   fireAt: number;
+  occurrence?: string;
 }
 
 /** Reminders of open tasks that fire in the coming days, soonest first. */
@@ -69,15 +91,15 @@ export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7
     if (!task || task.completed_at || task.deleted_at) continue;
     const when = fireAt(r, task);
     if (when === null || when <= now || when > until) continue;
-    out.push({ id: r.id, taskId: task.id, title: task.title, fireAt: when });
+    out.push({ id: r.id, taskId: task.id, title: task.title, fireAt: when, occurrence: task.recurrence ? task.due?.date : undefined });
   }
   if (autoMinutes >= 0) {
     const manual = new Set(out.map((r) => r.taskId + '@' + Math.floor(r.fireAt / 60_000)));
     for (const task of tasks) {
       if (!task.due?.time || task.completed_at || task.deleted_at || task.skipped) continue;
-      const when = at(task.due.date, task.due.time) - autoMinutes * 60_000;
+      const when = at(task.due.date, task.due.time, task.due.tz) - autoMinutes * 60_000;
       if (!(when > now && when <= until) || manual.has(task.id + '@' + Math.floor(when / 60_000))) continue;
-      out.push({ id: 'auto:' + task.id, taskId: task.id, title: task.title, fireAt: when });
+      out.push({ id: 'auto:' + task.id, taskId: task.id, title: task.title, fireAt: when, occurrence: task.recurrence ? task.due?.date : undefined });
     }
   }
   return out.sort((a, b) => a.fireAt - b.fireAt);

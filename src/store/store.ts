@@ -57,7 +57,7 @@ type Item = Task | Project | Section | Label | Reminder;
 
 export type Op =
   | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
-  | { id: string; kind: 'patch'; occurrence?: string; coll: Coll; target: string; body: Record<string, unknown> }
+  | { id: string; kind: 'patch'; occurrence?: string; undo?: { at: number; record?: string }; coll: Coll; target: string; body: Record<string, unknown> }
   | { id: string; kind: 'delete'; coll: Coll; target: string };
 
 interface Outbox {
@@ -73,6 +73,7 @@ interface State {
   server: string | null;
   token: string | null;
   user: User | null;
+  keepOpenSubtasks: boolean;
   serverVersion: string | null;
   tasks: Task[];
   projects: Project[];
@@ -172,6 +173,7 @@ const cache = load<{
   labels: Label[];
   reminders?: Reminder[];
   user: User | null;
+  keepOpenSubtasks?: boolean;
   syncedAt?: number;
   cursor?: number; // the op log position the lists above reflect
   generation?: string;
@@ -197,7 +199,12 @@ function queued(): { pending: number; pendingTasks: Set<string> } {
 export function viewFromHash(): View {
   const h = location.hash.replace(/^#\/?/, '');
   const [kind, ...rest] = h.split('/');
-  const arg = decodeURIComponent(rest.join('/'));
+  let arg: string;
+  try {
+    arg = decodeURIComponent(rest.join('/'));
+  } catch {
+    return { kind: 'today' };
+  }
   switch (kind) {
     case 'inbox':
     case 'today':
@@ -344,29 +351,35 @@ function mergePulled(l: Lists, ops: SyncOp[], purged: SyncPage['purged'], pendin
   }
   const missing: { coll: Coll; id: string }[] = [];
   const out = { ...l } as Record<Coll, Item[]>;
+  const indexes = new Map<Coll, Map<string, Item>>();
+  const itemsFor = (coll: Coll) => {
+    let items = indexes.get(coll);
+    if (!items) {
+      items = new Map(out[coll].map((item) => [item.id, item]));
+      indexes.set(coll, items);
+    }
+    return items;
+  };
   const touched = new Set<string>();
   for (const { coll, id, fields } of changes.values()) {
-    const list = out[coll];
-    const i = list.findIndex((x) => x.id === id);
-    let item: Item | null;
-    if (i >= 0) item = { ...list[i], ...fields } as Item;
-    else if ('created_at' in fields) item = { ...DEFAULTS[coll], ...fields, id } as Item;
-    else {
-      // A later change to an item this device does not hold: restored from the Trash,
-      // or edited while deleted. Only the first needs fetching.
+    const items = itemsFor(coll);
+    const existing = items.get(id);
+    if (!existing && !('created_at' in fields)) {
       if (!fields.deleted_at) missing.push({ coll, id });
       continue;
     }
-    const keep = !item.deleted_at;
-    out[coll] = i >= 0 ? (keep ? list.map((x, j) => (j === i ? item! : x)) : list.filter((_, j) => j !== i)) : keep ? [...list, item] : list;
+    const item = { ...(existing ?? DEFAULTS[coll]), ...fields, id } as Item;
+    if (item.deleted_at) items.delete(id);
+    else items.set(id, item);
     touched.add(coll + ':' + id);
   }
   for (const p of purged ?? []) {
     const coll = ENTITY[p.entity];
     if (!coll) continue;
-    out[coll] = out[coll].filter((x) => x.id !== p.entityId);
+    itemsFor(coll).delete(p.entityId);
     touched.add(coll + ':' + p.entityId);
   }
+  for (const [coll, items] of indexes) out[coll] = [...items.values()];
   // Changes still waiting on this device stay on top of what arrived.
   const waiting = pending.filter((op) => op.kind !== 'create' && touched.has(op.coll + ':' + op.target));
   return { lists: applyOps(out as Lists, waiting), missing };
@@ -413,6 +426,7 @@ export const useStore = create<State>((set, get) => {
       labels: s.labels,
       reminders: s.reminders,
       user: s.user,
+      keepOpenSubtasks: s.keepOpenSubtasks,
       syncedAt: s.syncedAt ?? undefined,
       cursor: cursor ?? undefined,
       generation: generation ?? undefined,
@@ -423,6 +437,9 @@ export const useStore = create<State>((set, get) => {
   // The op log position the lists reflect; null until a full reload has fixed one.
   let cursor: number | null = cache?.cursor ?? null;
   let generation: string | null = cache?.generation ?? null;
+  // Writes the server refused, and how many of them a finished full reload has taken in.
+  let refusals = 0;
+  let refreshed = 0;
   const forgetLog = () => {
     cursor = null;
     generation = null;
@@ -514,9 +531,32 @@ export const useStore = create<State>((set, get) => {
           if (session !== epoch || !task) return;
           if (task.completed_at || task.due?.date !== op.occurrence || !task.recurrence) return reconcile('tasks', task, op.id);
         }
+        if (op.undo) {
+          // The server reserves the old date until its completion record is removed.
+          if (!op.undo.record) {
+            const date = (op.body.due as Task['due'])?.date;
+            const record = (await c.tasks()).find((x) =>
+              x.series_id === target && x.occurrence_date === date && x.completed_at === op.undo!.at);
+            if (session !== epoch) return;
+            op.undo.record = record?.id ?? '';
+            if (!saveOutbox()) throw new Error(t('storageFull'));
+          }
+          const record = op.undo.record;
+          if (record) {
+            // A retry after a lost response finds it already gone.
+            await c.remove('tasks', record).catch((e) => {
+              if (!(e instanceof ApiError && e.status === 404)) throw e;
+            });
+            if (session !== epoch) return;
+            set({ tasks: get().tasks.filter((x) => x.id !== record) });
+          }
+        }
         const item = await c.patch<Item>(op.coll, target, resolveIds(op.body, outbox.idMap));
         if (session === epoch) reconcile(op.coll, item, op.id);
       } catch (e) {
+        if (op.undo?.record && session === epoch && !retryable(e) && e instanceof ApiError && e.status !== 401) {
+          await c.patch('tasks', op.undo.record, { deleted_at: null }).catch(() => {});
+        }
         if (e instanceof ApiError && e.status === 404) return; // deleted elsewhere
         throw e;
       }
@@ -530,6 +570,7 @@ export const useStore = create<State>((set, get) => {
     await get().flush();
     if (session !== epoch) return;
     const c = get().client();
+    const upTo = refusals;
     try {
       const before = writes;
       // The log's head first: whatever is written after it is pulled again later (harmless,
@@ -539,13 +580,17 @@ export const useStore = create<State>((set, get) => {
         return null; // no sync log: every later pull is a full reload
       });
       if (session !== epoch) return;
-      const [tasks, projects, sections, labels, reminders, health] = await Promise.all([
+      const [tasks, projects, sections, labels, reminders, health, me] = await Promise.all([
         c.tasks(),
         c.projects(),
         c.sections(),
         c.labels(),
-        c.reminders().catch(() => get().reminders), // an older server without reminders keeps working
+        c.reminders().catch((e) => {
+          if (e instanceof ApiError && e.status === 404) return get().reminders;
+          throw e;
+        }),
         c.health().catch(() => null),
+        c.me().catch(() => null),
       ]);
       if (session !== epoch) return;
       // A write may have left the queue after its list was already downloaded.
@@ -562,7 +607,8 @@ export const useStore = create<State>((set, get) => {
       cursor = head?.cursor ?? null;
       generation = head?.generation ?? null;
       lastFull = Date.now();
-      set({ ...l, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
+      refreshed = upTo;
+      set({ ...l, keepOpenSubtasks: me ? !!me.keep_open_subtasks : get().keepOpenSubtasks, loaded: true, offline: false, serverVersion: health?.version ?? null, syncedAt: Date.now() });
       persist();
     } catch (e) {
       if (session !== epoch) return;
@@ -606,6 +652,7 @@ export const useStore = create<State>((set, get) => {
         if (session !== epoch) return;
         if (item && !item.deleted_at) reconcile(coll, item);
       }
+      if (cursor === null) return fullLoad();
       cursor = nextCursor;
       set({ offline: false, syncedAt: Date.now() });
       persist();
@@ -625,6 +672,7 @@ export const useStore = create<State>((set, get) => {
   const resetSession = () => {
     epoch++;
     forgetLog();
+    refusals = refreshed = 0;
     chain = Promise.resolve();
     pullQueued = flushing = null;
     if (retryTimer) clearTimeout(retryTimer);
@@ -638,7 +686,6 @@ export const useStore = create<State>((set, get) => {
 
   const drain = async (session: number) => {
     if (retryTimer) clearTimeout(retryTimer), (retryTimer = null);
-    let refused = false;
     while (outbox.ops.length) {
       const op = outbox.ops[0];
       try {
@@ -658,7 +705,7 @@ export const useStore = create<State>((set, get) => {
           return;
         }
         fail(e); // a final answer: drop the op and take the server's state
-        refused = true;
+        refusals++; // until a full reload succeeds, through retries too
       }
       if (session !== epoch) return;
       writes++;
@@ -669,7 +716,7 @@ export const useStore = create<State>((set, get) => {
       // Batched edits are already cached. Checkpoint new IDs and server-generated dates immediately.
       if (!outbox.ops.length || op.kind === 'create' || (op.kind === 'patch' && op.occurrence)) persist();
     }
-    if (refused) void get().refresh();
+    if (refusals > refreshed) void get().refresh();
   };
 
   const complete = (ids: string[], bulk: boolean, quiet = false) => {
@@ -680,7 +727,7 @@ export const useStore = create<State>((set, get) => {
     if (!chosen.size) return;
     const count = chosen.size;
     const children = new Map<string, string[]>();
-    for (const task of all) {
+    for (const task of get().keepOpenSubtasks ? [] : all) {
       if (!task.parent_id || task.completed_at) continue;
       if (!children.has(task.parent_id)) children.set(task.parent_id, []);
       children.get(task.parent_id)!.push(task.id);
@@ -694,19 +741,12 @@ export const useStore = create<State>((set, get) => {
     get().updateTasks(tasks.map(({ id }) => ({ id, patch: { completed_at: now } })));
     const undo = async () => {
       if (session !== epoch) return;
-      const restore = tasks.map((task) => ({
-        id: currentId(task.id),
-        patch: task.recurrence ? { due: task.due, completed_at: null } : { completed_at: null },
-      }));
-      get().updateTasks(restore);
-      const series = restore.filter(({ patch }) => 'due' in patch);
-      if (!series.length) return;
-      await get().refresh();
-      if (session !== epoch) return;
-      for (const { id, patch } of series) {
-        const rec = get().tasks.find((x) => x.series_id === id && x.occurrence_date === patch.due?.date && x.completed_at);
-        if (rec) enqueue(remove('tasks', rec.id));
-      }
+      enqueue(...tasks.map((task): Op => ({
+        id: newKey(), kind: 'patch', coll: 'tasks', target: currentId(task.id),
+        body: task.recurrence ? { due: task.due, completed_at: null } : { completed_at: null },
+        undo: task.recurrence && task.due ? { at: now } : undefined,
+      })));
+      await get().flush();
     };
     if (!quiet) get().toast(bulk ? tn('tasksCompleted', count) : t('taskCompleted'), { label: t('undo'), run: undo });
     return undo;
@@ -721,6 +761,7 @@ export const useStore = create<State>((set, get) => {
     server: session?.server ?? null,
     token: session?.token ?? null,
     user: cache?.user ?? null,
+    keepOpenSubtasks: cache?.keepOpenSubtasks ?? false,
     serverVersion: null,
     tasks: cache?.tasks ?? [],
     projects: cache?.projects ?? [],
@@ -785,7 +826,7 @@ export const useStore = create<State>((set, get) => {
         }
       }
       if (!save('ot.session', { server, token })) throw new Error(t('storageFull'));
-      set({ server, token, user: me.user, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
+      set({ server, token, user: me.user, keepOpenSubtasks: !!me.keep_open_subtasks, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
       await get().refresh();
     },
 
@@ -793,7 +834,7 @@ export const useStore = create<State>((set, get) => {
       save('ot.session', null);
       save('ot.cache', null);
       resetSession();
-      set({ server: null, token: null, user: null, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
+      set({ server: null, token: null, user: null, keepOpenSubtasks: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
     },
 
     async flush() {

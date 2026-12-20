@@ -12,7 +12,7 @@ import org.json.JSONObject;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -150,12 +150,14 @@ public final class ReminderScheduler {
         if ("relative".equals(kind)) {
             JSONObject due = task.optJSONObject("due");
             if (due != null && due.has("date")) {
-                long base = at(due.optString("date"), due.has("time") ? due.optString("time") : null);
+                long base = at(due.optString("date"), due.optString("time"), due.optString("tz"));
                 if (base > 0) return base + offset;
             }
-        } else if ("deadline".equals(kind) && !task.isNull("deadline")) {
-            long base = at(task.optString("deadline"), null);
-            if (base > 0) return base + offset;
+            return 0;
+        } else if ("deadline".equals(kind)) {
+            if (task.isNull("deadline")) return 0;
+            long base = at(task.optString("deadline"), null, null);
+            return base > 0 ? base + offset : 0;
         }
         return r.isNull("fire_at") ? 0 : r.optLong("fire_at", 0);
     }
@@ -165,19 +167,14 @@ public final class ReminderScheduler {
                 || task.optBoolean("skipped")) return 0;
         JSONObject due = task.optJSONObject("due");
         if (due == null || due.isNull("time") || due.optString("time").isEmpty()) return 0;
-        return at(due.optString("date"), due.optString("time")) - minutes * 60_000L;
+        return at(due.optString("date"), due.optString("time"), due.optString("tz")) - minutes * 60_000L;
     }
 
-    private static long at(String date, String time) {
+    private static long at(String date, String time, String zone) {
         try {
-            Calendar c = Calendar.getInstance();
-            c.setTime(new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date));
-            String[] hm = (time != null && !time.isEmpty() ? time : "09:00").split(":");
-            c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(hm[0]));
-            c.set(Calendar.MINUTE, Integer.parseInt(hm[1]));
-            c.set(Calendar.SECOND, 0);
-            c.set(Calendar.MILLISECOND, 0);
-            return c.getTimeInMillis();
+            SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+            if (zone != null && !zone.isEmpty()) fmt.setTimeZone(TimeZone.getTimeZone(zone));
+            return fmt.parse(date + " " + (time == null || time.isEmpty() ? "09:00" : time)).getTime();
         } catch (ParseException | RuntimeException e) {
             return 0;
         }

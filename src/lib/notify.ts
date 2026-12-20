@@ -47,7 +47,9 @@ export function initDesktopNotifications() {
     const s = useStore.getState();
     if (a.action === 'done') {
       const task = s.tasks.find((x) => x.id === a.taskId);
-      if (task && !task.completed_at) void s.toggleTask(task.id);
+      if (task && !task.completed_at && a.occurrence === (task.recurrence ? task.due?.date : undefined)) {
+        void s.toggleTask(task.id);
+      }
     } else {
       s.set({ detailTaskId: a.taskId, quickAdd: { open: false } });
     }

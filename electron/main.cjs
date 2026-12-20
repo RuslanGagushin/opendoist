@@ -183,7 +183,7 @@ function notify(r) {
     send('ot:notify-action', { action: 'open', taskId: r.taskId });
   });
   n.on('action', (_e, index) => {
-    if (index === 0) send('ot:notify-action', { action: 'done', taskId: r.taskId });
+    if (index === 0) send('ot:notify-action', { action: 'done', taskId: r.taskId, occurrence: r.occurrence });
     else snooze(r);
   });
   n.on('close', () => live.delete(n));

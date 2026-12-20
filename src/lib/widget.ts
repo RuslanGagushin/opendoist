@@ -15,7 +15,7 @@ interface LaunchAction {
 }
 
 interface WidgetPlugin {
-  setData(o: { server: string; token: string; autoMinutes: number; pendingTasks: string[]; tasks: unknown[]; projects: unknown[]; reminders: unknown[] }): Promise<void>;
+  setData(o: { server: string; token: string; keepOpenSubtasks: boolean; autoMinutes: number; pendingTasks: string[]; tasks: unknown[]; projects: unknown[]; reminders: unknown[] }): Promise<void>;
   notificationStatus(): Promise<{ notifications: 'granted' | 'denied' | 'prompt'; exactAlarms: boolean }>;
   requestNotifications(): Promise<{ notifications: 'granted' | 'denied' | 'prompt' }>;
   openExactAlarmSettings(): Promise<void>;
@@ -156,7 +156,7 @@ export function initWidget() {
         fire_at: fireAt(r, byId.get(r.task_id)),
         dismissed_at: r.dismissed_at,
       }));
-    const payload = { server: s.server, token: s.token, autoMinutes, pendingTasks: [...s.pendingTasks], tasks, projects, reminders };
+    const payload = { server: s.server, token: s.token, keepOpenSubtasks: s.keepOpenSubtasks, autoMinutes, pendingTasks: [...s.pendingTasks], tasks, projects, reminders };
     // Android 13+ asks before an app may notify: ask once there is a reminder to deliver.
     if (!askedPermission && upcomingReminders(s.reminders, s.tasks, 7, autoMinutes).length) {
       askedPermission = true;
@@ -177,7 +177,7 @@ export function initWidget() {
     if (s.token !== prev.token) {
       if (prev.token && s.token) void Widget.clear();
       push();
-    } else if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders || s.pending !== prev.pending) {
+    } else if (s.tasks !== prev.tasks || s.projects !== prev.projects || s.reminders !== prev.reminders || s.pending !== prev.pending || s.keepOpenSubtasks !== prev.keepOpenSubtasks) {
       if (!timer) timer = setTimeout(push, 250);
     }
   });

@@ -118,7 +118,7 @@ public class OpenDoistWidgetPlugin extends Plugin {
         JSArray projects = call.getArray("projects");
         JSArray reminders = call.getArray("reminders");
         synchronized (WidgetStore.class) {
-            if (server != null && token != null) WidgetStore.setAccount(getContext(), server, token);
+            if (server != null && token != null) WidgetStore.setAccount(getContext(), server, token, call.getBoolean("keepOpenSubtasks", false));
             WidgetStore.setAlarmOptions(getContext(), call.getInt("autoMinutes", 0), call.getArray("pendingTasks"));
             WidgetStore.setData(getContext(), tasks != null ? tasks.toString() : null, projects != null ? projects.toString() : null);
             if (reminders != null) WidgetStore.setReminders(getContext(), reminders.toString());

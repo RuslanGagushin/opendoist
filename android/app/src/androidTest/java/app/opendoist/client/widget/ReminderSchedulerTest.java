@@ -9,6 +9,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Calendar;
+import java.util.TimeZone;
 
 @RunWith(AndroidJUnit4.class)
 public class ReminderSchedulerTest {
@@ -38,5 +39,21 @@ public class ReminderSchedulerTest {
             task.remove(key);
         }
         assertEquals(0, ReminderScheduler.automaticTime(task.put("skipped", true), 0));
+    }
+
+    @Test
+    public void zonedRemindersAndRemovedDates() throws Exception {
+        JSONObject due = new JSONObject().put("date", "2027-05-02").put("time", "10:00").put("tz", "Asia/Colombo");
+        JSONObject task = new JSONObject().put("due", due);
+        JSONObject reminder = new JSONObject().put("kind", "relative").put("fire_at", 12345L);
+        Calendar expected = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        expected.clear();
+        expected.set(2027, Calendar.MAY, 2, 4, 30);
+        assertEquals(expected.getTimeInMillis(), ReminderScheduler.automaticTime(task, 0));
+        assertEquals(expected.getTimeInMillis(), ReminderScheduler.fireAt(reminder, task));
+        task.remove("due");
+        assertEquals(0, ReminderScheduler.fireAt(reminder, task));
+        assertEquals(0, ReminderScheduler.fireAt(reminder.put("kind", "deadline"), task));
+        assertEquals(12345L, ReminderScheduler.fireAt(reminder.put("kind", "absolute"), task));
     }
 }

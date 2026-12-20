@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task, Reminder } from '../../src/api/types';
-import { upcomingReminders } from '../../src/lib/reminders';
+import { fireAt, upcomingReminders } from '../../src/lib/reminders';
 import { ymd } from './helpers';
 
 const day = ymd(2);
@@ -29,4 +29,21 @@ test('manual reminders win ties and remain independent of the automatic setting'
   assert.deepEqual(ids(0), [manual.id, 'auto:' + task.id]);
   const exact = { ...manual, kind: 'absolute' as const, fire_at: atTen };
   assert.deepEqual(upcomingReminders([exact], [task]).map((item) => item.id), [manual.id]);
+});
+
+test('a time in a named zone fires at that zone\'s hour, whatever this device\'s zone', () => {
+  const zoned = { ...task, due: { date: day, time: '10:00', tz: 'Asia/Colombo' } } as Task;
+  const instant = Date.parse(day + 'T04:30:00Z');
+  assert.equal(upcomingReminders([], [zoned])[0].fireAt, instant);
+  const relative = { id: 'r', task_id: task.id, kind: 'relative', offset_minutes: -15 } as Reminder;
+  assert.equal(fireAt(relative, zoned), instant - 15 * 60_000);
+  // Across a DST change: New York is UTC-4 in July.
+  assert.equal(fireAt(relative, { ...task, due: { date: '2027-07-01', time: '09:00', tz: 'America/New_York' } } as Task), Date.parse('2027-07-01T12:45:00Z'));
+});
+
+test('a reminder tied to a date that was removed does not fire at its old time', () => {
+  const stale = { id: 'r', task_id: task.id, fire_at: atTen, offset_minutes: 0 } as Reminder;
+  assert.equal(fireAt({ ...stale, kind: 'relative' }, { ...task, due: null } as Task), null);
+  assert.equal(fireAt({ ...stale, kind: 'deadline' }, task), null);
+  assert.equal(fireAt({ ...stale, kind: 'absolute' }, task), atTen);
 });

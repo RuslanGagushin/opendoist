@@ -37,6 +37,7 @@ public final class WidgetStore {
     private static final String K_LIST = "list_";
     private static final String K_OPACITY = "opacity_";
     private static final String K_REMINDERS = "reminders";
+    private static final String K_KEEP_OPEN = "keep_open_subtasks";
     private static final String K_AUTO = "auto_minutes";
     private static final String K_LOCAL = "local_task_ids";
     private static final String K_SCHEDULED = "scheduled_reminders";
@@ -56,9 +57,9 @@ public final class WidgetStore {
 
     // ---- account and data -------------------------------------------------
 
-    public static synchronized void setAccount(Context c, String server, String token) {
+    public static synchronized void setAccount(Context c, String server, String token, boolean keepOpen) {
         if (token(c) != null && (!token.equals(token(c)) || !server.equals(server(c)))) clear(c);
-        prefs(c).edit().putString(K_SERVER, server).putString(K_TOKEN, token).apply();
+        prefs(c).edit().putString(K_SERVER, server).putString(K_TOKEN, token).putBoolean(K_KEEP_OPEN, keepOpen).apply();
     }
 
     public static String server(Context c) {
@@ -141,7 +142,7 @@ public final class WidgetStore {
         SharedPreferences.Editor edit = prefs(c).edit();
         for (String id : pending(c)) edit.remove("occurrence_" + id);
         claimed.clear();
-        edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).remove(K_LOCAL).remove(K_AUTO).apply();
+        edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).remove(K_LOCAL).remove(K_AUTO).remove(K_KEEP_OPEN).apply();
     }
 
     // ---- completions made on the widget -----------------------------------
@@ -339,6 +340,7 @@ public final class WidgetStore {
     public static List<String> withOpenSubtasks(Context c, String id) {
         List<String> out = new ArrayList<>();
         out.add(id);
+        if (prefs(c).getBoolean(K_KEEP_OPEN, false)) return out;
         Map<String, JSONObject> all = taskObjects(c);
         JSONObject task = all.get(id);
         if (task != null) {

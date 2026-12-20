@@ -3,6 +3,19 @@
    off by hairlines, lists as white cards with hairline rows, round checkboxes in the
    priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
+  /* type scale: fixed sizes on every screen, after Tickbase */
+  --fs-3xs: 10px;
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-meta: 12.5px;
+  --fs-sm: 13px;
+  --fs-sub: 13.5px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 22px;
+  --fs-3xl: 24px;
   --shade: #141428; /* shadows and dims; black in the dark theme */
   --sh-k: 1;
   /* surfaces */
@@ -151,7 +164,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: 0.875rem/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font: var(--fs-base)/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'cv11', 'calt';
@@ -238,7 +251,7 @@ a {
 }
 .sb-brand .name {
   flex: 1;
-  font-size: 0.9375rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -252,7 +265,7 @@ a {
 }
 kbd,
 .kbd {
-  font: 500 0.75rem/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
+  font: 500 var(--fs-xs)/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
   color: var(--text-2);
   background: var(--panel);
   border-radius: var(--r-xs);
@@ -323,7 +336,7 @@ kbd,
   color: var(--ink);
 }
 .sb-user .n small {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   display: flex;
   align-items: center;
@@ -359,7 +372,7 @@ kbd,
   color: var(--accent-text);
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   flex: none;
 }
@@ -453,7 +466,7 @@ kbd,
 }
 .archived-toggle {
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .archived-note {
@@ -466,7 +479,7 @@ kbd,
   background: var(--bg);
   border: 1px solid var(--line);
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   line-height: 1.5;
 }
 .archived-note b {
@@ -485,7 +498,7 @@ kbd,
   white-space: nowrap;
 }
 .nav-item .cnt {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
@@ -514,7 +527,7 @@ kbd,
   border-radius: var(--r-s);
   color: var(--text-2);
   font-weight: 600;
-  font-size: 0.78125rem;
+  font-size: var(--fs-meta);
   min-height: 28px;
 }
 .sb-group-h .acts {
@@ -629,10 +642,10 @@ kbd,
 }
 .view-h > :not(h1) {
   /* centred on the title's first line: (line height − the 32px button) / 2 */
-  margin-top: calc((24px * 1.4 - 2rem) / 2);
+  margin-top: calc((var(--fs-3xl) * 1.4 - 2rem) / 2);
 }
 .view-h h1 {
-  font-size: 24px;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.4;
@@ -647,7 +660,7 @@ kbd,
   flex: none;
   line-height: 2rem;
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   white-space: nowrap;
 }
 @media (max-width: 767px) {
@@ -662,7 +675,7 @@ kbd,
   gap: 6px;
   flex-wrap: wrap;
   margin: 0 0 20px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .view-sub .sep {
   color: var(--text-3);
@@ -684,7 +697,7 @@ kbd,
   color: var(--text);
   border-bottom: 1px solid var(--line);
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -756,7 +769,7 @@ kbd,
   padding: 0 4px;
   margin-bottom: 4px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--fs-md);
   letter-spacing: -0.01em;
   color: var(--ink);
 }
@@ -779,7 +792,7 @@ kbd,
 .section-h .cnt {
   color: var(--text-2);
   font-weight: 500;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   letter-spacing: 0;
   margin-left: 2px;
 }
@@ -798,7 +811,7 @@ kbd,
 .section-h .link {
   color: var(--accent-text);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   padding: 2px 6px;
   border-radius: var(--r-s);
 }
@@ -821,7 +834,7 @@ kbd,
   margin: -16px 0 4px; /* sits in the section gap above, not below it */
   width: 100%;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .section-adder:hover,
 .section-adder:focus-visible {
@@ -928,7 +941,7 @@ kbd,
 }
 .shortcuts h3 {
   margin: 0 0 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -984,7 +997,7 @@ kbd,
   width: 100%;
   text-align: start; /* follows dir="auto", so RTL titles align right */
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.375rem;
   font-weight: 400;
   color: var(--ink);
@@ -1000,7 +1013,7 @@ kbd,
 }
 .task .desc {
   position: relative;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.35;
   color: var(--text-2);
   overflow: hidden;
@@ -1014,7 +1027,7 @@ kbd,
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 0.78125rem;
+  font-size: var(--fs-meta);
   color: var(--text-2);
   margin-top: 4px;
 }
@@ -1045,7 +1058,7 @@ kbd,
   background: color-mix(in srgb, var(--c) 14%, var(--bg));
   color: color-mix(in srgb, var(--c) 45%, var(--ink));
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: var(--fs-meta);
   white-space: nowrap;
 }
 :root[data-theme='dark'] .task .meta .m.prio,
@@ -1408,7 +1421,7 @@ body.task-dragging .task-group .drop-end {
 }
 .hl-wrap .hl,
 .hl-wrap input {
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 500;
   line-height: 1.5rem;
   padding: 0;
@@ -1441,7 +1454,7 @@ body.task-dragging .task-group .drop-end {
   outline: none;
   background: transparent;
   resize: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   padding: 2px 0 0;
   min-height: 20px;
   color: var(--text);
@@ -1462,7 +1475,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-s);
   transition: background 0.12s, border-color 0.12s;
   color: var(--text-2);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   background: var(--bg);
   white-space: nowrap;
@@ -1539,7 +1552,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-s);
   transition: background 0.12s, color 0.12s, box-shadow 0.12s;
   font-weight: 500;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1588,7 +1601,7 @@ body.task-dragging .task-group .drop-end {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   font-weight: 500;
   color: var(--text-2);
   min-width: 0;
@@ -1638,7 +1651,7 @@ body.task-dragging .task-group .drop-end {
   min-height: 32px;
   border-radius: var(--r-xs);
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text);
 }
 .menu-item:focus-visible {
@@ -1661,7 +1674,7 @@ body.task-dragging .task-group .drop-end {
 }
 .menu-item .hint {
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .menu-sep {
   height: 1px;
@@ -1676,7 +1689,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-s);
   background: var(--bg-input);
   outline: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .menu-search:focus {
   border-color: var(--accent);
@@ -1684,7 +1697,7 @@ body.task-dragging .task-group .drop-end {
   outline: 2px solid transparent;
 }
 .menu-group {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1713,7 +1726,7 @@ body.task-dragging .task-group .drop-end {
   display: flex;
   align-items: center;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   margin-bottom: 4px;
 }
 .cal-h span {
@@ -1723,7 +1736,7 @@ body.task-dragging .task-group .drop-end {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .cal .grid .wd {
   color: var(--text-3);
@@ -1764,7 +1777,7 @@ body.task-dragging .task-group .drop-end {
 .menu-item .field-val {
   color: var(--text);
   font-weight: 500;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .pop-actions {
   display: flex;
@@ -1801,7 +1814,7 @@ body.task-dragging .task-group .drop-end {
 }
 .time-wheel-sep {
   position: relative;
-  font-size: 20px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -1830,7 +1843,7 @@ body.task-dragging .task-group .drop-end {
   line-height: 40px;
   text-align: center;
   scroll-snap-align: center;
-  font-size: 18px;
+  font-size: var(--fs-lg);
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
   cursor: pointer;
@@ -1840,7 +1853,7 @@ body.task-dragging .task-group .drop-end {
 .wheel-i.on {
   color: var(--text);
   font-weight: 600;
-  font-size: 20px;
+  font-size: var(--fs-xl);
 }
 .tp-foot {
   display: flex;
@@ -1926,7 +1939,7 @@ body.task-dragging .task-group .drop-end {
 }
 .settings-nav-title {
   margin: 0 8px 12px;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -1945,7 +1958,7 @@ body.task-dragging .task-group .drop-end {
   gap: 10px;
   padding: 9px 10px;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text);
   text-align: left;
 }
@@ -1968,7 +1981,7 @@ body.task-dragging .task-group .drop-end {
 .settings-nav-foot {
   margin-top: auto;
   padding: 12px 8px 0;
-  font-size: 0.6875rem;
+  font-size: var(--fs-2xs);
   color: var(--text-3);
 }
 /* a phone: no section list, every section in one scroll, each named over its cards */
@@ -2016,7 +2029,7 @@ body.task-dragging .task-group .drop-end {
   max-width: 420px;
 }
 .modal.alert .modal-b {
-  font-size: 0.9375rem;
+  font-size: var(--fs-md);
 }
 @keyframes fade-in {
   from {
@@ -2048,7 +2061,7 @@ body.task-dragging .task-group .drop-end {
   padding: 8px 12px 8px 20px;
   border-bottom: 1px solid var(--line);
   font-weight: 600;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   color: var(--ink);
   gap: 8px;
 }
@@ -2076,7 +2089,7 @@ body.task-dragging .task-group .drop-end {
 .field > span {
   display: block;
   font-weight: 500;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text);
   margin-bottom: 6px;
 }
@@ -2120,7 +2133,7 @@ body.task-dragging .task-group .drop-end {
 /* the panel's head, as Tickbase's: the checkbox, a rule, the date in the accent, the flag, the ways around */
 .detail-h {
   font-weight: 400;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text-2);
   min-height: 52px;
   padding: 8px 8px 8px 16px;
@@ -2147,7 +2160,7 @@ body.task-dragging .task-group .drop-end {
   padding: 0 6px;
   border-radius: var(--r-xs);
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   white-space: nowrap;
 }
 .detail-due:hover {
@@ -2173,7 +2186,7 @@ body.task-dragging .task-group .drop-end {
   padding: 0 10px;
   border-radius: var(--r-s);
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   text-align: start;
 }
 .detail-proj span {
@@ -2215,7 +2228,7 @@ body.task-dragging .task-group .drop-end {
 .detail .ttitle {
   overflow: hidden;
   flex: 1;
-  font-size: 22px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -2241,7 +2254,7 @@ body.task-dragging .task-group .drop-end {
   outline: none;
   min-height: 64px;
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   line-height: 1.5;
 }
 .detail .tdesc:focus {
@@ -2265,7 +2278,7 @@ body.task-dragging .task-group .drop-end {
 /* a block's heading: small capitals in the muted grey, as Tickbase's "SUBTASKS" and "WHEN" */
 .detail .blk-h {
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-2);
@@ -2307,7 +2320,7 @@ body.task-dragging .task-group .drop-end {
   background: var(--panel);
   text-align: left;
   min-height: 34px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text);
 }
 .prop .v:hover {
@@ -2339,7 +2352,7 @@ body.task-dragging .task-group .drop-end {
 }
 .detail-created {
   margin-top: 22px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
 .detail .add-task-row:hover {
@@ -2352,7 +2365,7 @@ body.task-dragging .task-group .drop-end {
   }
   /* the title in its column's line, as large as Tickbase's */
   .detail .ttitle {
-    font-size: 22px !important;
+    font-size: var(--fs-2xl) !important;
     letter-spacing: -0.02em;
     padding-inline: 0;
     border-color: transparent !important;
@@ -2378,7 +2391,7 @@ body.task-dragging .task-group .drop-end {
   min-width: 0;
 }
 .comment .ch {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   display: flex;
   gap: 8px;
   align-items: baseline;
@@ -2388,7 +2401,7 @@ body.task-dragging .task-group .drop-end {
 }
 .comment .ch .when {
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .comment .txt {
   white-space: pre-wrap;
@@ -2474,7 +2487,7 @@ body.task-dragging .task-group .drop-end {
 }
 .rail-h h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -2483,7 +2496,7 @@ body.task-dragging .task-group .drop-end {
 }
 .rail-h .cnt {
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .rail-b {
   overflow-y: auto;
@@ -2491,7 +2504,7 @@ body.task-dragging .task-group .drop-end {
 }
 .rail-gh {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-2);
   padding: 14px 8px 2px;
@@ -2507,7 +2520,7 @@ body.task-dragging .task-group .drop-end {
 .rail-more {
   padding: 8px;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .rail-empty {
   color: var(--text-2);
@@ -2560,7 +2573,7 @@ body.task-dragging .task-group .drop-end {
 .week-days button {
   padding: 6px 0;
   border-radius: 12px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--text-2);
   display: flex;
   flex-direction: column;
@@ -2568,7 +2581,7 @@ body.task-dragging .task-group .drop-end {
   gap: 2px;
 }
 .week-days button b {
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ink);
   min-width: 28px;
@@ -2618,7 +2631,7 @@ body.task-dragging .task-group .drop-end {
   min-width: 8.5rem;
   text-align: center;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: var(--fs-md);
 }
 .cal-head-nav .btn {
   margin-left: 6px;
@@ -2647,7 +2660,7 @@ body.task-dragging .task-group .drop-end {
   background: var(--p3);
 }
 .cal-nav .m {
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
   line-height: 1.3;
 }
 .cal-weekdays,
@@ -2659,7 +2672,7 @@ body.task-dragging .task-group .drop-end {
 .cal-weekdays {
   padding: 0 1px 6px;
   text-align: start;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2702,7 +2715,7 @@ body.task-dragging .task-group .drop-end {
   width: 100%;
   min-height: 28px;
   border-radius: var(--r-xs);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -2748,7 +2761,7 @@ body.task-dragging .task-group .drop-end {
   background: var(--panel);
   color: var(--text);
   text-align: start;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
 }
 .cal-task:hover {
@@ -2756,7 +2769,7 @@ body.task-dragging .task-group .drop-end {
 }
 .cal-time {
   color: var(--text-2);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
 }
 .cal-task-title {
@@ -2774,13 +2787,13 @@ body.task-dragging .task-group .drop-end {
   gap: 6px;
   min-width: 0;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.25rem;
 }
 .cal-tasks .cal-time {
   order: -1;
   flex: none;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
 }
 .cal-tasks .cal-task-title {
   flex: 1;
@@ -2794,7 +2807,7 @@ body.task-dragging .task-group .drop-end {
   margin-block-start: auto;
   padding: 3px 6px;
   border-radius: var(--r-xs);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -2827,7 +2840,7 @@ body.task-dragging .task-group .drop-end {
 .cal-agenda p {
   margin: 0;
   padding: 4px 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   line-height: 1.4;
 }
 .cal-day p,
@@ -2872,7 +2885,7 @@ body.task-dragging .task-group .drop-end {
     padding: 0 4px 0 8px;
   }
   .cal-nav .m {
-    font-size: 1.0625rem;
+    font-size: var(--fs-lg);
     font-weight: 700;
     padding-left: 0;
   }
@@ -2885,7 +2898,7 @@ body.task-dragging .task-group .drop-end {
   }
   .cal-weekdays {
     padding: 4px 0;
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     font-weight: 600;
     color: var(--text-2);
   }
@@ -2930,7 +2943,7 @@ body.task-dragging .task-group .drop-end {
     min-width: 2.125rem;
     min-height: 2.125rem;
     border-radius: 50%;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--ink);
     transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
@@ -2978,14 +2991,14 @@ body.task-dragging .task-group .drop-end {
   }
   .cal-agenda-h h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-md);
     font-weight: 700;
     line-height: 1.4;
     color: var(--ink);
   }
   .cal-agenda-h .n {
     margin-left: auto;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     color: var(--text-2);
     white-space: nowrap;
   }
@@ -3008,7 +3021,7 @@ body.task-dragging .task-group .drop-end {
     min-width: 0;
     padding: 12px 0;
     text-align: start;
-    font-size: 15px;
+    font-size: var(--fs-md);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
@@ -3021,7 +3034,7 @@ body.task-dragging .task-group .drop-end {
     text-decoration: line-through;
   }
   .cal-agenda-row .cal-time {
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     color: var(--text-2);
   }
 }
@@ -3080,7 +3093,7 @@ body.task-dragging .task-group .drop-end {
 }
 .col-h h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -3090,7 +3103,7 @@ body.task-dragging .task-group .drop-end {
 }
 .col-h .dt {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .ring {
@@ -3151,7 +3164,7 @@ body.task-dragging .task-group .drop-end {
 .empty h2 {
   color: var(--ink);
   margin: 0 0 6px;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -3207,7 +3220,7 @@ body.task-dragging .task-group .drop-end {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   max-width: calc(100vw - 48px);
 }
 .toast button.a {
@@ -3252,7 +3265,7 @@ body.task-dragging .task-group .drop-end {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ink);
   margin-bottom: 24px;
@@ -3263,7 +3276,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: 7px;
 }
 .login h1 {
-  font-size: min(1.5rem, 36px) /* large titles grow less than body text */;
+  font-size: var(--fs-3xl);
   text-wrap: balance;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -3272,13 +3285,13 @@ body.task-dragging .task-group .drop-end {
 }
 .login .field input {
   min-height: 40px;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .login .btn.primary {
   width: 100%;
   min-height: 40px;
   justify-content: center;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   margin-top: 4px;
 }
 .login .alt {
@@ -3306,11 +3319,11 @@ body.task-dragging .task-group .drop-end {
 }
 .err {
   color: var(--d-overdue);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   margin: -4px 0 12px;
 }
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   margin-top: 6px;
 }
@@ -3367,7 +3380,7 @@ body.task-dragging .task-group .drop-end {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: min(0.75rem, 14px) /* labels stay on one line in a fixed bar */;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--text-2);
     position: relative;
@@ -3392,7 +3405,7 @@ body.task-dragging .task-group .drop-end {
     border-radius: 8px;
     background: var(--accent-strong);
     color: var(--on-accent);
-    font-size: 10px;
+    font-size: var(--fs-3xs);
     font-weight: 600;
     line-height: 16px;
     text-align: center;
@@ -3411,7 +3424,7 @@ body.task-dragging .task-group .drop-end {
     top: 50%;
     max-width: calc(100% - 120px);
     transform: translate(-50%, calc(-50% + 6px));
-    font-size: 1rem;
+    font-size: var(--fs-md);
     font-weight: 600;
     white-space: nowrap;
     opacity: 0;
@@ -3439,7 +3452,7 @@ body.task-dragging .task-group .drop-end {
     top: 56px /* under the condensed top bar */;
   }
   .view-h h1 {
-    font-size: 24px !important;
+    font-size: var(--fs-3xl) !important;
     letter-spacing: -0.025em;
   }
   .task {
@@ -3467,18 +3480,18 @@ body.task-dragging .task-group .drop-end {
     border-bottom-right-radius: var(--row-r);
   }
   .task .title {
-    font-size: 15px;
+    font-size: var(--fs-md);
     line-height: 1.375rem;
   }
   .task .desc {
-    font-size: 13px;
+    font-size: var(--fs-sm);
     line-height: 1.35;
   }
   .section-h {
-    font-size: 15px;
+    font-size: var(--fs-md);
   }
   .add-task-row {
-    font-size: 15px;
+    font-size: var(--fs-md);
     gap: 12px;
     min-height: 52px;
   }
@@ -3516,7 +3529,6 @@ body.task-dragging .task-group .drop-end {
   }
   .pop .menu-item {
     min-height: 48px;
-    font-size: 1rem;
     gap: 14px;
     padding: 6px 12px;
   }
@@ -3532,24 +3544,13 @@ body.task-dragging .task-group .drop-end {
     margin: 0 -8px calc(-10px - env(safe-area-inset-bottom));
     padding: 4px 8px calc(10px + env(safe-area-inset-bottom));
   }
-  .pop .menu-item .field-val {
-    font-size: 1rem;
-  }
   .pop .btn {
     min-height: 40px;
     padding: 0 16px;
-    font-size: 0.875rem;
-  }
-  .wheel-i {
-    font-size: 20px;
-  }
-  .wheel-i.on {
-    font-size: 22px;
   }
   .pop .cal .grid button {
     width: 40px;
     height: 40px;
-    font-size: 0.875rem;
   }
   .sidebar {
     position: fixed;
@@ -3645,7 +3646,6 @@ body.task-dragging .task-group .drop-end {
   .scrim.sheet .chip {
     min-height: 34px;
     padding: 0 12px;
-    font-size: 0.875rem;
     flex: none;
   }
   .scrim.sheet .chip.has-x {
@@ -3710,7 +3710,7 @@ body.task-dragging .task-group .drop-end {
     margin-left: 0;
   }
   .detail .ttitle {
-    font-size: 22px;
+    font-size: var(--fs-2xl);
   }
   .detail .tline .check {
     margin-top: 11px;
@@ -3730,7 +3730,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: 8px;
   background: var(--p2);
   color: var(--on-accent);
-  font-size: 10px;
+  font-size: var(--fs-3xs);
   font-weight: 600;
   line-height: 16px;
 }
@@ -3854,7 +3854,7 @@ body.task-dragging .task-group .drop-end {
   gap: 4px;
   margin-block: 8px;
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .task-pages span {
   margin-inline-end: 6px;
@@ -3896,7 +3896,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: var(--r-s);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
 }
 .reorder-hint span {
   flex: 1;
@@ -3983,7 +3983,7 @@ body.reordering {
   align-items: center;
   gap: 4px;
   color: var(--accent-text);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   margin-left: 4px;
 }
 .sort-note .icon-btn {
@@ -4016,7 +4016,7 @@ body.reordering {
 }
 .settings-pane-h h2 {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ink);
 }
@@ -4041,7 +4041,7 @@ body.reordering {
 .settings-h {
   margin: 0 0 0 2px;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   line-height: 1.35;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4055,7 +4055,7 @@ body.reordering {
 }
 .settings-note {
   margin: 0 2px;
-  font-size: 0.78125rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   color: var(--text-2);
 }
@@ -4086,7 +4086,7 @@ label.settings-row {
 .settings-row .lbl {
   display: block;
   font-weight: 400;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   line-height: 1.35;
   color: var(--text);
 }
@@ -4094,7 +4094,7 @@ label.settings-row {
   display: block;
   margin-top: 3px;
   max-width: 62ch;
-  font-size: 0.78125rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   color: var(--text-2);
 }
@@ -4106,7 +4106,7 @@ label.settings-row {
   justify-content: flex-end;
 }
 .settings-value {
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text-2);
   text-align: right;
 }
@@ -4115,7 +4115,7 @@ label.settings-row {
   overflow-wrap: anywhere;
 }
 .settings-value.muted {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 .settings-row.settings-account {
@@ -4124,7 +4124,7 @@ label.settings-row {
 .settings-account .avatar {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .settings-account .n {
   flex: 1;
@@ -4144,7 +4144,7 @@ label.settings-row {
   color: var(--ink);
 }
 .settings-account .n small {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 /* a secondary control's edge is a control boundary: Field Edge keeps it above 3:1 */
@@ -4158,7 +4158,7 @@ label.settings-row {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-2);
 }
@@ -4197,7 +4197,7 @@ label.settings-row {
   min-height: 32px;
   padding: 0 12px;
   border-radius: var(--r-xs);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
   color: var(--text-2);
@@ -4348,7 +4348,7 @@ label.settings-row {
 .search-hint {
   margin: -8px 2px 0;
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
 }
 .search-field:focus-within {
   border-color: var(--accent);
@@ -4361,7 +4361,7 @@ label.settings-row {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   color: var(--text);
 }
 
@@ -4375,7 +4375,7 @@ label.settings-row {
 }
 .browse-group .nav-item {
   min-height: 48px;
-  font-size: 14px;
+  font-size: var(--fs-base);
   color: var(--text);
   gap: 12px;
   padding: 4px 10px;
@@ -4392,13 +4392,13 @@ label.settings-row {
 .browse-user .avatar {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 .browse-user .n {
   flex: 1;
   min-width: 0;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4407,7 +4407,7 @@ label.settings-row {
 .browse-user .n small {
   display: block;
   font-weight: 400;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text-2);
 }
 .browse-group .nav-item .chev {
@@ -4496,7 +4496,7 @@ label.settings-row {
   padding: 0 12px;
   border-radius: var(--r-xs);
   color: var(--text-2);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -4517,7 +4517,7 @@ label.settings-row {
   flex: 1;
   min-width: 0;
   border-radius: var(--r-s);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   min-height: 34px;
   color: var(--text-2);
   font-weight: 500;
@@ -4536,10 +4536,10 @@ label.settings-row {
 .panel-days button {
   flex-direction: column;
   padding: 6px 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .panel-days b {
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 .rail-toggle svg {
   transform: scaleX(-1);
@@ -4582,7 +4582,7 @@ label.settings-row {
   margin-left: 0;
 }
 .quick-example {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   margin: 0;
   padding: 8px 16px 12px;
@@ -4594,7 +4594,7 @@ label.settings-row {
   color: var(--text);
   background: var(--bg);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
 }
 
 /* Task hierarchy */
@@ -4611,7 +4611,7 @@ label.settings-row {
   grid-column: 2;
   grid-row: 1;
   font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   color: var(--text-2);
   line-height: 1.25rem;
 }
@@ -4625,7 +4625,7 @@ label.settings-row {
   background: none;
   color: var(--text-2);
   font-weight: 400;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -4662,7 +4662,7 @@ label.settings-row {
   padding-block: 15px;
 }
 [data-density='Spacious'] .task .title {
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 .task[data-swipe]::after {
   content: attr(data-swipe);
@@ -4693,7 +4693,7 @@ label.settings-row {
 
 @media (max-width: 767px) {
   .task .title {
-    font-size: 15px;
+    font-size: var(--fs-md);
   }
   .row-time {
     line-height: 1.375rem;
@@ -4731,14 +4731,14 @@ label.settings-row {
 }
 @media (max-width: 767px) {
   .tabbar button {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
   }
 }
 
 /* Today, wherever a calendar names it: blue text, never a filled badge. */
 .today-tag {
   color: var(--d-today);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   font-weight: 600;
 }
 /* The panel's week: the chosen day is a neutral wash, today's number the blue disc. */
@@ -4774,7 +4774,7 @@ label.settings-row {
   .row-time {
     grid-column: 1;
     grid-row: auto;
-    font-size: 0.875rem;
+    font-size: var(--fs-base);
     line-height: 1.25rem;
     margin-top: 4px;
   }
@@ -4814,7 +4814,7 @@ label.settings-row {
   padding: 0 10px 0 4px;
   border-radius: var(--r-s);
   color: var(--accent-text);
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 .back-btn:active {
   background: var(--bg-hover);
@@ -4825,7 +4825,7 @@ label.settings-row {
 
 .day-item .m.prio {
   padding: 0 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   min-height: 18px;
 }
@@ -4908,11 +4908,11 @@ label.settings-row {
   justify-content: space-between;
 }
 .cal-plan h2 {
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
 }
 .cal-plan p {
   margin: 8px 18px 14px;
-  font-size: .8125rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -5125,7 +5125,7 @@ label.settings-row {
   align-items: center;
   gap: 8px;
   min-height: 24px;
-  font-size: 13.5px;
+  font-size: var(--fs-sub);
   color: var(--text);
 }
 .task .subs .check.sm {
@@ -5165,7 +5165,7 @@ label.settings-row {
   border-radius: var(--r-m);
   background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
   color: var(--text-3);
-  font-size: 15px;
+  font-size: var(--fs-md);
 }
 .view > .quick-entry .add-task-row .plus {
   color: var(--text-2);
@@ -5185,7 +5185,7 @@ label.settings-row {
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
@@ -5210,7 +5210,7 @@ label.settings-row {
   margin-left: -2px;
   border-radius: var(--r-xs);
   color: var(--text-3);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -5238,7 +5238,7 @@ body.task-drag .drop-empty {
   place-items: center;
   min-height: 48px;
   color: var(--text-3);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   border-radius: calc(var(--group-r) - 1px);
 }
 .drop-empty.on {
@@ -5270,7 +5270,7 @@ body.task-drag .drop-empty {
   border-radius: var(--r-s);
   background: var(--panel);
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   overflow-wrap: anywhere;
 }
 .view-sub .planned {

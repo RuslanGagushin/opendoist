@@ -20,8 +20,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OpenDoistWidgetPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // The app scales its own text from the system font size (see fontScale() in the
-        // widget plugin); a WebView text zoom on top would scale it twice.
+        // Text sizes are fixed in the app's own type scale: the system font size does not
+        // zoom the WebView.
         if (getBridge() != null) getBridge().getWebView().getSettings().setTextZoom(100);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && getBridge() != null) {

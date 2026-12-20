@@ -1033,7 +1033,7 @@ export function ProjectView({ id }: { id: string }) {
           <span className="n" style={{ textAlign: 'left' }}>
             {p.name}
           </span>
-          <span className="cnt" style={{ color: 'var(--text-3)', fontSize: '0.75rem' }}>
+          <span className="cnt" style={{ color: 'var(--text-3)', fontSize: 'var(--fs-xs)' }}>
             {openTasks(store.tasks).filter((x) => x.project_id === p.id && !x.parent_id).length || ''}
           </span>
         </button>
@@ -1172,7 +1172,7 @@ export function FiltersView() {
               <Icon name="tag" size={18} />
             </span>
             <button className="n">{l.name}</button>
-            <span style={{ color: 'var(--text-3)', fontSize: '0.75rem' }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
+            <span style={{ color: 'var(--text-3)', fontSize: 'var(--fs-xs)' }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
             <span className="acts">
               <button
                 className="icon-btn sm"

@@ -2930,8 +2930,8 @@ body.task-dragging .task-group .drop-end {
     min-width: 2.125rem;
     min-height: 2.125rem;
     border-radius: 50%;
-    font-size: 1rem;
-    font-weight: 400;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--ink);
     transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
   }
@@ -2978,14 +2978,14 @@ body.task-dragging .task-group .drop-end {
   }
   .cal-agenda-h h2 {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: 15px;
     font-weight: 700;
     line-height: 1.4;
     color: var(--ink);
   }
   .cal-agenda-h .n {
     margin-left: auto;
-    font-size: 0.875rem;
+    font-size: 13px;
     color: var(--text-2);
     white-space: nowrap;
   }
@@ -3008,7 +3008,7 @@ body.task-dragging .task-group .drop-end {
     min-width: 0;
     padding: 12px 0;
     text-align: start;
-    font-size: 1rem;
+    font-size: 15px;
     color: var(--ink);
     overflow-wrap: anywhere;
   }
@@ -3021,7 +3021,7 @@ body.task-dragging .task-group .drop-end {
     text-decoration: line-through;
   }
   .cal-agenda-row .cal-time {
-    font-size: 0.9375rem;
+    font-size: 12.5px;
     color: var(--text-2);
   }
 }

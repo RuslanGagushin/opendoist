@@ -12,6 +12,7 @@ import { serverHost } from '../lib/dates';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
 import { androidNotifications } from '../lib/widget';
+import type { Task } from '../api/types';
 import type { UpdateState } from '../api/transport';
 
 // ---------------------------------------------------------------- confirm
@@ -22,6 +23,17 @@ const useConfirm = create<{ q: Ask | null }>(() => ({ q: null }));
 /** A yes/no question. Destructive by default: the confirm button is red and Enter means Cancel. */
 export function confirmAsk(text: string, ok: string, danger = true): Promise<boolean> {
   return new Promise((resolve) => useConfirm.setState({ q: { text, ok, danger, resolve } }));
+}
+
+export async function clearTaskDate(task: Task) {
+  if (!task.due && !task.recurrence) return;
+  if (task.recurrence && !(await confirmAsk(t('clearRepeatingDate', { title: task.title }), t('clearDate')))) return;
+  const s = useStore.getState();
+  await s.updateTask(task.id, { due: null, recurrence: null });
+  s.toast(t('dateCleared', { title: task.title }), {
+    label: t('undo'),
+    run: () => useStore.getState().updateTask(task.id, { due: task.due, recurrence: task.recurrence }),
+  });
 }
 
 /** Log out, after a warning when changes made here have not reached the server yet. */

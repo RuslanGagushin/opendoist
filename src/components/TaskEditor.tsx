@@ -75,8 +75,11 @@ export function TaskEditor({
   const pf = result?.fields ?? {};
   const sectionFrom = (f: QuickAddResult['fields']) =>
     touched.has('project') || !f.project_id ? sectionId : typeof f.section_id === 'string' ? f.section_id : null;
+  // An open quick entry follows the selected day until the user picks or clears a date.
+  const resolveDue = (fields: QuickAddResult['fields']) =>
+    touched.has('due') ? due : (fields.due ?? (mode === 'new' ? initial.due ?? null : due));
   const eff = {
-    due: touched.has('due') ? due : (pf.due ?? due),
+    due: resolveDue(pf),
     recurrence: touched.has('due') ? recurrence : (pf.recurrence ?? recurrence),
     priority: touched.has('priority') ? priority : (pf.priority ?? priority),
     projectId: touched.has('project') ? projectId : (pf.project_id ?? projectId),
@@ -116,7 +119,7 @@ export function TaskEditor({
       const out: NewTask = {
         title: (mode === 'new' && r?.title) || title.trim(),
         description: desc,
-        due: touched.has('due') ? due : (f.due ?? due),
+        due: resolveDue(f),
         recurrence: touched.has('due') ? recurrence : (f.recurrence ?? recurrence),
         priority: touched.has('priority') ? priority : (f.priority ?? priority),
         labels: labelIds,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { newKey } from '../../src/api/client';
 import type { Project, Section, Task } from '../../src/api/types';
-import { copyOnDrop, laterChoices, moveTasksToProject, moveTasksToToday, taskDragOver, TASK_TYPE, toSomeday } from '../../src/lib/taskDrag';
+import { copyOnDrop, dragIds, laterChoices, moveBoardTasks, moveTasksToProject, moveTasksToToday, taskDragOver, TASK_TYPE, toSomeday } from '../../src/lib/taskDrag';
 import { adoptWidgetCompletions } from '../../src/lib/widget';
 import { awayTasks, useStore } from '../../src/store/store';
 import { SERVER, signedIn, ymd } from './helpers';
@@ -151,6 +151,29 @@ function dragEvent(id: string, altKey = true) {
     dataTransfer: { types: [TASK_TYPE], getData: (type: string) => type === TASK_TYPE ? id : '' },
   } as unknown as React.DragEvent;
 }
+
+test('board moves carry the selection across dates and sections, preserving each time', async () => {
+  const c = state().client();
+  const p = await c.create<Project>('projects', { name: 'Board moves' }, newKey());
+  const section = await c.create<Section>('sections', { name: 'Destination', project_id: p.id }, newKey());
+  const a = await create('Timed card', { project_id: p.id, due: { date: ymd(1), time: '10:00', tz: 'UTC' } });
+  const b = await create('All day card', { project_id: p.id, due: { date: ymd(2) } });
+  await state().refresh();
+  const ids = [a.id, b.id];
+  state().set({ selected: new Set(ids) });
+  assert.deepEqual(dragIds('other'), ['other']);
+  moveBoardTasks(dragIds(a.id), { date: ymd(4) });
+  assert.equal(state().selected.size, 0);
+  state().set({ selected: new Set(ids) });
+  moveBoardTasks(dragIds(b.id), { section_id: section.id });
+  assert.equal(state().selected.size, 0);
+  await state().flush();
+  await state().refresh();
+  for (const x of [a, b]) {
+    assert.deepEqual(task(x.id)?.due, { ...x.due, date: ymd(4) });
+    assert.equal(task(x.id)?.section_id, section.id);
+  }
+});
 
 test('Alt copies to a board day, a board section and a manual list position without moving the source', async () => {
   const c = state().client();

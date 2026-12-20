@@ -15,12 +15,15 @@ const clear = () => {
 };
 
 /**
- * Starts dragging a task. A selected task carries the whole selection with it.
- * `sub` marks a sub-task, which may go to a project but not into a list's order.
+ * A selected task carries the whole selection with it.
  */
-export function startTaskDrag(e: React.DragEvent, id: string, sub = false) {
+export function dragIds(id: string) {
   const { selected } = useStore.getState();
-  const ids = selected.has(id) && selected.size > 1 ? [...selected] : [id];
+  return selected.has(id) && selected.size > 1 ? [...selected] : [id];
+}
+
+export function startTaskDrag(e: React.DragEvent, id: string, sub = false) {
+  const ids = dragIds(id);
   e.dataTransfer.setData(TASK_TYPE, id);
   // Copy is allowed too: Alt (Option) on the drop copies instead of moving.
   e.dataTransfer.effectAllowed = 'copyMove';
@@ -97,13 +100,14 @@ function copyTasksToDate(ids: string[], date: string) {
 }
 
 /** Gives tasks a new date, keeping each one's time, with an undo toast that names the change. */
-function moveTasksToDate(ids: string[], date: string, toast: (n: number, first: Task) => string) {
+function moveTasksToDate(ids: string[], date: string, toast?: (n: number, first: Task) => string) {
   const s = useStore.getState();
   const moving = tasksById(ids).filter((x) => x.due?.date !== date);
   if (!moving.length) return;
   const before = moving.map((x) => ({ id: x.id, patch: { due: x.due ?? null } }));
   s.updateTasks(moving.map((x) => ({ id: x.id, patch: { due: { ...(x.due ?? {}), date } } })));
   if (ids.length > 1) s.set({ selected: new Set() });
+  if (!toast) return;
   s.toast(toast(moving.length, moving[0]), {
     label: t('undo'),
     run: () => useStore.getState().updateTasks(before),
@@ -179,6 +183,15 @@ type CopyTarget = { date: string } | {
   rows?: Task[];
   before?: string | null;
 };
+
+export function moveBoardTasks(ids: string[], target: { date: string } | { section_id: string | null }) {
+  if ('date' in target) return moveTasksToDate(ids, target.date);
+  const moving = tasksById(ids).filter((task) => (task.section_id ?? null) !== target.section_id);
+  if (!moving.length) return;
+  const s = useStore.getState();
+  s.updateTasks(moving.map(({ id }) => ({ id, patch: target })));
+  if (ids.length > 1) s.set({ selected: new Set() });
+}
 
 /** Consume Alt drops before the list or board can move the original. */
 export function copyOnDrop(e: React.DragEvent, target: CopyTarget) {

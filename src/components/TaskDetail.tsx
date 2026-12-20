@@ -7,7 +7,7 @@ import { useChrome } from '../store/chrome';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
 import { byPos, childrenOf, projectPath, useStore, useSlice } from '../store/store';
-import { confirmAsk } from './Dialogs';
+import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
@@ -279,7 +279,7 @@ export function TaskDetail() {
             {task.recurrence && <Icon name="repeat" size={14} />}
           </button>
           {task.due && (
-            <button className="icon-btn sm" aria-label={t('clear') + ': ' + t('date')} title={t('clear')} onClick={() => store.updateTask(task.id, { due: null, recurrence: null })}>
+            <button className="icon-btn sm" aria-label={t('clear') + ': ' + t('date')} title={t('clear')} onClick={() => clearTaskDate(task)}>
               <Icon name="close" size={14} />
             </button>
           )}
@@ -472,7 +472,7 @@ export function TaskDetail() {
             onClose={() => setPop(null)}
             due={task.due}
             recurrence={task.recurrence}
-            onChange={(due, recurrence) => store.updateTask(task.id, { due, recurrence })}
+            onChange={(due, recurrence) => due ? store.updateTask(task.id, { due, recurrence }) : clearTaskDate(task)}
           />
         )}
         {pop?.kind === 'deadline' && (

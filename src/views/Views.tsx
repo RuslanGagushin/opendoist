@@ -8,7 +8,7 @@ import { DatePicker, ProjectGlyph } from '../components/Pickers';
 import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popover';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup, TaskItem, TaskList } from '../components/TaskItem';
 import { addDays, cap, dayDiff, dayHeading, parseYmd, plannedLabel, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { copyOnDrop, moveTasksToToday, taskDragOver } from '../lib/taskDrag';
+import { copyOnDrop, dragIds, droppedTasks, moveBoardTasks, moveTasksToToday, startTaskDrag, taskDragOver } from '../lib/taskDrag';
 import { usePlanDialogs } from '../components/PlanDialogs';
 import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -503,7 +503,7 @@ function InboxRail() {
 const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
 
 export function UpcomingView() {
-  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTask', 'updateTasks');
+  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTasks');
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
@@ -635,11 +635,7 @@ export function UpcomingView() {
     };
   }, [layout, from]);
 
-  const moveToDay = (id: string, date: string) => {
-    const task = all.find((x) => x.id === id);
-    if (task && task.due?.date !== date) store.updateTask(id, { due: { ...(task.due ?? {}), date } });
-  };
-  useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveToDay(id, col), layout === 'board');
+  useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveBoardTasks(dragIds(id), { date: col }), layout === 'board');
 
   // The month of the marked day, or of the week's first day still ahead.
   const thisWeek = week.map(ymd);
@@ -689,10 +685,10 @@ export function UpcomingView() {
     const drop = (date: string) => (e: React.DragEvent) => {
       setDragOver(null);
       if (copyOnDrop(e, { date })) return;
-      moveToDay(e.dataTransfer.getData('text/x-task'), date);
+      moveBoardTasks(droppedTasks(e), { date });
     };
     const card = (x: Task, day?: string) => (
-      <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
+      <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
         <TaskItem task={x} showProject day={day} nested={false} />
       </div>
     );
@@ -958,13 +954,13 @@ function SectionAdder({ projectId, board }: { projectId: string; board?: boolean
 }
 
 export function ProjectView({ id }: { id: string }) {
-  const store = useSlice('archiveProject', 'go', 'projectLayout', 'projects', 'sections', 'set', 'showCompleted', 'sortOf', 'sortPrefs', 'tasks', 'updateTask');
+  const store = useSlice('archiveProject', 'go', 'projectLayout', 'projects', 'sections', 'set', 'showCompleted', 'sortOf', 'sortPrefs', 'tasks');
   const [dragOver, setDragOver] = useState<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const project = store.projects.find((p) => p.id === id);
   const pref = store.sortOf('project:' + id);
   const layoutNow = store.projectLayout[id] ?? 'list';
-  useTouchCardDrag(boardRef, setDragOver, (tid, col) => store.updateTask(tid, { section_id: col === '__none' ? null : col }), !!project && layoutNow === 'board');
+  useTouchCardDrag(boardRef, setDragOver, (tid, col) => moveBoardTasks(dragIds(tid), { section_id: col === '__none' ? null : col }), !!project && layoutNow === 'board');
   if (!project)
     return (
       <div className="view">
@@ -1071,8 +1067,7 @@ export function ProjectView({ id }: { id: string }) {
                 onDrop={(e) => {
                   setDragOver(null);
                   if (copyOnDrop(e, { project_id: id, section_id: s?.id ?? null, rows: list })) return;
-                  const tid = e.dataTransfer.getData('text/x-task');
-                  if (tid) store.updateTask(tid, { section_id: s?.id ?? null });
+                  moveBoardTasks(droppedTasks(e), { section_id: s?.id ?? null });
                 }}
               >
                 <div className="section-h">
@@ -1081,7 +1076,7 @@ export function ProjectView({ id }: { id: string }) {
                   </h2>
                 </div>
                 {list.map((x) => (
-                  <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-task', x.id)}>
+                  <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
                     <TaskItem task={x} nested={false} />
                   </div>
                 ))}

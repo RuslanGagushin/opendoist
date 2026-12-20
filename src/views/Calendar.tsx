@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Task } from "../api/types";
-import { confirmAsk } from "../components/Dialogs";
+import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
 import { PanelGrip } from "../components/PanelGrip";
 import { Checkbox, QuickEntry } from "../components/TaskItem";
@@ -340,15 +340,12 @@ export function CalendarView() {
     }),
   );
   const selectedTasks = byDate.get(selected) ?? [];
-  const schedule = async (task: Task, date: string | null, copy = false) => {
+  const schedule = (task: Task, date: string | null, copy = false) => {
     const due = date ? { ...task.due, date } : null;
     const s = useStore.getState();
     if (copy) void s.duplicateTask(task.id, due);
-    else if ((task.due?.date ?? null) !== date) {
-      if (!due && task.recurrence &&
-        !(await confirmAsk(t("clearRepeatingDate", { title: task.title }), t("clearDate")))) return;
-      void s.updateTask(task.id, due ? { due } : { due: null, recurrence: null });
-    }
+    else if (!due) void clearTaskDate(task);
+    else if (task.due?.date !== date) void s.updateTask(task.id, { due });
     if (date) select(date);
   };
 

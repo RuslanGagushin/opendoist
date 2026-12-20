@@ -214,6 +214,7 @@ const en = {
   closeSidebar: 'Close sidebar',
   openSidebar: 'Open sidebar',
   clearDate: 'Clear date',
+  dateCleared: 'Date cleared for "{title}"',
   dateNotUnderstood: 'Couldn’t read that date. Try “tomorrow 9am” or “Dec 5”.',
   clearReminders: 'Clear reminders',
   selected: 'selected',

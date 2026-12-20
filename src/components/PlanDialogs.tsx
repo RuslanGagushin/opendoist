@@ -31,7 +31,7 @@ function titleAt(name: string, n: number) {
 /** `count` days from `from` to `to`, spread evenly; weekdays only on request. Empty when there are none. */
 export function spreadDays(from: string, to: string, count: number, weekdaysOnly: boolean): string[] {
   const span = dayDiff(to, from);
-  if (span < 0 || count < 1) return [];
+  if (span < 0 || !Number.isInteger(count) || count < 1) return [];
   const pool: string[] = [];
   for (let i = 0; i <= span; i++) {
     const d = addDays(parseYmd(from), i);
@@ -52,9 +52,9 @@ function SeveralDialog({ where, onClose }: { where: { project_id: string | null;
   const [from, setFrom] = useState(todayYmd);
   const [to, setTo] = useState(() => ymd(addDays(new Date(), 6)));
   const [weekdays, setWeekdays] = useState(false);
-  const n = Math.max(1, Math.min(MAX_SEVERAL, count || 1));
+  const n = Math.max(1, Math.min(MAX_SEVERAL, Math.trunc(count) || 1));
   const days = dated ? spreadDays(from, to, n, weekdays) : [];
-  const ok = !!name.trim() && (!dated || days.length > 0);
+  const ok = count === n && !!name.trim() && (!dated || days.length > 0);
   const preview = name.trim()
     ? dated && days.length
       ? `${titleAt(name, first)}, ${dueLabel({ date: days[0] })} … ${titleAt(name, first + n - 1)}, ${dueLabel({ date: days[days.length - 1] })}`
@@ -97,7 +97,7 @@ function SeveralDialog({ where, onClose }: { where: { project_id: string | null;
       <div className="field-row">
         <label className="field">
           <span>{t('severalCount')}</span>
-          <input type="number" min={1} max={MAX_SEVERAL} value={count} onChange={(e) => setCount(+e.target.value)} />
+          <input type="number" min={1} max={MAX_SEVERAL} step={1} aria-invalid={count !== n} value={count} onChange={(e) => setCount(+e.target.value)} />
         </label>
         <label className="field">
           <span>{t('severalFirst')}</span>

@@ -629,10 +629,10 @@ kbd,
 }
 .view-h > :not(h1) {
   /* centred on the title's first line: (line height − the 32px button) / 2 */
-  margin-top: calc((min(1.5rem, 34px) * 1.4 - 2rem) / 2);
+  margin-top: calc((24px * 1.4 - 2rem) / 2);
 }
 .view-h h1 {
-  font-size: min(1.5rem, 34px) /* large titles grow less than body text */;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.4;
@@ -684,7 +684,7 @@ kbd,
   color: var(--text);
   border-bottom: 1px solid var(--line);
   padding: 8px 16px;
-  font-size: 0.875rem;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -756,7 +756,7 @@ kbd,
   padding: 0 4px;
   margin-bottom: 4px;
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: 15px;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
@@ -798,7 +798,7 @@ kbd,
 .section-h .link {
   color: var(--accent-text);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 13px;
   padding: 2px 6px;
   border-radius: var(--r-s);
 }
@@ -984,7 +984,7 @@ kbd,
   width: 100%;
   text-align: start; /* follows dir="auto", so RTL titles align right */
   overflow-wrap: anywhere;
-  font-size: 0.9375rem;
+  font-size: 15px;
   line-height: 1.375rem;
   font-weight: 400;
   color: var(--ink);
@@ -1000,8 +1000,8 @@ kbd,
 }
 .task .desc {
   position: relative;
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: 13px;
+  line-height: 1.35;
   color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1045,7 +1045,7 @@ kbd,
   background: color-mix(in srgb, var(--c) 14%, var(--bg));
   color: color-mix(in srgb, var(--c) 45%, var(--ink));
   font-weight: 500;
-  font-size: 0.78125rem;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 :root[data-theme='dark'] .task .meta .m.prio,
@@ -1408,7 +1408,7 @@ body.task-dragging .task-group .drop-end {
 }
 .hl-wrap .hl,
 .hl-wrap input {
-  font-size: 1rem;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.5rem;
   padding: 0;
@@ -2048,7 +2048,7 @@ body.task-dragging .task-group .drop-end {
   padding: 8px 12px 8px 20px;
   border-bottom: 1px solid var(--line);
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 17px;
   color: var(--ink);
   gap: 8px;
 }
@@ -2215,7 +2215,7 @@ body.task-dragging .task-group .drop-end {
 .detail .ttitle {
   overflow: hidden;
   flex: 1;
-  font-size: min(1.25rem, 30px) /* large titles grow less than body text */;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -2352,7 +2352,7 @@ body.task-dragging .task-group .drop-end {
   }
   /* the title in its column's line, as large as Tickbase's */
   .detail .ttitle {
-    font-size: min(1.625rem, 36px) !important;
+    font-size: 22px !important;
     letter-spacing: -0.02em;
     padding-inline: 0;
     border-color: transparent !important;
@@ -2378,7 +2378,7 @@ body.task-dragging .task-group .drop-end {
   min-width: 0;
 }
 .comment .ch {
-  font-size: 0.875rem;
+  font-size: 13px;
   display: flex;
   gap: 8px;
   align-items: baseline;
@@ -2659,7 +2659,7 @@ body.task-dragging .task-group .drop-end {
 .cal-weekdays {
   padding: 0 1px 6px;
   text-align: start;
-  font-size: 0.6875rem;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2702,7 +2702,7 @@ body.task-dragging .task-group .drop-end {
   width: 100%;
   min-height: 28px;
   border-radius: var(--r-xs);
-  font-size: 0.8125rem;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -2748,7 +2748,7 @@ body.task-dragging .task-group .drop-end {
   background: var(--panel);
   color: var(--text);
   text-align: start;
-  font-size: 0.78125rem;
+  font-size: 12px;
   line-height: 1.45;
 }
 .cal-task:hover {
@@ -2756,7 +2756,7 @@ body.task-dragging .task-group .drop-end {
 }
 .cal-time {
   color: var(--text-2);
-  font-size: 0.8125rem;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .cal-task-title {
@@ -2774,13 +2774,13 @@ body.task-dragging .task-group .drop-end {
   gap: 6px;
   min-width: 0;
   padding: 2px 6px;
-  font-size: 0.8125rem;
+  font-size: 12px;
   line-height: 1.25rem;
 }
 .cal-tasks .cal-time {
   order: -1;
   flex: none;
-  font-size: 0.75rem;
+  font-size: 11px;
 }
 .cal-tasks .cal-task-title {
   flex: 1;
@@ -2794,7 +2794,7 @@ body.task-dragging .task-group .drop-end {
   margin-block-start: auto;
   padding: 3px 6px;
   border-radius: var(--r-xs);
-  font-size: 0.8125rem;
+  font-size: 11px;
   font-weight: 600;
   color: var(--accent-text);
 }
@@ -2885,7 +2885,7 @@ body.task-dragging .task-group .drop-end {
   }
   .cal-weekdays {
     padding: 4px 0;
-    font-size: 0.8125rem;
+    font-size: 11px;
     font-weight: 600;
     color: var(--text-2);
   }
@@ -3080,7 +3080,7 @@ body.task-dragging .task-group .drop-end {
 }
 .col-h h2 {
   margin: 0;
-  font-size: 1.1875rem;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -3207,7 +3207,7 @@ body.task-dragging .task-group .drop-end {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 0.875rem;
+  font-size: 13px;
   max-width: calc(100vw - 48px);
 }
 .toast button.a {
@@ -3439,7 +3439,7 @@ body.task-dragging .task-group .drop-end {
     top: 56px /* under the condensed top bar */;
   }
   .view-h h1 {
-    font-size: min(2rem, 48px) /* large titles grow less than body text */ !important;
+    font-size: 24px !important;
     letter-spacing: -0.025em;
   }
   .task {
@@ -3467,18 +3467,18 @@ body.task-dragging .task-group .drop-end {
     border-bottom-right-radius: var(--row-r);
   }
   .task .title {
-    font-size: 1rem;
+    font-size: 15px;
     line-height: 1.375rem;
   }
   .task .desc {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: 13px;
+    line-height: 1.35;
   }
   .section-h {
-    font-size: 0.875rem;
+    font-size: 15px;
   }
   .add-task-row {
-    font-size: 1rem;
+    font-size: 15px;
     gap: 12px;
     min-height: 52px;
   }
@@ -3710,7 +3710,7 @@ body.task-dragging .task-group .drop-end {
     margin-left: 0;
   }
   .detail .ttitle {
-    font-size: min(1.25rem, 30px) /* large titles grow less than body text */;
+    font-size: 22px;
   }
   .detail .tline .check {
     margin-top: 11px;
@@ -4375,7 +4375,7 @@ label.settings-row {
 }
 .browse-group .nav-item {
   min-height: 48px;
-  font-size: 1rem;
+  font-size: 14px;
   color: var(--text);
   gap: 12px;
   padding: 4px 10px;
@@ -4693,7 +4693,7 @@ label.settings-row {
 
 @media (max-width: 767px) {
   .task .title {
-    font-size: 1rem;
+    font-size: 15px;
   }
   .row-time {
     line-height: 1.375rem;
@@ -5125,7 +5125,7 @@ label.settings-row {
   align-items: center;
   gap: 8px;
   min-height: 24px;
-  font-size: 0.8125rem;
+  font-size: 13.5px;
   color: var(--text);
 }
 .task .subs .check.sm {
@@ -5165,7 +5165,7 @@ label.settings-row {
   border-radius: var(--r-m);
   background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
   color: var(--text-3);
-  font-size: 0.9375rem;
+  font-size: 15px;
 }
 .view > .quick-entry .add-task-row .plus {
   color: var(--text-2);

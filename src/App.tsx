@@ -44,7 +44,8 @@ function useShortcuts() {
     const h = (e: KeyboardEvent) => {
       const s = useStore.getState();
       if (!s.token || e.defaultPrevented || e.isComposing) return;
-      const el = e.target as HTMLElement;
+      // A key sent to the window or document has no element target.
+      const el = e.target instanceof Element ? e.target : document.body;
       const typing = el.closest('input, textarea, select, [contenteditable]');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
@@ -65,6 +66,8 @@ function useShortcuts() {
           t: { kind: 'today' },
           u: { kind: 'upcoming' },
           v: { kind: 'filters' },
+          c: { kind: 'calendar' },
+          d: { kind: 'completed' },
         };
         if (map[e.key]) s.go(map[e.key]);
         return;
@@ -209,7 +212,7 @@ export function tabOf(kind: View['kind']): Tab {
 /** The places the phone's tabs open: with nothing above them, they carry no back button. */
 const TAB_ROOTS: View['kind'][] = ['today', 'upcoming', 'calendar', 'browse'];
 
-/** Phone navigation, as Tickbase's: four tabs, the current one's icon on a soft accent pill. */
+/** Phone navigation: four tabs, the current one's icon on a soft accent pill. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
@@ -289,7 +292,7 @@ function TopBar() {
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
-  // Desktop: no bar at all, as Tickbase. Search, back and forward live in the sidebar's head,
+  // Desktop: no bar at all. Search, back and forward live in the sidebar's head,
   // the sidebar's own toggle in the list's head when it is closed.
   if (!phone) return null;
   // On a phone, every place but the tabs' own gets a way back.

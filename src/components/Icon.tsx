@@ -8,7 +8,7 @@ const P: Record<string, string> = {
   alert: 'M10.3 4.9 3.4 17a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.9a2 2 0 0 0-3.4 0zM12 10v4M12 17h.01',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20',
   inbox: 'M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5zM4 13h4.5l1 2h5l1-2H20',
-  upcoming: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4M8 14h2M14 14h2M8 17h2',
+  upcoming: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4M8 15h7.5M13 12.5l2.5 2.5-2.5 2.5',
   filters: 'M7 5h10M5 12h14M9 19h6',
   grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -69,20 +69,6 @@ export function Icon({ name, size = 24, className, fill }: { name: string; size?
       aria-hidden="true"
     >
       <path d={P[name] ?? ''} />
-    </svg>
-  );
-}
-
-/** The Today icon shows today's day of the month, like the original. */
-export function TodayIcon({ size = 24 }: { size?: number }) {
-  const d = new Date().getDate();
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
-      <rect x="4" y="5" width="16" height="15" rx="2" />
-      <path d="M4 9h16" />
-      <text x="12" y="17.6" textAnchor="middle" fontSize="8" fontWeight="700" fill="currentColor" stroke="none">
-        {d}
-      </text>
     </svg>
   );
 }

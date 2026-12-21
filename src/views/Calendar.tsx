@@ -17,7 +17,6 @@ import {
 } from "../lib/dates";
 import { locale, t, tn } from "../lib/i18n";
 import { useDetailLayout } from "../store/layout";
-import { anchorOf, Menu, type Anchor } from "../components/Popover";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
 import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
@@ -62,6 +61,9 @@ function dragTask(task: Task) {
 
 function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const current = useStore(s => s.detailTaskId === task.id);
+  // The dot is the project's colour, as in Upcoming's strip and the phone's month; the ring of
+  // the checkbox elsewhere says the priority.
+  const color = useStore(s => (task.project_id && s.projects.find(p => p.id === task.project_id)?.color) || "var(--text-3)");
   return (
     <button
       {...dragTask(task)}
@@ -71,7 +73,7 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       onClick={onOpen}
     >
       <span className="cal-task-title" dir="auto">
-        <i className={'cal-task-dot p' + task.priority} aria-hidden="true" />
+        <i className="cal-task-dot" style={{ background: color }} aria-hidden="true" />
         {task.title}
       </span>
       <TaskTime task={task} />
@@ -118,11 +120,12 @@ const dayLabelParts = (date: string) => {
   const d = parseYmd(date);
   return {
     wd: d.toLocaleDateString(locale(), { weekday: "short" }),
-    md: `${d.getDate()} ${d.toLocaleDateString(locale(), { month: "short" })}`,
+    // the locale's own order, as every other short date in the app ("Dec 21")
+    md: d.toLocaleDateString(locale(), { day: "numeric", month: "short" }),
   };
 };
 
-/** A day's caps label, as Tickbase's "TODAY, 21 DEC" and "TUE, 22 DEC". */
+/** A day's caps label: "TODAY, DEC 21" and "TUE, DEC 22". */
 function dayLabel(date: string, today: string): string {
   const { wd, md } = dayLabelParts(date);
   const tomorrow = ymd(addDays(parseYmd(today), 1));
@@ -140,7 +143,6 @@ export function CalendarView() {
     useChrome.setState({ focus: "" });
   }, []);
   const [month, setMonth] = useState(() => firstOfMonth(parseYmd(selected)));
-  const [menu, setMenu] = useState<Anchor>(null);
   const [sheet, setSheet] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [focusDate, setFocusDate] = useState<string | null>(null);
@@ -263,7 +265,7 @@ export function CalendarView() {
     setExpanded(null);
   };
 
-  // Under the title, as Tickbase's: the month.
+  // Under the title: the month.
   const caption = cap(shortMonthFormat.format(parseYmd(selected)));
 
   const goToday = () => {
@@ -387,7 +389,7 @@ export function CalendarView() {
     <div className="calendar-wrap">
     <div className="view calendar">
       <Header title={t("calendar")} phoneMenu caption={<span className="phone-only">{caption}</span>}>
-        {/* As Tickbase: the month's way around on the title's line (a phone has its own row under it). */}
+        {/* The month's way around on the title's line (a phone has its own row under it). */}
         <span className="cal-head-nav hide-phone">
           <button className="icon-btn sm" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
             <Icon name="chevronLeft" size={18} />
@@ -406,21 +408,12 @@ export function CalendarView() {
         }}>
           <Icon name="sidebar" size={16} /> {t("plan")} ({unscheduled.length})
         </button>
-        <button className="icon-btn round" aria-label={t("view")} title={t("view")} aria-haspopup="menu" onClick={(e) => setMenu(anchorOf(e))}>
-          <Icon name="dots" size={18} />
+        {/* The month's one action of its own; the other places are in the sidebar and the tabs. */}
+        <button className="icon-btn round" aria-label={t("away")} title={t("away")} onClick={() => usePlanDialogs.setState({ away: true })}>
+          <Icon name="plane" size={18} />
         </button>
-        <Menu
-          anchor={menu}
-          align="right"
-          onClose={() => setMenu(null)}
-          items={[
-            { label: t("upcoming"), icon: <Icon name="upcoming" size={18} />, run: () => useStore.getState().go({ kind: "upcoming" }) },
-            { label: t("completed"), icon: <Icon name="checkCircle" size={18} />, run: () => useStore.getState().go({ kind: "completed" }) },
-            { label: t("awayTitle"), icon: <Icon name="plane" size={18} />, run: () => usePlanDialogs.setState({ away: true }) },
-          ]}
-        />
       </Header>
-      {/* The phone's way around, as Tickbase's: ‹ › and a Today pill. */}
+      {/* The phone's way around: ‹ › and a Today pill. */}
       <div className="cal-phone-nav phone-only">
         <button className="icon-btn" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
           <Icon name="chevronLeft" size={22} />
@@ -494,7 +487,8 @@ export function CalendarView() {
                           </span>
                         )}
                       </button>
-                      {tasks.length > 0 && (
+                      {/* another month's day shows its dots only: this month's tasks lead */}
+                      {tasks.length > 0 && !out && (
                         <div className="cal-tasks">
                           {tasks.slice(0, CELL_TASKS).map((task) => (
                             <CalendarTask
@@ -505,7 +499,7 @@ export function CalendarView() {
                           ))}
                         </div>
                       )}
-                      {hidden > 0 && (
+                      {hidden > 0 && !out && (
                         <button
                           className="cal-more"
                           aria-expanded={isExpanded}
@@ -582,7 +576,7 @@ export function CalendarView() {
           );
         })}
       </section>
-      {/* Phones: the dateless tasks wait in a sheet over the tab bar, as Tickbase's "To plan". */}
+      {/* Phones: the dateless tasks wait in a sheet over the tab bar, "To plan". */}
       <section className={"cal-sheet" + (sheet ? " open" : "")} aria-label={t("toPlan")}>
         <button className="cal-sheet-h" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
           <span className="grab" aria-hidden="true" />

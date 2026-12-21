@@ -1,9 +1,9 @@
 /* ---------- design tokens ----------
-   The look follows Tickbase (see DESIGN.md): a soft grey page, a white sidebar and side panel split
+   OpenDoist's own look (see DESIGN.md): a soft grey page, a white sidebar and side panel split
    off by hairlines, lists as white cards with hairline rows, round checkboxes in the
    priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
-  /* type scale: fixed sizes on every screen, after Tickbase */
+  /* type scale: fixed sizes on every screen */
   --fs-3xs: 10px;
   --fs-2xs: 11px;
   --fs-xs: 12px;
@@ -80,7 +80,7 @@
   --accent-strong: #2563eb;
   --accent-strong-hover: #1d4ed8;
   --accent-soft: #dbeafe;
-  --accent-text: #2563eb;
+  --accent-text: #1d4ed8; /* accent words on white and on the soft tint: 5.5:1 or more */
   --danger-strong: #dc2626;
   --toast-action: #93c5fd;
   --due-bg: #fde8e9;
@@ -88,7 +88,7 @@
   --on-accent: #ffffff;
   --scroll-thumb: color-mix(in srgb, var(--text) 14%, transparent);
   --scroll-thumb-hover: color-mix(in srgb, var(--text) 28%, transparent);
-  /* elevation: soft and wide, as Tickbase's menus and dialogs; whatever floats keeps a hairline */
+  /* elevation: soft and wide menus and dialogs; whatever floats keeps a hairline */
   --shadow-1: 0 1px 2px color-mix(in srgb, var(--shade) calc(6% * var(--sh-k)), transparent);
   --shadow-2: 0 4px 12px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent);
   --shadow-3: 0 8px 30px color-mix(in srgb, var(--shade) calc(12% * var(--sh-k)), transparent);
@@ -112,7 +112,7 @@
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tabbar-h: 0px;
   /* content colours: priorities and dates.
-     Priorities as Tickbase: high red, medium amber, low blue; none is the muted grey.
+     Priorities: high red, medium amber, low blue; none is the muted grey.
      Dates: overdue is red, today is the accent's blue; tomorrow, this week and later stay grey. */
   --p1: #ef4444;
   --p2: #f59e0b;
@@ -309,7 +309,7 @@ kbd,
   min-width: 20px;
   text-align: center;
 }
-/* search: a grey field under the app's name, as Tickbase's */
+/* search: a grey field under the app's name */
 .sb-search {
   display: flex;
   align-items: center;
@@ -554,7 +554,7 @@ kbd,
   margin-top: var(--sp-5);
 }
 /* a group's heading: a small label in sentence case, quieter than the rows */
-/* a group's heading, as Tickbase's "Lists ˅": the name, its fold chevron, the actions on the right */
+/* a group's heading, "Lists ˅": the name, its fold chevron, the actions on the right */
 .sb-group-h {
   display: flex;
   align-items: center;
@@ -649,15 +649,21 @@ kbd,
 .content {
   flex: 1;
   overflow-y: auto;
+  /* room for the scrollbar kept always, so a centred list doesn't shift when one appears */
+  scrollbar-gutter: stable;
   position: relative; /* keep off-screen status regions inside the list's scrollport */
 }
-/* Every list starts at the same left edge, so switching views (a centred list, the wide
-   calendar, Today beside its panel) leaves the title where it was. A view appears at once:
-   no fade or slide on a switch, which read as the page jerking. */
+/* A list is a column of up to 860px, centred in the room it has (beside the sidebar, and
+   beside the task panel when it is docked), so a wide window has no empty band on one side.
+   Calendar and boards take the full width. A view appears at once: no fade or slide on a
+   switch, which read as the page jerking. */
 .view {
   max-width: 860px;
   margin: 0;
   padding: var(--sp-5) var(--sp-7) 120px;
+}
+.view:not(.wide):not(.calendar) {
+  margin-inline: auto;
 }
 .view.wide {
   --view-pad-r: 24px;
@@ -1107,10 +1113,7 @@ kbd,
 }
 /* plates: a priority, a label, the project; each a soft tint of its own colour, the text in a
    deep shade of it so it stays readable (mixed with the ink, or with white in the dark theme) */
-.task .meta .m.prio,
-.day-item .m.prio,
-.label-chip,
-.task .proj {
+.day-item .m.prio {
   --c: var(--text-3);
   display: inline-flex;
   align-items: center;
@@ -1124,22 +1127,16 @@ kbd,
   font-size: var(--fs-meta);
   white-space: nowrap;
 }
-:root[data-theme='dark'] .task .meta .m.prio,
-:root[data-theme='dark'] .day-item .m.prio,
-:root[data-theme='dark'] .label-chip,
-:root[data-theme='dark'] .task .proj {
+:root[data-theme='dark'] .day-item .m.prio {
   background: color-mix(in srgb, var(--c) 22%, var(--bg));
   color: color-mix(in srgb, var(--c) 55%, #ffffff);
 }
-.task .meta .m.prio.p1,
 .day-item .m.prio.p1 {
   --c: var(--p1);
 }
-.task .meta .m.prio.p2,
 .day-item .m.prio.p2 {
   --c: var(--p2);
 }
-.task .meta .m.prio.p3,
 .day-item .m.prio.p3 {
   --c: var(--p3);
 }
@@ -1150,6 +1147,10 @@ kbd,
   color: var(--p2);
 }
 .task .proj {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 20px;
   min-width: 0;
 }
 /* a long project or section name shortens instead of pushing out of the card */
@@ -1324,9 +1325,15 @@ kbd,
 .detail .add-task-row {
   box-shadow: none;
   background: transparent;
-  padding: 0;
-  min-height: 40px;
+  /* the same start, gap and height as the .prop .v.empty offers */
+  padding: var(--sp-1) var(--sp-0-5);
+  gap: var(--sp-2);
+  min-height: 32px;
   color: var(--accent-text);
+}
+.detail .add-task-row .plus {
+  width: 16px;
+  height: 16px;
 }
 .detail .add-task-row:hover {
   box-shadow: none;
@@ -1535,13 +1542,13 @@ body.task-dragging .task-group .drop-end {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1-5);
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 var(--sp-2-5);
   border: 1px solid var(--line);
   border-radius: var(--r-s);
   transition: background 0.12s, border-color 0.12s;
   color: var(--text-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
   background: var(--bg);
   white-space: nowrap;
@@ -1966,7 +1973,7 @@ body.task-dragging .task-group .drop-end {
 .modal.settings-modal {
   max-width: 540px;
 }
-/* Tickbase's settings window: the sections on the left on the page's grey, one open on the right */
+/* the settings window: the sections on the left on the page's grey, one open on the right */
 @media (min-width: 768px) {
   .modal.settings-modal {
     max-width: none;
@@ -2196,7 +2203,7 @@ body.task-dragging .task-group .drop-end {
   max-width: 880px;
   height: min(90vh, 760px);
 }
-/* the panel's head, as Tickbase's: the checkbox, a rule, the date in the accent, the flag, the ways around */
+/* the panel's head: the checkbox, a rule, the date in the accent, the flag, the ways around */
 .detail-h {
   font-weight: 400;
   font-size: var(--fs-base);
@@ -2325,7 +2332,7 @@ body.task-dragging .task-group .drop-end {
   outline: none;
   line-height: var(--lh-tight);
 }
-/* the description: a grey field, as Tickbase's */
+/* the description: a grey field */
 .detail .tdesc {
   overflow: hidden;
   width: 100%;
@@ -2359,7 +2366,7 @@ body.task-dragging .task-group .drop-end {
 .detail .right > .blk:first-child {
   margin-top: var(--sp-2);
 }
-/* a block's heading: small capitals in the muted grey, as Tickbase's "SUBTASKS" and "WHEN" */
+/* a block's heading: small capitals in the muted grey, "SUBTASKS" and "WHEN" */
 .detail .blk-h {
   font-weight: 700;
   font-size: var(--fs-xs);
@@ -2377,7 +2384,7 @@ body.task-dragging .task-group .drop-end {
   font-weight: 500;
   letter-spacing: 0;
 }
-/* a property: a grey plate with an icon and its value, as Tickbase's "No repeat" and "Add a reminder";
+/* a property: a grey plate with an icon and its value, "No repeat" and "Add a reminder";
    the key stays for screen readers */
 .prop {
   display: grid;
@@ -2415,7 +2422,7 @@ body.task-dragging .task-group .drop-end {
   color: var(--accent-text);
   font-size: inherit;
 }
-/* unset and optional: a plain accent link, no plate, as Tickbase's "Add a deadline" */
+/* unset and optional: a plain accent link, no plate, "Add a deadline" */
 .prop .v.empty {
   min-height: 32px;
   padding: var(--sp-1) var(--sp-0-5);
@@ -2442,12 +2449,12 @@ body.task-dragging .task-group .drop-end {
 .detail .add-task-row:hover {
   background: transparent;
 }
+/* the header holds the date and the flag, the foot the project: the body doesn't repeat them */
+.detail :is(.prop-date, .prop-project, .prop-prio) {
+  display: none;
+}
 @media (max-width: 767px) {
-  /* the header holds the date and the flag, the foot the project: the body doesn't repeat them */
-  .detail :is(.prop-date, .prop-project, .prop-prio) {
-    display: none;
-  }
-  /* the title in its column's line, as large as Tickbase's */
+  /* the title in its column's line, large */
   .detail .ttitle {
     font-size: var(--fs-2xl) !important;
     letter-spacing: var(--ls-title);
@@ -2506,12 +2513,17 @@ body.task-dragging .task-group .drop-end {
   align-items: flex-start;
   margin-top: var(--sp-2);
 }
+/* a grey filled field like the description above it; focused, white with the accent edge */
 .comment-box .inp {
   flex: 1;
-  border: 1px solid var(--line-2);
+  border: 1px solid transparent;
   border-radius: var(--r-f);
   overflow: hidden;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  background: var(--panel);
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.comment-box .inp:focus-within {
+  background: var(--bg-input);
 }
 .comment-box .inp:focus-within {
   border-color: var(--accent);
@@ -2524,7 +2536,7 @@ body.task-dragging .task-group .drop-end {
   outline: none;
   resize: none;
   padding: var(--sp-2) var(--sp-2-5);
-  background: var(--bg-input);
+  background: transparent;
   min-height: 36px;
 }
 .comment-box .row {
@@ -2685,7 +2697,7 @@ body.task-dragging .task-group .drop-end {
   padding: 0;
   margin: var(--sp-3) 0;
 }
-/* the month's nav on the title's line, as Tickbase's "‹ Dec 2026 › Today" */
+/* the month's nav on the title's line, "‹ Dec 2026 › Today" */
 .cal-head-nav {
   display: flex;
   align-items: center;
@@ -2713,16 +2725,6 @@ body.task-dragging .task-group .drop-end {
   margin-right: var(--sp-1);
   border-radius: 50%;
   vertical-align: 1px;
-  background: var(--p4);
-}
-.cal-task-dot.p1 {
-  background: var(--p1);
-}
-.cal-task-dot.p2 {
-  background: var(--p2);
-}
-.cal-task-dot.p3 {
-  background: var(--p3);
 }
 .cal-nav .m {
   font-size: var(--fs-lg);
@@ -2733,7 +2735,7 @@ body.task-dragging .task-group .drop-end {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
-/* weekdays: small capitals at the left of each column, as Tickbase's "MON TUE" */
+/* weekdays: small capitals at the left of each column, "MON TUE" */
 .cal-weekdays {
   padding: 0 1px var(--sp-1-5);
   text-align: start;
@@ -2798,6 +2800,24 @@ body.task-dragging .task-group .drop-end {
 }
 .cal-cell.out .cal-day-number {
   color: var(--text-2);
+}
+/* past days step back: a lighter weight in the muted grey, as on the phone */
+.cal-cell.past:not(.today) .cal-day-number {
+  color: var(--text-2);
+  font-weight: 500;
+}
+/* another month's day: its dots under the number, not its tasks */
+@media (min-width: 768px) {
+  .cal-cell.out .cal-dots {
+    display: flex;
+    gap: var(--sp-1);
+    margin-left: var(--sp-1);
+  }
+  .cal-cell.out .cal-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
 }
 /* today: its number in the accent; the blue frame of the chosen day is the only outline */
 .cal-cell.today .cal-day-number {
@@ -3123,7 +3143,7 @@ body.task-dragging .task-group .drop-end {
   scroll-padding-inline: 0 var(--view-pad-r, 24px);
 }
 .column {
-  width: 280px;
+  width: var(--col-w, 280px);
   flex: none;
   padding: 0 var(--sp-3) var(--sp-2);
   border-right: 1px solid var(--line);
@@ -3132,6 +3152,13 @@ body.task-dragging .task-group .drop-end {
 }
 .column:first-child {
   padding-left: 0;
+  /* no left padding: narrower by it, so its cards are as wide as the others' */
+  width: calc(var(--col-w, 280px) - var(--sp-3));
+}
+/* "Add section" after the columns: only as wide as its button */
+.column.col-adder {
+  width: auto;
+  min-width: 160px;
 }
 .column:last-child {
   border-right: 0;
@@ -3148,8 +3175,10 @@ body.task-dragging .task-group .drop-end {
     scroll-padding-inline: 16px;
     scroll-snap-type: x mandatory;
   }
+  .board {
+    --col-w: min(280px, calc(100vw - 72px));
+  }
   .column {
-    width: min(280px, calc(100vw - 72px));
     scroll-snap-align: start;
   }
 }
@@ -3225,6 +3254,20 @@ body.task-dragging .task-group .drop-end {
   padding: var(--sp-12) var(--sp-4);
   color: var(--text-2);
 }
+/* A page with nothing on it: the view fills the screen's height and the empty state sits in the
+   middle of the room under the head, not right under it. */
+.view:has(> .empty) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.view > .empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
 .empty .art {
   width: 140px;
   height: 120px;
@@ -3278,7 +3321,7 @@ body.task-dragging .task-group .drop-end {
   flex-direction: column;
   gap: var(--sp-2);
 }
-/* a toast: dark on the light theme and light on the dark one, as Tickbase's */
+/* a toast: dark on the light theme and light on the dark one */
 .toast {
   background: var(--ink);
   color: var(--lane);
@@ -3820,6 +3863,10 @@ body.task-dragging .task-group .drop-end {
   .detail .blk {
     margin-left: 0;
   }
+  /* one column: WHEN keeps the blocks' rhythm after the sub-tasks */
+  .detail .right > .blk:first-child {
+    margin-top: var(--sp-6);
+  }
   .detail .ttitle {
     font-size: var(--fs-2xl);
   }
@@ -3904,8 +3951,17 @@ body.task-dragging .task-group .drop-end {
   .btn {
     min-height: 40px;
   }
+  /* a touch screen has no history buttons or key hints: the system's back gesture and no keyboard */
+  .sb-brand .nav-hist,
+  .sb-search kbd {
+    display: none;
+  }
+  .sb-group-h .fold {
+    position: relative;
+  }
   /* keep the drawn size, widen the area that takes the tap */
   .check::after,
+  .sb-group-h .fold::after,
   .collapser::after {
     content: '';
     position: absolute;
@@ -4007,8 +4063,9 @@ body.task-dragging .task-group .drop-end {
   margin: 0 0 var(--sp-2-5);
   padding: var(--sp-2) var(--sp-2-5);
   border-radius: var(--r-s);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  /* information, not an action: the grey plate; only "Got it" is in the accent */
+  background: var(--panel);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }
 .reorder-hint span {
@@ -4644,8 +4701,10 @@ label.settings-row {
 .row-time {
   grid-column: 2;
   grid-row: 1;
+  /* the meta's size; tabular figures and weight set it apart, not a larger size */
   font-variant-numeric: tabular-nums;
-  font-size: var(--fs-base);
+  font-size: var(--fs-meta);
+  font-weight: 500;
   color: var(--text-2);
   line-height: var(--lh-s);
 }
@@ -4659,7 +4718,7 @@ label.settings-row {
   background: none;
   color: var(--text-2);
   font-weight: 400;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-meta);
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -4667,19 +4726,9 @@ label.settings-row {
 .task-label::before {
   content: '@';
 }
-/* a label in its own colour, as Tickbase's tags; a grey one stays the meta's grey */
+/* a label in its own colour; a grey one stays the meta's grey */
 .task .meta .task-label[style] {
   color: color-mix(in srgb, var(--c) 80%, var(--ink));
-}
-/* the priority: the checkbox's colour says it, as Tickbase; the text stays for screen readers */
-.task .meta .m.prio {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .project-dot {
   width: 7px;
@@ -5037,7 +5086,7 @@ label.settings-row {
   .task-group .task .body > .meta > * {
     flex-shrink: 0;
   }
-  /* as Tickbase: the list and labels first, the date last, at the row's right end */
+  /* the list and labels first, the date last, at the row's right end */
   .task-group .task .body > .meta > .m.when {
     order: 9;
   }
@@ -5293,7 +5342,7 @@ body.task-drag .drop-empty {
   font-size: inherit;
 }
 
-/* ---------- phone shell after Tickbase's app: three tabs, round heads, Lists, Calendar modes ---------- */
+/* ---------- phone shell: four tabs, round heads, Lists, the month ---------- */
 @media (min-width: 768px) {
   .phone-only {
     display: none !important;
@@ -5377,7 +5426,7 @@ body.task-drag .drop-empty {
     transform: scale(0.88);
   }
 
-  /* the add button: a round one in the light accent, as Tickbase's */
+  /* the add button: a round one in the light accent */
   .fab {
     width: 52px;
     height: 52px;
@@ -5526,7 +5575,7 @@ body.task-drag .drop-empty {
   font-size: var(--fs-sm);
   font-weight: 600;
 }
-/* the lists under the grid: each day under a caps label, as Tickbase's "TODAY, 21 DEC" */
+/* the lists under the grid: each day under a caps label, "TODAY, 21 DEC" */
 .cal-agenda {
   margin-top: var(--sp-6);
 }
@@ -5579,9 +5628,10 @@ body.task-drag .drop-empty {
     color: var(--text-2);
     font-weight: 500;
   }
+  /* muted, but still readable: the grey, no fading (4.5:1 and more) */
   .cal-cell.out .cal-day-number {
     color: var(--text-3);
-    opacity: 0.6;
+    font-weight: 500;
   }
   .cal-cell.sel .cal-day-number {
     box-shadow: none;
@@ -5666,7 +5716,7 @@ body.task-drag .drop-empty {
   }
 }
 
-/* the day's empty state, as Tickbase's "Nothing on this day" */
+/* the day's empty state, "Nothing on this day" */
 .cal-empty {
   display: grid;
   gap: var(--sp-2);
@@ -5680,4 +5730,10 @@ body.task-drag .drop-empty {
   color: var(--text);
   font-size: var(--fs-md);
   font-weight: 700;
+}
+
+/* an empty icon place in a menu whose other entries have icons */
+.menu-icon-slot {
+  width: 18px;
+  flex: none;
 }

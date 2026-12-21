@@ -290,7 +290,7 @@ export function LabelDialogHost() {
 
 // ---------------------------------------------------------------- settings
 
-/** A group of settings: a caps label, then its rows on one bordered card (as Tickbase's). */
+/** A group of settings: a caps label, then its rows on one bordered card. */
 function SettingsGroup({ title, label, note, children }: { title?: Key; label?: string; note?: string; children: React.ReactNode }) {
   const id = 'settings-' + (title ?? label ?? '').replace(/\s+/g, '-').toLowerCase();
   return (
@@ -564,7 +564,7 @@ function LayoutSettings() {
   );
 }
 
-/** The settings' sections, in the left list's groups (as Tickbase's settings window). */
+/** The settings' sections, in the left list's groups. */
 const SETTINGS_TABS: { id: Key; icon: string }[][] = [
   [{ id: 'account', icon: 'user' }],
   [

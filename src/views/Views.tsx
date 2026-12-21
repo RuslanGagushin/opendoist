@@ -50,11 +50,11 @@ export function Header({
   kind?: string;
   children?: React.ReactNode;
   sub?: React.ReactNode;
-  /** A quiet line right under the title, as Tickbase's phone heads ("Dec 2026"). */
+  /** A quiet line right under the title phone heads ("Dec 2026"). */
   caption?: React.ReactNode;
   /** On a phone: the menu button before the title, opening the sidebar (Inbox's head). */
   phoneMenu?: boolean;
-  /** A quiet fact on the title's line, before the actions: Today's date, as Tickbase. */
+  /** A quiet fact on the title's line, before the actions: Today's date. */
   aside?: React.ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -264,7 +264,7 @@ export function InboxView() {
 }
 
 /**
- * The phone Today's facts, as Tickbase's chips under its head: what is due today, what is late
+ * The phone Today's facts, as chips under its head: what is due today, what is late
  * (leading to its block), and what the next seven days hold (opening Calendar).
  */
 function DayChips() {
@@ -279,10 +279,13 @@ function DayChips() {
   const week = live.filter((x) => x.due && x.due.date > today && x.due.date <= weekEnd).length;
   return (
     <div className="day-chips phone-only">
-      <span className="day-chip">
-        <Icon name="calendar" size={18} />
-        {tn('dueTodayChip', due)}
-      </span>
+      {/* at nought the empty state below says it already */}
+      {due > 0 && (
+        <span className="day-chip">
+          <Icon name="calendar" size={18} />
+          {tn('dueTodayChip', due)}
+        </span>
+      )}
       {late > 0 && (
         <button className="day-chip late" onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
           <Icon name="alert" size={18} />
@@ -303,9 +306,9 @@ function DayChips() {
   );
 }
 
-/** "Monday 21 December": the day first, as Tickbase writes it. */
+/** The day in full, in the locale's own order ("Monday, December 21"): one format on every screen. */
 export function longDay(d: Date): string {
-  return `${d.toLocaleDateString(locale(), { weekday: 'long' })} ${d.getDate()} ${d.toLocaleDateString(locale(), { month: 'long' })}`;
+  return cap(d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
 // ---------------------------------------------------------------- today
@@ -356,8 +359,8 @@ export function TodayView() {
           title={t('today')}
           phoneMenu
           // The date is said once, here; the list below needs only "Overdue" and "Today".
-          // A phone has it under the title, as Tickbase's "Monday 21 December".
-          aside={<span className="hide-phone">{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }))}</span>}
+          // A phone has it under the title; both say it the same way.
+          aside={<span className="hide-phone">{longDay(new Date())}</span>}
           caption={<span className="phone-only">{longDay(new Date())}</span>}
           sub={
             (plannedLabel(todays) || sortPrefToday.by !== 'manual') && (
@@ -618,7 +621,13 @@ export function UpcomingView() {
   );
 
   const header = (
-    <Header title={t('upcoming')} sub={pref.by !== 'manual' && <SortNote sortKey="upcoming" />}>
+    <Header
+      title={t('upcoming')}
+      phoneMenu
+      // A phone says the week on show under the title, as Today says its day and Calendar its month.
+      caption={<span className="phone-only">{new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).formatRange(week[0], week[week.length - 1])}</span>}
+      sub={pref.by !== 'manual' && <SortNote sortKey="upcoming" />}
+    >
       <ViewMenu sortKey="upcoming" layoutKey="upcoming" manualLabel="sortDefault" />
     </Header>
   );
@@ -966,12 +975,17 @@ export function ProjectView({ id }: { id: string }) {
         <ViewMenu
           sortKey={'project:' + id}
           layoutKey={id}
-          extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: id, section_id: null } }) }]}
+          extra={[
+            { label: t('editProject'), icon: <Icon name="edit" size={18} />, run: () => store.set({ projectDialog: { mode: 'edit', id } }) },
+            { label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: id, section_id: null } }) },
+          ]}
         />
       )}
-      <button className="icon-btn" aria-label={t('editProject')} onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
-        <Icon name="edit" size={18} />
-      </button>
+      {project.archived && (
+        <button className="icon-btn" aria-label={t('editProject')} title={t('editProject')} onClick={() => store.set({ projectDialog: { mode: 'edit', id } })}>
+          <Icon name="edit" size={18} />
+        </button>
+      )}
     </Header>
   );
 
@@ -1043,7 +1057,7 @@ export function ProjectView({ id }: { id: string }) {
               </div>
             );
           })}
-          <div className="column">
+          <div className="column col-adder">
             <SectionAdder projectId={id} board />
           </div>
         </div>
@@ -1147,8 +1161,8 @@ export function FiltersView() {
             </span>
           </div>
         ))}
-        {!labels.length && <Empty title={t('noLabels')} hint={t('noLabelsHint')} />}
       </div>
+      {!labels.length && <Empty title={t('noLabels')} hint={t('noLabelsHint')} />}
       {menu && (
         <Menu
           anchor={menu.a}
@@ -1192,7 +1206,7 @@ export function CompletedView() {
           </div>
           <TaskGroup label={dayHeading(d)}>
             {list.map((x) => (
-              <TaskItem key={x.id} task={x} showProject nested={false} />
+              <TaskItem key={x.id} task={x} showProject nested={false} doneLog />
             ))}
           </TaskGroup>
         </div>

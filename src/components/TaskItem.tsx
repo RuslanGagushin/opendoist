@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
 import { cap, dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
-import { t, tn } from '../lib/i18n';
+import { locale, t, tn } from '../lib/i18n';
 import { childrenOf, useStore, type NewTask } from '../store/store';
 import { copyOnDrop, draggingSubTask, laterChoices, putOff, startTaskDrag, taskDragOver, toSomeday } from '../lib/taskDrag';
 import { confirmAsk } from './Dialogs';
@@ -104,7 +104,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
       return [kids.length, kids.filter((x) => x.completed_at).length];
     }),
   );
-  const tone = dueTone(task.due);
+  // A done task is never late: its date keeps the plain tone.
+  const tone = task.completed_at ? '' : dueTone(task.due);
   const project = useStore((s) => s.projects.find((p) => p.id === task.project_id));
   const section = useStore((s) => s.sections.find((x) => x.id === task.section_id));
   const tl = useStore(useShallow((s) => s.labels.filter((l) => task.labels?.includes(l.id))));
@@ -119,7 +120,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   const deadlineTone = task.deadline && !task.completed_at ? (task.deadline < today ? 'overdue' : task.deadline === today ? 'today' : '') : '';
   const estimate = task.estimate_minutes ?? 0;
   const quietOnly = quiet && !task.recurrence && !hasReminder;
-  const rest = (task.priority < 4 && !task.completed_at) || unsynced || kidCount || task.deadline || estimate || tl.length || showProject;
+  // The priority is the checkbox's colour, and its label says it: no meta of its own.
+  const rest = unsynced || kidCount || task.deadline || estimate || tl.length || showProject;
   if (!rest && !showDue) return null;
   return (
     // Only a quiet date to say: the line shows on hover alone, and takes no room otherwise.
@@ -146,11 +148,6 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
         <span className="m est" title={t('estimateN', { time: minutesLabel(estimate) })}>
           <Icon name="timer" size={12} />
           {minutesLabel(estimate)}
-        </span>
-      )}
-      {task.priority < 4 && !task.completed_at && (
-        <span className={'m prio p' + task.priority} aria-label={t('priorityN', { n: task.priority })}>
-          P{task.priority}
         </span>
       )}
 
@@ -182,8 +179,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
 
 /** The task id of the row a title button belongs to. */
 /** The row's time, coloured by its tone; the tone is also spoken, since colour alone carries it. */
-function RowTime({ due }: { due: NonNullable<Task['due']> }) {
-  const tone = dueTone(due);
+function RowTime({ due, done }: { due: NonNullable<Task['due']>; done?: boolean }) {
+  const tone = done ? '' : dueTone(due);
   return (
     <time className={'row-time tone-' + tone}>
       {due.time}
@@ -231,9 +228,12 @@ export const TaskItem = memo(function TaskItem({
   moveBefore,
   moveUpBefore,
   moveDownBefore,
+  doneLog = false,
 }: {
   task: Task;
   showProject?: boolean;
+  /** A row of the Completed log, grouped by the day it was done: it says when it was done, not its due date. */
+  doneLog?: boolean;
   /** The date (YYYY-MM-DD) named by the heading the row is listed under, if any; see TaskMeta. */
   day?: string;
   depth?: number;
@@ -460,8 +460,14 @@ export const TaskItem = memo(function TaskItem({
               {task.description.split('\n').filter((l) => l.trim()).slice(0, 2).join('\n')}
             </div>
           )}
-          <TaskMeta task={task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
-          {task.due?.time && <RowTime due={task.due} />}
+          <TaskMeta task={doneLog ? { ...task, due: null } : task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
+          {doneLog && task.completed_at ? (
+            <time className="row-time" title={t('completed')}>
+              {new Date(task.completed_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+            </time>
+          ) : (
+            task.due?.time && <RowTime due={task.due} done={!!task.completed_at} />
+          )}
           {!nested && depth === 0 && <SubList parentId={task.id} />}
         </div>
         <ProgressBar task={task} />
@@ -626,7 +632,8 @@ export function LaterMenu({ anchor, ids, onClose, onPick }: { anchor: Anchor; id
 /** A thin bar along the row's foot: how much of its sub-tasks is done. */
 function ProgressBar({ task }: { task: Task }) {
   const part = useStore((s) => {
-    if (task.completed_at) return 0;
+    // A done task has nothing left to fill: no bar.
+    if (task.completed_at) return -1;
     const kids = childrenOf(task.id, s.tasks).filter((x) => !x.skipped);
     return kids.length ? Math.round((kids.filter((x) => x.completed_at).length / kids.length) * 100) : -1;
   });

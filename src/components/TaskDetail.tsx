@@ -255,6 +255,7 @@ export function TaskDetail() {
   );
   // In the floating window the comments sit under the sub-tasks; docked (one column), last.
   const split = wide && !dock;
+  const prioName = task.priority < 4 ? t('priorityN', { n: task.priority }) : t('noPriority');
 
   return (
     <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
@@ -270,21 +271,16 @@ export function TaskDetail() {
         onKeyDown={dock ? undefined : trap}
       >
         <div className="modal-h detail-h">
-          {/* As Tickbase: the checkbox, the date with a way to clear it, the priority's flag, then the ways around */}
+          {/* The checkbox, the date (cleared from its picker's "No date"), the priority's flag, then the ways around */}
           <Checkbox task={task} />
           <span className="detail-h-sep" aria-hidden="true" />
-          <button className={'detail-due' + (task.due ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+          <button className={'detail-due' + (task.due && !task.completed_at ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
             <Icon name="calendar" size={16} />
             <span>{task.due ? dueLabel(task.due) : t('noDate')}</span>
             {task.recurrence && <Icon name="repeat" size={14} />}
           </button>
-          {task.due && (
-            <button className="icon-btn sm" aria-label={t('clear') + ': ' + t('date')} title={t('clear')} onClick={() => clearTaskDate(task)}>
-              <Icon name="close" size={14} />
-            </button>
-          )}
           <span className="sp" />
-          <button className="icon-btn sm" aria-label={t('priority') + ': ' + t('priorityN', { n: task.priority })} title={t('priorityN', { n: task.priority })} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+          <button className="icon-btn sm" aria-label={t('priority') + ': ' + prioName} title={prioName} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
             <PriorityFlag p={task.priority} size={16} />
           </button>
           <button className="icon-btn sm hide-phone" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
@@ -356,7 +352,7 @@ export function TaskDetail() {
           <div className="right">
             <div className="blk">
               <div className="blk-h">{t('when')}</div>
-            {/* on a phone the date is the header's, as Tickbase's */}
+            {/* the date is the header's: the body doesn't repeat it */}
             <div className="prop prop-date">
               <div className="k">{t('date')}</div>
               <button className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
@@ -364,12 +360,16 @@ export function TaskDetail() {
                 <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
                 {task.recurrence && <Icon name="repeat" size={14} />}
               </button>
-              {task.recurrence && (
-                <div className="hint" style={{ paddingLeft: 8 }}>
-                  {task.recurrence}
-                </div>
-              )}
             </div>
+            {task.recurrence && (
+              <div className="prop">
+                <div className="k">{t('repeat')}</div>
+                <button className="v" onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+                  <Icon name="repeat" size={16} />
+                  <span className="e">{task.recurrence}</span>
+                </button>
+              </div>
+            )}
             <div className="prop">
               <div className="k">{t('deadline')}</div>
               <button
@@ -394,7 +394,7 @@ export function TaskDetail() {
             </div>
             <div className="blk">
               <div className="blk-h">{t('details')}</div>
-            {/* on a phone the project is the foot's and the priority the header's flag, as Tickbase's */}
+            {/* the project is the foot's and the priority the header's flag: the body doesn't repeat them */}
             <div className="prop prop-project">
               <div className="k">{t('project')}</div>
               <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
@@ -410,7 +410,7 @@ export function TaskDetail() {
               <div className="k">{t('priority')}</div>
               <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
                 <PriorityFlag p={task.priority} size={16} />
-                <span className="e">{t('priorityN', { n: task.priority })}</span>
+                <span className="e">{prioName}</span>
               </button>
             </div>
             <div className="prop">
@@ -436,7 +436,7 @@ export function TaskDetail() {
             <div className="detail-created">{t('createdOn', { date: new Date(task.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: new Date(task.created_at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) })}</div>
           </div>
         </div>
-        {/* the foot, as Tickbase's: where the task lives, and a way to delete it */}
+        {/* the foot: where the task lives, and a way to delete it */}
         <div className="detail-f">
           <button className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
             <ProjectGlyph project={project} size={14} />
@@ -509,7 +509,7 @@ export function TaskDetail() {
             onClose={() => setPop(null)}
             items={[
               { label: t('duplicate'), icon: <Icon name="list" size={18} />, run: () => void store.duplicateTask(task.id) },
-              // Docked beside the list or floating over it: with the panel's head kept to Tickbase's few buttons, the choice lives here.
+              // Docked beside the list or floating over it: with the panel's head kept to a few buttons, the choice lives here.
               ...(wide ? [{ label: t(dock ? 'floatDetails' : 'dockDetails'), icon: <Icon name="sidebar" size={18} />, run: () => useLayout.setState({ dockDetails: !dock }) }] : []),
               { sep: true },
               {

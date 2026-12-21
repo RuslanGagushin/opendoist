@@ -8,7 +8,7 @@ import { projectDropProps, todayDropProps } from '../lib/taskDrag';
 import { usePlanDialogs } from './PlanDialogs';
 import { byPos, navDepth, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
-import { Icon, TodayIcon } from './Icon';
+import { Icon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
 
 function useCollapsed(key: string): [boolean, () => void] {
@@ -158,7 +158,7 @@ function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: 
   );
 }
 
-/** The phone's Lists tab, as Tickbase's: Inbox and every project as a card, then "New list". */
+/** The phone's Lists tab: Inbox and every project as a card, then "New list", Labels and Completed. */
 export function BrowseView() {
   const store = useSlice('go', 'projects', 'set', 'tasks');
   const [archCollapsed, toggleArch] = useCollapsed('archived');
@@ -179,11 +179,8 @@ export function BrowseView() {
   const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || DEFAULT_COLOR }} />;
   return (
     <div className="view lists">
-      <Header title={t('lists')} phoneMenu>
-        <button className="icon-btn round" title={t('newList')} aria-label={t('newList')} onClick={newList}>
-          <Icon name="plus" size={22} />
-        </button>
-      </Header>
+      {/* No "+" up here: "New list" is the last card, and the round + below adds a task. */}
+      <Header title={t('lists')} phoneMenu />
       <div className="list-cards">
         <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
         {tree.map(({ p, depth }) => (
@@ -195,6 +192,9 @@ export function BrowseView() {
           </span>
           <span className="lbl">{t('newList')}</span>
         </button>
+        {/* the sidebar's other places, so a phone reaches them from the tab as well */}
+        <ListCard icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
+        <ListCard icon={<Icon name="checkCircle" size={20} />} label={t('completed')} onClick={() => store.go({ kind: 'completed' })} />
         {archived.length > 0 && (
           <>
             <button className="list-fold" aria-expanded={!archCollapsed} onClick={toggleArch}>
@@ -242,17 +242,17 @@ export function Sidebar() {
         <div className="sb-brand">
           <img src="./icon.png" alt="" />
           <span className="name">{t('appName')}</span>
-          <button className="icon-btn sm" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
+          <button className="icon-btn sm nav-hist" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
             <Icon name="chevronLeft" size={16} />
           </button>
-          <button className="icon-btn sm" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
+          <button className="icon-btn sm nav-hist" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
             <Icon name="chevronRight" size={16} />
           </button>
           <button className="icon-btn sm" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
             <Icon name="sidebar" size={16} />
           </button>
         </div>
-        {/* Search, as Tickbase: a grey field under the name; it opens the search list. */}
+        {/* Search: a grey field under the name; it opens the search list. */}
         <div className="sb-tools">
           <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
             <Icon name="search" size={16} />
@@ -262,10 +262,10 @@ export function Sidebar() {
         </div>
         <div className="sb-scroll">
           <Item kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
-          <Item kind="today" icon={<TodayIcon size={20} />} label={t('today')} count={todayN} />
+          <Item kind="today" icon={<Icon name="sun" size={20} />} label={t('today')} count={todayN} />
           <Item kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
           <Item kind="calendar" icon={<Icon name="calendar" size={20} />} label={t('calendar')} />
-          <Item kind="filters" icon={<Icon name="grid" size={20} />} label={t('filtersLabels')} />
+          <Item kind="filters" icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} />
           <Item kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
 
           <ProjectsGroup />

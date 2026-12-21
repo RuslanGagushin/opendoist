@@ -113,6 +113,8 @@ export interface MenuEntry {
 }
 
 export function Menu({ anchor, onClose, items, align }: { anchor: Anchor; onClose: () => void; items: MenuEntry[]; align?: 'left' | 'right' }) {
+  // When some entries have an icon, the others keep its place, so every label starts in one line.
+  const iconSlot = items.some((it) => it.icon);
   return (
     <Popover anchor={anchor} onClose={onClose} align={align} role="menu">
       {items.map((it, i) =>
@@ -135,7 +137,7 @@ export function Menu({ anchor, onClose, items, align }: { anchor: Anchor; onClos
               it.run?.();
             }}
           >
-            {it.icon}
+            {it.icon ?? (iconSlot && <span className="menu-icon-slot" aria-hidden="true" />)}
             <span className="sp">{it.label}</span>
             {it.hint && <span className="hint">{it.hint}</span>}
             {it.checked && (

@@ -85,6 +85,8 @@ const SHEET: { group: Key; rows: [string[], Key, boolean?][] }[] = [
       [['G', 'T'], 'scGoToday', true],
       [['G', 'U'], 'scGoUpcoming', true],
       [['G', 'V'], 'scGoLabels', true],
+      [['G', 'C'], 'scGoCalendar', true],
+      [['G', 'D'], 'scGoCompleted', true],
     ],
   },
   {

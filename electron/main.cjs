@@ -34,7 +34,8 @@ function createWindow(show = true) {
   win = new BrowserWindow({
     width: 1200,
     height: 800,
-    minWidth: 360,
+    // The desktop layout starts at 768 px; under it the app is the phone layout, made for touch.
+    minWidth: 768,
     minHeight: 500,
     title: APP_NAME,
     icon: ICON,

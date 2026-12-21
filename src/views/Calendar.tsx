@@ -20,7 +20,7 @@ import { anchorOf, Menu, type Anchor } from "../components/Popover";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
 import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
-import { Header } from "./Views";
+import { Header, longDay } from "./Views";
 
 /** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
 const byTime = (a: Task, b: Task) =>
@@ -324,10 +324,7 @@ export function CalendarView() {
       ? cap(shortMonthFormat.format(parseYmd(selected)))
       : mode === "week"
         ? weekSpan(weeks[0][0], weeks[0][6])
-        : (() => {
-            const d = parseYmd(selected);
-            return `${d.toLocaleDateString(locale(), { weekday: "long" })} ${d.getDate()} ${d.toLocaleDateString(locale(), { month: "long" })}`;
-          })();
+        : longDay(parseYmd(selected));
   const cellTasks = mode === "month" ? CELL_TASKS : Infinity;
 
   const goToday = () => {

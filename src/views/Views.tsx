@@ -243,13 +243,9 @@ export function InboxView() {
   const done = useMemo(() => all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted), [all]);
   return (
     <div className="view">
-      <Header title={t('inbox')} phoneMenu caption={<span className="phone-only">{tn('tasksCount', open.length)}</span>} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
+      <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
         <ViewMenu sortKey="inbox" extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: null, section_id: null } }) }]} />
-        <button className="icon-btn round phone-only" aria-label={t('search')} title={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
-          <Icon name="search" size={20} />
-        </button>
       </Header>
-      <DayChips />
       <QuickEntry defaults={{ project_id: null }} />
       <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
       />
@@ -260,8 +256,8 @@ export function InboxView() {
 }
 
 /**
- * The phone Inbox's facts, as Tickbase's chips under its head: what is due today (and late),
- * opening Today, and what the next seven days hold, opening Calendar's week.
+ * The phone Today's facts, as Tickbase's chips under its head: what is due today, what is late
+ * (leading to its block), and what the next seven days hold (opening Calendar's week).
  */
 function DayChips() {
   const all = useStore((s) => s.tasks);
@@ -275,12 +271,12 @@ function DayChips() {
   const week = live.filter((x) => x.due && x.due.date > today && x.due.date <= weekEnd).length;
   return (
     <div className="day-chips phone-only">
-      <button className="day-chip" onClick={() => go({ kind: 'today' })}>
+      <span className="day-chip">
         <Icon name="calendar" size={18} />
         {tn('dueTodayChip', due)}
-      </button>
+      </span>
       {late > 0 && (
-        <button className="day-chip late" onClick={() => go({ kind: 'today' })}>
+        <button className="day-chip late" onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
           <Icon name="alert" size={18} />
           {tn('overdueChip', late)}
         </button>
@@ -298,6 +294,11 @@ function DayChips() {
       </button>
     </div>
   );
+}
+
+/** "Monday 21 December": the day first, as Tickbase writes it. */
+export function longDay(d: Date): string {
+  return `${d.toLocaleDateString(locale(), { weekday: 'long' })} ${d.getDate()} ${d.toLocaleDateString(locale(), { month: 'long' })}`;
 }
 
 // ---------------------------------------------------------------- today
@@ -346,8 +347,11 @@ export function TodayView() {
       <div className="view">
         <Header
           title={t('today')}
+          phoneMenu
           // The date is said once, here; the list below needs only "Overdue" and "Today".
-          aside={cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }))}
+          // A phone has it under the title, as Tickbase's "Monday 21 December".
+          aside={<span className="hide-phone">{cap(new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }))}</span>}
+          caption={<span className="phone-only">{longDay(new Date())}</span>}
           sub={
             (plannedLabel(todays) || sortPrefToday.by !== 'manual') && (
               <>
@@ -358,7 +362,11 @@ export function TodayView() {
           }
         >
           <ViewMenu sortKey="today" manualLabel="sortDefault" />
+          <button className="icon-btn round phone-only" aria-label={t('search')} title={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+            <Icon name="search" size={20} />
+          </button>
         </Header>
+        <DayChips />
         <QuickEntry defaults={{ due: { date: today } }} />
         {overdue.length > 0 && (
           <div className="section" id="today-overdue">

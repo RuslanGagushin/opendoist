@@ -19,13 +19,13 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 
 [**Download**](https://github.com/RuslanGagushin/opendoist/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Development](#development)
 
-<img src="docs/screenshots/today-light.png" alt="Today view with the daily summary, task list, and Inbox" width="100%">
+<img src="docs/screenshots/today-light.png" alt="Today view with overdue and today's tasks next to the sidebar" width="100%">
 
 </div>
 
 ## Features
 
-- **Plan your day.** Use Inbox, Today, Upcoming, and a monthly calendar. Organize projects into sections and switch between list and board views.
+- **Plan your day.** Use Inbox, Today, Upcoming, and a calendar with month, week, and day views. Organize projects into sections and switch between list and board views.
 - **Add tasks quickly.** Press `Q` and type something like `Review draft tomorrow 5pm p1 @focus`. OpenDoist highlights the date, priority, and label it recognizes.
 - **Work offline.** New tasks and edits appear immediately on your device. The client sends them in order when you reconnect.
 - **Set reminders.** Get notifications on Windows, macOS, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
@@ -35,15 +35,20 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today's task list in dark mode"><br><sub><b>Dark mode.</b> Today's plan and Inbox side by side.</sub></td>
-    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Monthly calendar with tasks displayed in day cells"><br><sub><b>Calendar.</b> See which tasks are due each day.</sub></td>
+    <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today's task list in dark mode"><br><sub><b>Dark mode.</b> Today's plan with overdue tasks on top.</sub></td>
+    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Monthly calendar with tasks displayed in day cells"><br><sub><b>Calendar.</b> Switch between month, week, and day. Plan dateless tasks from the side.</sub></td>
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/screenshots/phone-calendar.png" alt="Mobile calendar with the selected day's tasks below it" width="260">
-  <br><sub><b>On mobile.</b> Colored dots mark days with tasks. Tap a day to see its tasks below the calendar.</sub>
-</p>
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/phone-today.png" alt="Mobile Today view with due-today, overdue and this-week chips"></td>
+    <td width="33%"><img src="docs/screenshots/phone-calendar.png" alt="Mobile calendar in week view with the selected day's tasks below the week strip"></td>
+    <td width="33%"><img src="docs/screenshots/phone-lists.png" alt="Mobile Lists tab with Inbox and projects as cards"></td>
+  </tr>
+</table>
+
+<p align="center"><sub><b>On mobile.</b> Three tabs: Today, Calendar (month, week, or day, with dateless tasks in the “To plan” sheet), and Lists with Inbox and every project.</sub></p>
 
 ## Install
 

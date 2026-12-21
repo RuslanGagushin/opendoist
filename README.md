@@ -36,7 +36,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today's task list in dark mode"><br><sub><b>Dark mode.</b> Today's plan with overdue tasks on top.</sub></td>
-    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Monthly calendar with tasks displayed in day cells"><br><sub><b>Calendar.</b> Switch between month, week, and day. Plan dateless tasks from the side.</sub></td>
+    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar week with a full-height column per day and tasks as cards"><br><sub><b>Calendar.</b> A week of full-height days, or switch to month and day. Plan dateless tasks from the side.</sub></td>
   </tr>
 </table>
 

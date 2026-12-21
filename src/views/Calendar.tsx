@@ -151,11 +151,11 @@ function weekSpan(from: string, to: string): string {
 const MODES: CalMode[] = ["month", "week", "day"];
 
 /** Month, Week or Day: a segmented control, as Tickbase's. */
-function ModeSwitch({ mode, className = "" }: { mode: CalMode; className?: string }) {
+function ModeSwitch({ mode, onPick, className = "" }: { mode: CalMode; onPick: (m: CalMode) => void; className?: string }) {
   return (
     <div className={"segmented cal-modes " + className} role="group" aria-label={t("calendarMode")}>
       {MODES.map((m) => (
-        <button key={m} aria-pressed={mode === m} onClick={() => useLayout.setState({ calMode: m })}>
+        <button key={m} aria-pressed={mode === m} onClick={() => onPick(m)}>
           {t(m)}
         </button>
       ))}
@@ -171,10 +171,17 @@ export function CalendarView() {
     () => useChrome.getState().focus || today,
   );
   useEffect(() => {
-    useChrome.setState({ focus: "" });
+    useChrome.setState({ focus: "", calMode: "" });
   }, []);
   const [month, setMonth] = useState(() => firstOfMonth(parseYmd(selected)));
-  const mode = useLayout((s) => s.calMode);
+  // A visit may ask for a mode (Today's "this week" chip) without changing the saved one.
+  const savedMode = useLayout((s) => s.calMode);
+  const [visitMode, setVisitMode] = useState<CalMode | null>(() => useChrome.getState().calMode || null);
+  const mode = visitMode ?? savedMode;
+  const pickMode = (m: CalMode) => {
+    setVisitMode(null);
+    useLayout.setState({ calMode: m });
+  };
   const [menu, setMenu] = useState<Anchor>(null);
   const [sheet, setSheet] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -445,7 +452,7 @@ export function CalendarView() {
   return (
     <div className="calendar-wrap">
     <div className="view calendar">
-      <Header title={t("calendar")} caption={<span className="phone-only">{caption}</span>}>
+      <Header title={t("calendar")} phoneMenu caption={<span className="phone-only">{caption}</span>}>
         {/* As Tickbase: the month's way around on the title's line (a phone has its own row under it). */}
         <span className="cal-head-nav hide-phone">
           <button className="icon-btn sm" aria-label={stepLabel[0]} onClick={() => shift(-1)}>
@@ -459,7 +466,7 @@ export function CalendarView() {
             {t("today")}
           </button>
         </span>
-        <ModeSwitch mode={mode} className="hide-phone" />
+        <ModeSwitch mode={mode} onPick={pickMode} className="hide-phone" />
         <button className="btn secondary hide-phone" aria-pressed={planning && !plannerHidden} onClick={() => {
           if (plannerHidden) useStore.setState({ detailTaskId: null });
           setPlanning(plannerHidden || !planning);
@@ -492,7 +499,7 @@ export function CalendarView() {
           {t("today")}
         </button>
       </div>
-      <ModeSwitch mode={mode} className="phone-only wide-seg" />
+      <ModeSwitch mode={mode} onPick={pickMode} className="phone-only wide-seg" />
       <QuickEntry defaults={{ due: { date: selected } }} />
       {/* On a phone the month is one card (nav, weekdays and days); on a desktop it is not a box of its own. */}
       <div className={"cal-month mode-" + mode}>
@@ -620,12 +627,12 @@ export function CalendarView() {
           const open = byDate.get(date) ?? [];
           const rows = [...open, ...doneOn(date)];
           return (
-            <div className="cal-agenda-day" key={date} data-date={date}>
+            <div className="cal-agenda-day" key={date} data-date={date} {...dropZone(date)}>
               <h2 className="cal-agenda-h" aria-label={fullDate(date)}>
                 <span className={date === today ? "is-today" : undefined}>{dayLabel(date, today)}</span>
               </h2>
               {rows.length > 0 ? (
-                <div className="cal-agenda-list" {...dropZone(date)}>
+                <div className="cal-agenda-list">
                   {rows.map((task) => (
                     <AgendaRow key={task.id} task={task} onOpen={() => openTask(task, date)} />
                   ))}

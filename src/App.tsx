@@ -268,10 +268,13 @@ function usePhone() {
   return phone;
 }
 
-/** Back from a list opened from Lists: through the app's own history, or to Lists. */
+/** The tab's own name, for a back button that leads to it. */
+const tabName = { today: 'today', calendar: 'calendar', browse: 'lists' } as const;
+
+/** Back: through the app's own history, or with none to the tab the place belongs to. */
 function goBack() {
   if (navDepth() > 0) history.back();
-  else useStore.getState().go({ kind: 'browse' });
+  else useStore.getState().go({ kind: tabOf(useStore.getState().view.kind) });
 }
 
 function TopBar() {
@@ -294,7 +297,7 @@ function TopBar() {
       {back && (
         <button className="back-btn" onClick={goBack}>
           <Icon name="chevronLeft" size={22} />
-          {navDepth() > 0 ? t('back') : t('lists')}
+          {navDepth() > 0 ? t('back') : t(tabName[tabOf(view.kind)])}
         </button>
       )}
       <span className="ttl" aria-hidden={!condensed}>

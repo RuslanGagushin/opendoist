@@ -12,7 +12,6 @@ import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
 import { useChrome } from '../store/chrome';
-import { useLayout } from '../store/layout';
 import { byPos, liveTasks, openTasks, projectPath, roots, useStore, useSlice } from '../store/store';
 
 // ---------------------------------------------------------------- shared
@@ -61,6 +60,7 @@ export function Header({
   const h1 = useRef<HTMLHeadingElement>(null);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const set = useStore((s) => s.set);
+  const pending = useStore((s) => s.pending);
   const plain = typeof title === 'string' ? title : '';
   // When the large title scrolls away, the top bar takes it over.
   useEffect(() => {
@@ -88,8 +88,16 @@ export function Header({
           </button>
         )}
         {phoneMenu && (
-          <button className="icon-btn round phone-only" onClick={() => set({ sidebarOpen: true })} aria-label={t('menu')} title={t('menu')}>
+          <button
+            className="icon-btn round phone-only"
+            style={{ position: 'relative' }}
+            onClick={() => set({ sidebarOpen: true })}
+            aria-label={t('menu') + (pending ? ' · ' + tn('pendingSync', pending) : '')}
+            title={t('menu')}
+          >
             <Icon name="menu" size={20} />
+            {/* Changes not yet on the server show here too, as on the sidebar's foot. */}
+            {pending > 0 && <span className="badge">{pending}</span>}
           </button>
         )}
         {caption ? (
@@ -284,8 +292,8 @@ function DayChips() {
       <button
         className="day-chip"
         onClick={() => {
-          useLayout.setState({ calMode: 'week' });
-          useChrome.setState({ focus: today });
+          // Week for this visit only: the Calendar's own choice stays as the user left it.
+          useChrome.setState({ focus: today, calMode: 'week' });
           go({ kind: 'calendar' });
         }}
       >

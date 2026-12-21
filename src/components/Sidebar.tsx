@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useChrome } from '../store/chrome';
+import { Header } from '../views/Views';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';
@@ -163,7 +163,6 @@ export function BrowseView() {
   const [archCollapsed, toggleArch] = useCollapsed('archived');
   const open = openTasks(store.tasks);
   const countOf = (id: string | null) => open.filter((x) => x.project_id === id && !x.parent_id).length;
-  useEffect(() => useChrome.setState({ title: t('lists'), kind: '', condensed: false }), []);
   const live = store.projects.filter((p) => !p.archived);
   const ids = new Set(live.map((p) => p.id));
   const tree: { p: Project; depth: number }[] = [];
@@ -179,12 +178,11 @@ export function BrowseView() {
   const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || '#808080' }} />;
   return (
     <div className="view lists">
-      <div className="view-h">
-        <h1>{t('lists')}</h1>
+      <Header title={t('lists')} phoneMenu>
         <button className="icon-btn round" title={t('newList')} aria-label={t('newList')} onClick={newList}>
           <Icon name="plus" size={22} />
         </button>
-      </div>
+      </Header>
       <div className="list-cards">
         <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
         {tree.map(({ p, depth }) => (

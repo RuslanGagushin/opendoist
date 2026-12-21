@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { carriesTask, droppedTasks } from "../lib/taskDrag";
 import type { Task } from "../api/types";
 import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
 import { PanelGrip } from "../components/PanelGrip";
-import { Checkbox, QuickEntry } from "../components/TaskItem";
+import { Checkbox, QuickEntry, TaskGroup, TaskItem } from "../components/TaskItem";
 import {
   addDays,
   cap,
@@ -75,19 +76,6 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       </span>
       <TaskTime task={task} />
     </button>
-  );
-}
-
-/** A row of the phone's day list: the ring to complete it, the title to open it, the time at the right. */
-function AgendaRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
-  return (
-    <div className={"cal-agenda-row" + (task.completed_at ? " done" : "")}>
-      <Checkbox task={task} />
-      <button {...(!task.completed_at && dragTask(task))} className="t" dir="auto" onClick={onOpen}>
-        {task.title}
-      </button>
-      <TaskTime task={task} />
-    </div>
   );
 }
 
@@ -426,7 +414,8 @@ export function CalendarView() {
 
   const dropZone = (date: string | null) => ({
     onDragOver(e: React.DragEvent) {
-      if (!e.dataTransfer.types.includes(taskType)) return;
+      // Calendar's own plates, and the task rows of its day lists.
+      if (!e.dataTransfer.types.includes(taskType) && !carriesTask(e)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = e.ctrlKey || e.altKey ? "copy" : "move";
       e.currentTarget.classList.add("cal-target");
@@ -437,7 +426,8 @@ export function CalendarView() {
     },
     onDrop(e: React.DragEvent) {
       e.currentTarget.classList.remove("cal-target");
-      const task = tasks.find(x => x.id === e.dataTransfer.getData(taskType));
+      const id = e.dataTransfer.getData(taskType) || droppedTasks(e)[0];
+      const task = tasks.find(x => x.id === id);
       if (!task) return;
       e.preventDefault();
       schedule(task, date, e.ctrlKey || e.altKey);
@@ -632,10 +622,14 @@ export function CalendarView() {
                 <span className={date === today ? "is-today" : undefined}>{dayLabel(date, today)}</span>
               </h2>
               {rows.length > 0 ? (
-                <div className="cal-agenda-list">
-                  {rows.map((task) => (
-                    <AgendaRow key={task.id} task={task} onOpen={() => openTask(task, date)} />
-                  ))}
+                // The same rows as Today and Upcoming: time, repeat and project under the title.
+                // Opening one also picks its day, so closing it returns there.
+                <div className="cal-agenda-list" onClickCapture={() => date !== selected && select(date)}>
+                  <TaskGroup label={fullDate(date)}>
+                    {rows.map((task) => (
+                      <TaskItem key={task.id} task={task} showProject day={date} nested={false} />
+                    ))}
+                  </TaskGroup>
                 </div>
               ) : (
                 <div className="cal-empty">

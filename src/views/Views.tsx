@@ -489,6 +489,15 @@ export function UpcomingView() {
   const from = base < today ? today : base;
   const days = Array.from({ length: layout === 'board' ? 14 : 35 }, (_, i) => ymd(addDays(parseYmd(from), i)));
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const dotsOf = (d: string) => {
+    const colors: string[] = [];
+    for (const x of byDate.get(d) ?? []) {
+      const c = (x.project_id && store.projects.find((p) => p.id === x.project_id)?.color) || 'var(--text-3)';
+      if (!colors.includes(c)) colors.push(c);
+      if (colors.length === 3) break;
+    }
+    return colors;
+  };
 
   /** Where a day's heading sits once scrolled to: just under the stuck week strip. */
   const stuckBottom = (content: Element) => {
@@ -591,8 +600,12 @@ export function UpcomingView() {
       <button className="icon-btn sm" aria-label={t('previousWeek')} disabled={ymd(weekStart) <= firstStrip} onClick={() => toWeek(addDays(weekStart, -7))}>
         <Icon name="chevronLeft" size={18} />
       </button>
+      <button className="icon-btn sm" aria-label={t('nextWeek2')} onClick={() => toWeek(addDays(weekStart, 7))}>
+        <Icon name="chevronRight" size={18} />
+      </button>
+      {/* Calendar's own Today: a pill on a phone, a plain button on a wide screen */}
       <button
-        className="btn ghost"
+        className="today-pill"
         onClick={() => {
           setWeekStart(stripStart(today));
           setActive(today);
@@ -601,9 +614,6 @@ export function UpcomingView() {
         }}
       >
         {t('today')}
-      </button>
-      <button className="icon-btn sm" aria-label={t('nextWeek2')} onClick={() => toWeek(addDays(weekStart, 7))}>
-        <Icon name="chevronRight" size={18} />
       </button>
     </div>
   );
@@ -686,7 +696,12 @@ export function UpcomingView() {
               <button key={s} className={(s === active ? 'sel ' : '') + (s < today ? 'past' : '')} disabled={s < today} aria-current={s === active ? 'date' : undefined} onClick={() => goTo(s)}>
                 <span>{weekdayName(d, 'short')}</span>
                 <b>{d.getDate()}</b>
-                <span className="dot" style={{ visibility: byDate.get(s)?.length ? 'visible' : 'hidden' }} />
+                {/* one dot per project that day, in its colour, as Calendar's week */}
+                <span className="dots" aria-hidden="true">
+                  {dotsOf(s).map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
               </button>
             );
           })}

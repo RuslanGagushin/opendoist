@@ -18,6 +18,7 @@ const en = {
   planHint: 'Use + to schedule for {date}.',
   dragHint: 'Drag to a day to schedule. Hold Ctrl to copy. Drop here to clear a date.',
   scheduleFor: 'Schedule {title} for {date}',
+  addTaskOn: 'Add a task on {date}',
   browse: 'Browse',
   lists: 'Lists',
   newList: 'New list',

@@ -5,6 +5,7 @@ import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
 import { PanelGrip } from "../components/PanelGrip";
 import { Checkbox, QuickEntry, TaskGroup, TaskItem } from "../components/TaskItem";
+import { DEFAULT_COLOR } from "../lib/colors";
 import {
   addDays,
   cap,
@@ -76,6 +77,34 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       </span>
       <TaskTime task={task} />
     </button>
+  );
+}
+
+/**
+ * A task in a wide week's column: the ring to complete it, the title (wrapping) to open it, and
+ * the row's own meta under it, as a grey plate like the board's cards.
+ */
+function WeekCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
+  const current = useStore((s) => s.detailTaskId === task.id);
+  const project = useStore((s) => s.projects.find((p) => p.id === task.project_id));
+  return (
+    <div {...dragTask(task)} className={"cal-card" + (current ? " open" : "")} onClick={onOpen}>
+      <Checkbox task={task} />
+      <div className="cal-card-body">
+        <button className="t" dir="auto" aria-current={current || undefined} onClick={(e) => (e.stopPropagation(), onOpen())}>
+          {task.title}
+        </button>
+        <div className="cal-card-meta">
+          <TaskTime task={task} />
+          {task.recurrence && <Icon name="repeat" size={12} />}
+          {/* the column already names the day: only the time, a repeat and the project */}
+          <span className="cal-card-proj">
+            <i style={{ background: project?.color || DEFAULT_COLOR }} />
+            <bdi>{project ? project.name : t("inbox")}</bdi>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -510,7 +539,7 @@ export function CalendarView() {
           >
             {weeks.map((week) => (
               <div className="cal-week" role="row" key={week[0]}>
-                {week.map((date) => {
+                {week.map((date, col) => {
                   const d = parseYmd(date);
                   const tasks = byDate.get(date) ?? [];
                   const out = d.getMonth() !== month.getMonth();
@@ -543,6 +572,8 @@ export function CalendarView() {
                         onClick={() => pick(date)}
                         onKeyDown={(e) => onDateKey(e, date, tasks.length)}
                       >
+                        {/* a wide week names each column's day in its own head */}
+                        {mode === "week" && <span className="cal-wd" aria-hidden="true">{weekdays[col]}</span>}
                         <span className="cal-day-number">{d.getDate()}</span>
                         {tasks.length > 0 && (
                           <span className="cal-dots" aria-hidden="true">
@@ -552,7 +583,26 @@ export function CalendarView() {
                           </span>
                         )}
                       </button>
-                      {tasks.length > 0 && (
+                      {mode === "week" && (
+                        <div className="cal-cards">
+                          {tasks.map((task) => (
+                            <WeekCard key={task.id} task={task} onOpen={() => openTask(task, date)} />
+                          ))}
+                          <button
+                            className="cal-add"
+                            aria-label={t("addTaskOn", { date: fullDate(date) })}
+                            onClick={() => {
+                              select(date);
+                              useChrome.setState({ day: date });
+                              useStore.getState().set({ quickAdd: { open: true } });
+                            }}
+                          >
+                            <Icon name="plus" size={16} />
+                            {t("addTask")}
+                          </button>
+                        </div>
+                      )}
+                      {mode !== "week" && tasks.length > 0 && (
                         <div className="cal-tasks">
                           {tasks.slice(0, cellTasks).map((task) => (
                             <CalendarTask

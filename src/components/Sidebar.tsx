@@ -1,3 +1,4 @@
+import { DEFAULT_COLOR } from '../lib/colors';
 import { useEffect, useRef, useState } from 'react';
 import { Header } from '../views/Views';
 import type { Project } from '../api/types';
@@ -52,7 +53,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
               <Icon name="archive" size={18} />
             </span>
           ) : (
-            <span className="ico proj-dot" style={{ color: p.color || '#808080' }} />
+            <span className="ico proj-dot" style={{ color: p.color || DEFAULT_COLOR }} />
           )}
           <bdi className="lbl">{p.name}</bdi>
         </button>
@@ -175,7 +176,7 @@ export function BrowseView() {
   walk(null, 0);
   const archived = store.projects.filter((p) => p.archived).sort(byPos);
   const newList = () => store.set({ projectDialog: { mode: 'new' } });
-  const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || '#808080' }} />;
+  const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || DEFAULT_COLOR }} />;
   return (
     <div className="view lists">
       <Header title={t('lists')} phoneMenu>

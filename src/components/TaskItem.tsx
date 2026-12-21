@@ -1,3 +1,4 @@
+import { DEFAULT_COLOR } from '../lib/colors';
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
@@ -159,7 +160,7 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
         </span>
       ))}
       {showProject && (
-        <span className="proj" style={{ '--c': project?.color || '#808080' } as React.CSSProperties}>
+        <span className="proj" style={{ '--c': project?.color || DEFAULT_COLOR } as React.CSSProperties}>
           {project && <i className="project-dot" />}
           {!project && <ProjectGlyph project={project} size={12} />}
           <bdi>{project ? project.name : t('inbox')}</bdi>

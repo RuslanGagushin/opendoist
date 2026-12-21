@@ -1,3 +1,4 @@
+import { DEFAULT_COLOR } from '../lib/colors';
 import { useState } from 'react';
 import type { Due, Project, Section } from '../api/types';
 import { isTouch } from '../lib/a11y';
@@ -246,7 +247,7 @@ export function LabelPicker({ anchor, onClose, value, onChange }: { anchor: Anch
           if (match)
             toggle(match.id); // an existing label: Enter picks it (or unpicks it)
           else {
-            const l = await addLabel(q.trim(), '#808080');
+            const l = await addLabel(q.trim(), DEFAULT_COLOR);
             if (l) onChange([...value, l.id]);
           }
           setQ('');
@@ -267,7 +268,7 @@ export function LabelPicker({ anchor, onClose, value, onChange }: { anchor: Anch
         <button
           className="menu-item"
           onClick={async () => {
-            const l = await addLabel(q.trim(), '#808080');
+            const l = await addLabel(q.trim(), DEFAULT_COLOR);
             if (l) onChange([...value, l.id]);
             setQ('');
           }}
@@ -295,7 +296,7 @@ export function ProjectGlyph({ project, size = 18 }: { project: Project | null |
   const d = Math.max(6, Math.round(size * 0.45));
   return (
     <span style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>
-      <span style={{ width: d, height: d, borderRadius: '50%', background: project.color || '#808080' }} />
+      <span style={{ width: d, height: d, borderRadius: '50%', background: project.color || DEFAULT_COLOR }} />
     </span>
   );
 }

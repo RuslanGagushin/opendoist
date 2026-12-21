@@ -1,3 +1,4 @@
+import { DEFAULT_COLOR } from '../lib/colors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
@@ -113,7 +114,7 @@ export function TaskEditor({
       // @labels typed in the line are added to the ones picked by hand; unknown ones are created.
       for (const l of f.labels ?? []) {
         let id = l.id;
-        if (!id) id = (store.labels.find((x) => x.name.toLowerCase() === l.name.toLowerCase()) ?? (await store.addLabel(l.name, '#808080')))?.id;
+        if (!id) id = (store.labels.find((x) => x.name.toLowerCase() === l.name.toLowerCase()) ?? (await store.addLabel(l.name, DEFAULT_COLOR)))?.id;
         if (id && !labelIds.includes(id)) labelIds.push(id);
       }
       const out: NewTask = {

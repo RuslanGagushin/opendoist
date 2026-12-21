@@ -36,35 +36,47 @@ colors:
 typography:
   headline:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "24px" # --fs-3xl
     fontWeight: 700
     lineHeight: 1.4
     letterSpacing: "-0.02em"
   section:
     fontFamily: "{typography.headline.fontFamily}"
-    fontSize: "0.9375rem"
+    fontSize: "15px" # --fs-md
     fontWeight: 700
     letterSpacing: "-0.01em"
   task-title:
     fontFamily: "{typography.headline.fontFamily}"
-    fontSize: "0.9375rem"
+    fontSize: "15px" # --fs-md
     fontWeight: 400
     lineHeight: "1.375rem"
   body:
     fontFamily: "{typography.headline.fontFamily}"
-    fontSize: "0.875rem"
+    fontSize: "14px" # --fs-base
     fontWeight: 400
     lineHeight: 1.45
   meta:
     fontFamily: "{typography.headline.fontFamily}"
-    fontSize: "0.78125rem"
+    fontSize: "12.5px" # --fs-meta
     fontWeight: 400
   caps-label:
     fontFamily: "{typography.headline.fontFamily}"
-    fontSize: "0.75rem"
+    fontSize: "12px" # --fs-xs
     fontWeight: 700
     letterSpacing: "0.06em"
     textTransform: uppercase
+  control:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "13px" # --fs-sm: buttons, segmented controls, chips
+    fontWeight: 500
+  tab-label:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "12px" # --fs-xs
+    fontWeight: 500
+  calendar-number:
+    fontFamily: "{typography.headline.fontFamily}"
+    fontSize: "12px" # --fs-xs; weekdays 11px (--fs-2xs) in caps
+    fontWeight: 600
 rounded:
   xs: "6px"
   s: "8px"
@@ -119,6 +131,49 @@ components:
   dialog:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.dialog}"
+  tab-bar:
+    backgroundColor: "{colors.surface}"
+    borderTop: "1px solid {colors.hairline}"
+    height: "64px"
+    items: "Today, Calendar, Lists"
+  tab-item-active:
+    pill: "60x32px, {colors.accent-soft} (dark {colors.accent-soft-dark})"
+    textColor: "{colors.accent} (dark {colors.accent-dark})"
+  head-button:
+    size: "40px"
+    rounded: "50%"
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+  fab:
+    size: "52px"
+    rounded: "50%"
+    backgroundColor: "{colors.accent} (dark {colors.accent-dark})"
+    textColor: "#ffffff"
+  day-chip:
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+  lists-card:
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+    rounded: "{rounded.card}"
+    height: "48px"
+    gap: "8px"
+  segmented:
+    backgroundColor: "{colors.plate-grey} (dark {colors.dark-plate})"
+    chosen: "{colors.surface} (dark {colors.dark-page})"
+    rounded: "{rounded.s}"
+    padding: "3px"
+  today-pill:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+  to-plan-sheet:
+    backgroundColor: "{colors.surface}"
+    rounded: "24px 24px 0 0"
+    height: "52px collapsed, list up to 50dvh"
   toast:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.page-grey}"
@@ -129,7 +184,8 @@ components:
 
 The look follows [Tickbase](https://app.tickbase.app): a soft grey page, a white sidebar and side
 panel split off by hairlines, every list a white card with hairline rows, round checkboxes
-in the priority's colour and one blue accent.
+in the priority's colour and one blue accent. On a phone it follows Tickbase's app: three tabs
+(Today, Calendar, Lists), round head buttons and a round add button.
 
 Rules:
 - The One Signal Rule. The accent (`#2563eb`, dark `#60a5fa`) marks action, selection, focus, links and today's date.
@@ -137,7 +193,13 @@ Rules:
 - The Hairline Rule. Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.
 - The List Card Rule. Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 13px by 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last.
 - The Round Check Rule. A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
-- The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu. Phones keep their top bar and tab bar.
+- The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu. On a phone the top bar holds only a back button, named after where it leads ("Back", or the place's own tab), and the condensed title once the large one scrolls away; the tabs' own screens have no back.
+- The Three Tabs Rule. A phone has three tabs, as Tickbase's app: Today, Calendar, Lists. The current tab's icon sits on a soft accent pill with the label in the accent; the others are muted. Today and Search belong to Today, Calendar and Upcoming to Calendar, Inbox, projects, labels, Filters and Completed to Lists. A phone opens at Today.
+- The Phone Head Rule. A phone screen's head is the 24px title with a muted 14px caption under it (Today: "Monday 21 December"; Calendar: "Dec 2026", "21 – 27 Dec" or the day), between 40px round buttons on the surface with a hairline: the menu (opening the sidebar, with the unsent-changes badge) leads, the view menu, search or "+" follow.
+- The Day Chips Rule. Under Today's head on a phone, pill chips state the day: "N due today", "N overdue" (red, leading to its block) and "N this week" (opening Calendar's week for that visit only).
+- The Lists Rule. The Lists tab puts Inbox and every project on its own card (icon or colour dot, name, open count), sub-projects indented, then "New list" in the accent; archived projects fold under a caps label.
+- The Calendar Modes Rule. Calendar is Month, Week or Day, switched by a segmented control (full width on a phone, on the title's line on desktop), and opens at Week until the user picks another, which is remembered. A phone has its own row of ‹ › and a Today pill above the switch. Month is a card of numbers with project dots; Week is a bare strip of seven days, the chosen day's weekday in the accent; the chosen day is a filled accent disc. Under the grid the chosen day's tasks sit under a caps label ("TODAY, 21 DEC"), or "Nothing on this day". Desktop Week is one row of tall days showing every task; Day is the list alone.
+- The To Plan Rule. On a phone, tasks without a date wait in a "To plan" sheet over the tab bar; "+" on a row schedules it for the chosen day. Desktop keeps the Plan side panel.
 - The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
 - The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels) is a plain accent link ("Add a deadline"). On a phone the header drops the previous/next arrows, the title sits on the column's edge at 26px, and the body doesn't repeat the date, project or priority that the header and foot already hold.
 - The Settings Nav Rule. Settings is Tickbase's window: on a wide screen 1000×740 with no title bar, "Settings" heading the grouped section list on the left on the page grey (version at its foot), and one section on the right under its own title and close. Each group is a caps label over one bordered card of rows (13×16px, label 14px, hint 12.5px under it, control on the right). On a phone there is no section list: every section is in one scroll, named in caps over its cards, and touch screens leave out Keyboard.
@@ -145,12 +207,13 @@ Rules:
 - The Plain Meta Rule. Project, labels and priority in a row's meta are plain text, not tinted plates; a project leads with its colour dot.
 - The Grey Field Rule. Quick add and the task description are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring.
 - The Active Place Rule. The sidebar's current place is the accent's soft tint with the accent text.
-- The Caps Label Rule. Small block headings in the task panel are uppercase, 12px, bold, letter-spaced, muted.
+- The Caps Label Rule. Small block headings (the task panel's blocks, Calendar's day labels) are uppercase, 12px, bold, letter-spaced, muted.
 - The Dark Toast Rule. A toast is the ink colour with the page colour as text.
-- The Rem Rule. Every size is in `rem`, including titles and badge text.
+- The Type Scale Rule. Every font size comes from the `--fs-*` tokens in px (10, 11, 12, 12.5, 13, 13.5, 14, 15, 17, 20, 22, 24), the same on every screen: titles 24px, task titles and section heads 15px, body 14px, controls and chips 13px, meta 12.5px, caps labels and tab labels 12px. No phone-only enlargement, and the app does not scale text from the system font size.
 
 Don't:
 - Don't add gradients, glass blur, glows or a second accent.
 - Don't give each row its own card, or put shadows on list cards at rest.
 - Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.
+- Don't enlarge type for phones or override a `--fs-*` size with a fixed one; pick the token for the element's kind.
 - Don't replace the app's line icons with filled, coloured or emoji icons.

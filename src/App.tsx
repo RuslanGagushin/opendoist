@@ -4,15 +4,15 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { PlanDialogsHost } from './components/PlanDialogs';
-import { Icon, TodayIcon } from './components/Icon';
+import { Icon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
-import { lastSyncedLabel, todayYmd } from './lib/dates';
+import { lastSyncedLabel } from './lib/dates';
 import { useChrome } from './store/chrome';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskItem';
 import { t, tn } from './lib/i18n';
-import { deviceId, navDepth, todayCount, useStore, viewFromHash, type View } from './store/store';
+import { deviceId, navDepth, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
 import { setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
@@ -196,28 +196,34 @@ function CurrentView() {
   }
 }
 
-/** Phone navigation: the main lists one tap away, everything else under Browse. */
+/** Which phone tab a place belongs to: Inbox, Calendar, or Lists (projects and the rest). */
+export function tabOf(kind: View['kind']): 'inbox' | 'calendar' | 'browse' {
+  if (kind === 'calendar' || kind === 'upcoming') return 'calendar';
+  if (kind === 'inbox' || kind === 'today' || kind === 'search') return 'inbox';
+  return 'browse';
+}
+
+/** The places the phone's tabs open: with nothing above them, they carry no back button. */
+const TAB_ROOTS: View['kind'][] = ['inbox', 'calendar', 'browse'];
+
+/** Phone navigation, as Tickbase's: three tabs, the current one's icon on a soft accent pill. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
-  const count = useStore((s) => todayCount(s.tasks, s.projects, todayYmd()));
-  const tabs = useLayout((s) => s.tabs);
-  const inBrowse = v.kind !== 'today' && !tabs.some((k) => k === v.kind);
-  const shortcut = (kind: (typeof tabs)[number]) => tab(kind, <Icon name={kind === 'completed' ? 'checkCircle' : kind} size={24} />, t(kind), v.kind === kind);
-  const tab = (kind: View['kind'], icon: React.ReactNode, label: string, on: boolean, badge?: number) => (
-    <button className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(kind === 'search' ? { kind, q: '' } : ({ kind } as View))}>
-      {icon}
-      {label}
-      {!!badge && <span className="tb-badge">{badge > 99 ? '99+' : badge}</span>}
+  const on = tabOf(v.kind);
+  const tab = (kind: 'inbox' | 'calendar' | 'browse', icon: string, label: string) => (
+    <button className={on === kind ? 'on' : ''} aria-current={on === kind ? 'page' : undefined} onClick={() => go({ kind })}>
+      <span className="tb-pill">
+        <Icon name={icon} size={24} />
+      </span>
+      <span className="tb-l">{label}</span>
     </button>
   );
   return (
-    <nav className="tabbar">
-      {shortcut(tabs[0])}
-      {tab('today', <TodayIcon size={24} />, t('today'), v.kind === 'today', count)}
-      {shortcut(tabs[1])}
-      {shortcut(tabs[2])}
-      {tab('browse', <Icon name="grid" size={24} />, t('browse'), inBrowse)}
+    <nav className="tabbar" aria-label={t('menu')}>
+      {tab('inbox', 'inbox', t('inbox'))}
+      {tab('calendar', 'calendar', t('calendar'))}
+      {tab('browse', 'list', t('lists'))}
     </nav>
   );
 }
@@ -262,7 +268,7 @@ function usePhone() {
   return phone;
 }
 
-/** Back from a list opened from Browse: through the app's own history, or to Browse. */
+/** Back from a list opened from Lists: through the app's own history, or to Lists. */
 function goBack() {
   if (navDepth() > 0) history.back();
   else useStore.getState().go({ kind: 'browse' });
@@ -272,7 +278,6 @@ function TopBar() {
   const view = useStore((s) => s.view);
   const { title, condensed } = useChrome();
   const phone = usePhone();
-  const tabs = useLayout((s) => s.tabs);
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
@@ -280,17 +285,8 @@ function TopBar() {
   // Desktop: no bar at all, as Tickbase. Search, back and forward live in the sidebar's head,
   // the sidebar's own toggle in the list's head when it is closed.
   if (!phone) return null;
-  // On a phone, a list opened from Browse gets a way back to it.
-  const back =
-    !tabs.some((k) => k === view.kind) &&
-    (view.kind === 'project' ||
-      view.kind === 'label' ||
-      view.kind === 'filters' ||
-      view.kind === 'completed' ||
-      view.kind === 'calendar' ||
-      view.kind === 'upcoming' ||
-      view.kind === 'search' ||
-      view.kind === 'inbox');
+  // On a phone, every place but the tabs' own gets a way back.
+  const back = !TAB_ROOTS.includes(view.kind);
   return (
     // With nothing to go back to, the bar holds only the condensed title: it floats over
     // the list, invisible until the large title scrolls away, instead of taking a blank strip.
@@ -298,7 +294,7 @@ function TopBar() {
       {back && (
         <button className="back-btn" onClick={goBack}>
           <Icon name="chevronLeft" size={22} />
-          {navDepth() > 0 ? t('back') : t('browse')}
+          {navDepth() > 0 ? t('back') : t('lists')}
         </button>
       )}
       <span className="ttl" aria-hidden={!condensed}>

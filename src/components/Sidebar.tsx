@@ -1,4 +1,3 @@
-import { useLayout } from '../store/layout';
 import { useEffect, useRef, useState } from 'react';
 import { useChrome } from '../store/chrome';
 import type { Project } from '../api/types';
@@ -147,69 +146,66 @@ function ProjectsGroup() {
   );
 }
 
-/** The phone's "Browse" tab: everything the sidebar holds that the tab bar does not. */
-export function BrowseView() {
-  const tabs = useLayout(s => s.tabs);
-  const store = useSlice('go', 'pending', 'refresh', 'server', 'set', 'tasks', 'user');
-  const open = openTasks(store.tasks);
-  const inboxCount = open.filter((x) => !x.project_id && !x.parent_id).length;
-  const name = store.user?.name || store.user?.email || '';
-  useEffect(() => useChrome.setState({ title: t('browse'), kind: '', condensed: false }), []);
-  const row = (kind: 'inbox' | 'upcoming' | 'search' | 'calendar' | 'filters' | 'completed', icon: string, label: string, count?: number) => (
-    <button className="nav-item" onClick={() => store.go(kind === 'search' ? {kind,q:''} : { kind })}>
-      <span className="ico">
-        <Icon name={icon} size={22} />
-      </span>
-      <span className="lbl">{label}</span>
+/** One list on the phone's Lists tab: a card with its icon, its name and its open tasks. */
+function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: React.ReactNode; label: string; count?: number; depth?: number; onClick: () => void; archived?: boolean }) {
+  return (
+    <button className={'list-card' + (archived ? ' archived' : '')} style={depth ? { marginLeft: depth * 20 } : undefined} onClick={onClick}>
+      <span className="ico">{icon}</span>
+      <bdi className="lbl">{label}</bdi>
       {!!count && <span className="cnt">{count}</span>}
-      <Icon name="chevronRight" size={16} className="chev" />
     </button>
   );
+}
+
+/** The phone's Lists tab, as Tickbase's: Inbox and every project as a card, then "New list". */
+export function BrowseView() {
+  const store = useSlice('go', 'projects', 'set', 'tasks');
+  const [archCollapsed, toggleArch] = useCollapsed('archived');
+  const open = openTasks(store.tasks);
+  const countOf = (id: string | null) => open.filter((x) => x.project_id === id && !x.parent_id).length;
+  useEffect(() => useChrome.setState({ title: t('lists'), kind: '', condensed: false }), []);
+  const live = store.projects.filter((p) => !p.archived);
+  const ids = new Set(live.map((p) => p.id));
+  const tree: { p: Project; depth: number }[] = [];
+  const walk = (parent: string | null, depth: number) => {
+    for (const p of live.filter((x) => (parent ? x.parent_id === parent : !x.parent_id || !ids.has(x.parent_id))).sort(byPos)) {
+      tree.push({ p, depth });
+      walk(p.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  const archived = store.projects.filter((p) => p.archived).sort(byPos);
+  const newList = () => store.set({ projectDialog: { mode: 'new' } });
+  const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || '#808080' }} />;
   return (
-    <div className="view">
+    <div className="view lists">
       <div className="view-h">
-        <h1>{t('browse')}</h1>
-        <button
-          className="icon-btn"
-          title={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
-          aria-label={store.pending ? tn('pendingSync', store.pending) : t('refresh')}
-          style={{ position: 'relative' }}
-          onClick={() => store.refresh()}
-        >
-          <Icon name="refresh" size={20} />
-          {store.pending > 0 && <span className="badge">{store.pending}</span>}
-        </button>
-        <button className="icon-btn" title={t('settings')} aria-label={t('settings')} onClick={() => store.set({ settingsOpen: true })}>
-          <Icon name="settings" size={20} />
+        <h1>{t('lists')}</h1>
+        <button className="icon-btn round" title={t('newList')} aria-label={t('newList')} onClick={newList}>
+          <Icon name="plus" size={22} />
         </button>
       </div>
-      {name && (
-        <div className="browse-user">
-          <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-          <span className="n">
-            {store.user?.name || name}
-            {store.user?.name && store.user.email && <small>{store.user.email}</small>}
-            {store.server && <small>{serverHost(store.server)}</small>}
-          </span>
-        </div>
-      )}
-      <div className="browse-group">
-        {!tabs.includes('inbox') && row('inbox', 'inbox', t('inbox'), inboxCount)}
-        {!tabs.includes('upcoming') && row('upcoming', 'upcoming', t('upcoming'))}
-        {!tabs.includes('search') && row('search', 'search', t('search'))}
-        {!tabs.includes('calendar') && row('calendar', 'calendar', t('calendar'))}
-        {row('filters', 'grid', t('filtersLabels'))}
-        {!tabs.includes('completed') && row('completed', 'checkCircle', t('completed'))}
-        <button className="nav-item" onClick={() => usePlanDialogs.setState({ away: true })}>
+      <div className="list-cards">
+        <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
+        {tree.map(({ p, depth }) => (
+          <ListCard key={p.id} icon={dot(p)} label={p.name} count={countOf(p.id)} depth={depth} onClick={() => store.go({ kind: 'project', id: p.id })} />
+        ))}
+        <button className="list-card new" onClick={newList}>
           <span className="ico">
-            <Icon name="plane" size={22} />
+            <Icon name="plus" size={22} />
           </span>
-          <span className="lbl">{t('awayTitle')}</span>
-          <Icon name="chevronRight" size={16} className="chev" />
+          <span className="lbl">{t('newList')}</span>
         </button>
-      </div>
-      <div className="browse-group">
-        <ProjectsGroup />
+        {archived.length > 0 && (
+          <>
+            <button className="list-fold" aria-expanded={!archCollapsed} onClick={toggleArch}>
+              {t('archivedProjects')} <span className="cnt">{archived.length}</span>
+              <Icon name={archCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
+            </button>
+            {!archCollapsed &&
+              archived.map((p) => <ListCard key={p.id} archived icon={<Icon name="archive" size={20} />} label={p.name} onClick={() => store.go({ kind: 'project', id: p.id })} />)}
+          </>
+        )}
       </div>
     </div>
   );

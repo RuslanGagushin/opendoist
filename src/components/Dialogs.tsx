@@ -1,4 +1,4 @@
-import { densities, shortcuts, useLayout } from '../store/layout';
+import { densities, useLayout } from '../store/layout';
 import { useEffect, useRef, useState } from 'react';
 import { useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
@@ -564,37 +564,6 @@ function LayoutSettings() {
   );
 }
 
-/** The phone's tab bar: which places its three free tabs hold. */
-function PhoneTabSettings() {
-  const { tabs } = useLayout();
-  return (
-    <SettingsGroup label="Phone tab bar" note="Today always stays the second tab and Browse the last; pick what the other three open.">
-      {tabs.map((key, i) => {
-          const label = ['First tab', 'Third tab', 'Fourth tab'][i];
-          return (
-            <SettingsRow key={i} label={label}>
-              <select
-                className="layout-choice"
-                aria-label={label}
-                value={key}
-                onChange={(e) => {
-                  const value = e.target.value as typeof key;
-                  useLayout.setState({ tabs: tabs.map((k) => (k === key ? value : k === value ? key : k)) });
-                }}
-              >
-                {shortcuts.map((k) => (
-                  <option key={k} value={k}>
-                    {t(k)}
-                  </option>
-                ))}
-              </select>
-            </SettingsRow>
-          );
-      })}
-    </SettingsGroup>
-  );
-}
-
 /** The settings' sections, in the left list's groups (as Tickbase's settings window). */
 const SETTINGS_TABS: { id: Key; icon: string }[][] = [
   [{ id: 'account', icon: 'user' }],
@@ -662,7 +631,6 @@ export function SettingsHost() {
                 </SettingsRow>
                 <LayoutSettings />
               </SettingsGroup>
-              <PhoneTabSettings />
             </>,
           )}
           {pane('notifications', <NotificationSettings />)}

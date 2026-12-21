@@ -2,11 +2,11 @@
 
 **Draft feature specification**
 
-Calendar is a standalone destination for seeing which tasks are due across a month. Its only layout is a month grid. Users browse months, open tasks and add dated tasks directly from the grid.
+Calendar is a standalone destination for seeing which tasks are due across a month. It has three layouts, switched by a **Month · Week · Day** control: the month grid, one week (a tall row of days on desktop, a strip of dates on phones) and one day's list. Users browse months, open tasks and add dated tasks directly from the grid.
 
 ## Entry and navigation
 
-- Add **Calendar** below Upcoming in the desktop sidebar and as its own entry in **Browse** on phones. Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current local month with today selected.
+- Add **Calendar** below Upcoming in the desktop sidebar and as the second of the three phone tabs (**Inbox · Calendar · Lists**). Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current local month with today selected.
 - Display the month and year above the grid with **Previous month**, **Next month** and **Today** controls. Previous and Next move one month, retaining the selected day number where possible and clamping to the last valid day. Today returns to the current month and selects today.
 - Show Monday through Sunday in seven columns. Use as many complete weeks as the month needs. Subdue dates from adjoining months and let users select them to navigate there. Past months are browsable.
 
@@ -32,11 +32,11 @@ Read from the local task store when browsing months. Creating, rescheduling or c
 
 ## Integration
 
-Add a `calendar` view kind and hash handling in `src/store/store.ts`, render a dedicated Calendar view from `src/App.tsx`, and add sidebar and Browse entries in `src/components/Sidebar.tsx`. Keep the displayed month and selected date in Calendar. Wire its selection into the quick-add defaults in `src/components/TaskDetail.tsx`. Reuse the Monday-first date helpers, UI strings, theme tokens and task mutations. The feature fits the existing OpenTodo REST contract.
+Add a `calendar` view kind and hash handling in `src/store/store.ts`, render a dedicated Calendar view from `src/App.tsx`, and add the sidebar entry and phone tab in `src/components/Sidebar.tsx`. Keep the displayed month and selected date in Calendar. Wire its selection into the quick-add defaults in `src/components/TaskDetail.tsx`. Reuse the Monday-first date helpers, UI strings, theme tokens and task mutations. The feature fits the existing OpenTodo REST contract.
 
 ## Acceptance checks
 
-1. Open Calendar from the sidebar, from Browse and directly at `#/calendar`. Each path opens the month grid. Upcoming remains independently accessible in its saved List or Board layout.
+1. Open Calendar from the sidebar, from the phone tab and directly at `#/calendar`. Each path opens the month grid. Upcoming remains independently accessible in its saved List or Board layout.
 2. Move from March 31 into a leap February, cross December into January and use Today. Verify weekday alignment, clamping and date-only task placement across a daylight-saving transition.
 3. Put four eligible tasks and one completed task on one date. Verify three one-line previews and **+1 more** on desktop with access to all four titles in a full-width list below the week, and a dot on phone. On the phone, verify that selecting the date shows its four tasks below the grid. Open the last task and close it to return to that month.
 4. While offline, select an empty date, add a timed task, then reschedule it through task detail. Verify its title moves to the new cell, its time survives the date change, and the edit persists through restart and sync.

@@ -198,6 +198,9 @@ function queued(): { pending: number; pendingTasks: Set<string> } {
 
 export function viewFromHash(): View {
   const h = location.hash.replace(/^#\/?/, '');
+  // A phone opens at its first tab, Inbox; a wide window at Today.
+  const home: View = { kind: window.innerWidth < 768 ? 'inbox' : 'today' };
+  if (!h) return home;
   const [kind, ...rest] = h.split('/');
   let arg: string;
   try {

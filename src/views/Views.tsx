@@ -12,6 +12,7 @@ import { locale, t, tn, type Key } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks, type SortBy } from '../lib/sort';
 import { useChrome } from '../store/chrome';
+import { useLayout } from '../store/layout';
 import { byPos, liveTasks, openTasks, projectPath, roots, useStore, useSlice } from '../store/store';
 
 // ---------------------------------------------------------------- shared
@@ -43,11 +44,17 @@ export function Header({
   children,
   sub,
   aside,
+  caption,
+  phoneMenu,
 }: {
   title: React.ReactNode;
   kind?: string;
   children?: React.ReactNode;
   sub?: React.ReactNode;
+  /** A quiet line right under the title, as Tickbase's phone heads ("Dec 2026"). */
+  caption?: React.ReactNode;
+  /** On a phone: the menu button before the title, opening the sidebar (Inbox's head). */
+  phoneMenu?: boolean;
   /** A quiet fact on the title's line, before the actions: Today's date, as Tickbase. */
   aside?: React.ReactNode;
 }) {
@@ -80,7 +87,19 @@ export function Header({
             <Icon name="sidebar" size={18} />
           </button>
         )}
-        <h1 ref={h1}>{title}</h1>
+        {phoneMenu && (
+          <button className="icon-btn round phone-only" onClick={() => set({ sidebarOpen: true })} aria-label={t('menu')} title={t('menu')}>
+            <Icon name="menu" size={20} />
+          </button>
+        )}
+        {caption ? (
+          <div className="view-title">
+            <h1 ref={h1}>{title}</h1>
+            <span className="view-caption">{caption}</span>
+          </div>
+        ) : (
+          <h1 ref={h1}>{title}</h1>
+        )}
         {aside && <span className="view-aside">{aside}</span>}
         {children}
       </div>
@@ -224,14 +243,59 @@ export function InboxView() {
   const done = useMemo(() => all.filter((x) => !x.project_id && x.completed_at && !x.skipped && !x.parent_id).sort(byCompleted), [all]);
   return (
     <div className="view">
-      <Header title={t('inbox')} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
+      <Header title={t('inbox')} phoneMenu caption={<span className="phone-only">{tn('tasksCount', open.length)}</span>} sub={pref.by !== 'manual' && <SortNote sortKey="inbox" />}>
         <ViewMenu sortKey="inbox" extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: null, section_id: null } }) }]} />
+        <button className="icon-btn round phone-only" aria-label={t('search')} title={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+          <Icon name="search" size={20} />
+        </button>
       </Header>
+      <DayChips />
       <QuickEntry defaults={{ project_id: null }} />
       <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
       />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
       <DoneGroup tasks={done} openKey="inbox" open={showDone} />
+    </div>
+  );
+}
+
+/**
+ * The phone Inbox's facts, as Tickbase's chips under its head: what is due today (and late),
+ * opening Today, and what the next seven days hold, opening Calendar's week.
+ */
+function DayChips() {
+  const all = useStore((s) => s.tasks);
+  const projects = useStore((s) => s.projects);
+  const go = useStore((s) => s.go);
+  const today = todayYmd();
+  const weekEnd = ymd(addDays(parseYmd(today), 6));
+  const live = roots(liveTasks(all, projects), all);
+  const due = live.filter((x) => x.due?.date === today).length;
+  const late = live.filter((x) => x.due && x.due.date < today).length;
+  const week = live.filter((x) => x.due && x.due.date > today && x.due.date <= weekEnd).length;
+  return (
+    <div className="day-chips phone-only">
+      <button className="day-chip" onClick={() => go({ kind: 'today' })}>
+        <Icon name="calendar" size={18} />
+        {tn('dueTodayChip', due)}
+      </button>
+      {late > 0 && (
+        <button className="day-chip late" onClick={() => go({ kind: 'today' })}>
+          <Icon name="alert" size={18} />
+          {tn('overdueChip', late)}
+        </button>
+      )}
+      <button
+        className="day-chip"
+        onClick={() => {
+          useLayout.setState({ calMode: 'week' });
+          useChrome.setState({ focus: today });
+          go({ kind: 'calendar' });
+        }}
+      >
+        <Icon name="upcoming" size={18} />
+        {tn('thisWeekChip', week)}
+      </button>
     </div>
   );
 }

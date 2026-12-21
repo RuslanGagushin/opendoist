@@ -14,15 +14,15 @@ export function useDetailLayout() {
 }
 
 export const densities = ['Compact', 'Comfortable', 'Spacious'] as const;
-export const shortcuts = ['inbox', 'upcoming', 'search', 'calendar', 'completed'] as const;
-type Shortcut = (typeof shortcuts)[number];
+/** How Calendar shows its days: the month's grid, one week, or one day. */
+export type CalMode = 'month' | 'week' | 'day';
 
 interface Layout {
   autoReminder: number; // minutes before a timed task, -1 disables automatic reminders
   density: (typeof densities)[number];
   panel: 'inbox' | 'calendar';
   hidden: boolean;
-  tabs: Shortcut[];
+  calMode: CalMode;
   sidebarWidth: number;
   panelWidth: number;
   dockDetails: boolean;
@@ -35,7 +35,7 @@ export const useLayout = create<Layout>()(
       density: 'Comfortable',
       panel: 'inbox',
       hidden: false,
-      tabs: ['inbox', 'upcoming', 'search'],
+      calMode: 'month',
       sidebarWidth: 248,
       panelWidth: 320,
       dockDetails: true,

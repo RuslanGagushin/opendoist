@@ -1,0 +1,62 @@
+#+TITLE: Память: решения
+#+STARTUP: overview
+
+# Принятые решения и их причины. Новые записи — в конец файла.
+# Формат: * dec-NNN Название, свойства, затем «Почему», «Отвергнуто», «Связано».
+
+* dec-001 Память проекта хранится в .memory/ в формате org
+:PROPERTIES:
+:ID: dec-001
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Почему: читается человеком и агентом, живёт в git вместе с кодом
+- Доступ: CLI .memory/bin/memtool.py и MCP-сервер org-memory (org-mcp), без Emacs
+
+* dec-002 Внешний вид и раскладка — по образцу Tickbase
+:PROPERTIES:
+:ID: dec-002
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- С 18.12 (4ba4db5, 2123a10): панели, настройки, детали задачи, шрифты
+- Связано: [[id:dec-004]], [[id:dec-005]]
+
+* dec-004 Единая шкала: типографика, отступы, радиусы, интерлиньяж
+:PROPERTIES:
+:ID: dec-004
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- 20–21.12 (5e16435, 433c22c, 83cbb27); описано в DESIGN.md
+- Минимальная зона касания — 32px (573f65e)
+
+* dec-005 Телефон: вкладки Today, Inbox, Calendar, Lists; календарь Month/Week/Day
+:PROPERTIES:
+:ID: dec-005
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- 21.12 (cc5296b, b1f9d42); Calendar открывается на неделе (1465ce6)
+
+* dec-006 Только REST-интеграция с OpenTodo
+:PROPERTIES:
+:ID: dec-006
+:CREATED: [2026-12-21]
+:SOURCE: doc
+:CONFIDENCE: high
+:END:
+- Bearer-токен, Idempotency-Key на создание, quick-add через /api/v1/quick-add/parse (README)
+
+* dec-007 Память без MCP: только memtool.py, инструкции в AGENTS.md
+:PROPERTIES:
+:ID: dec-007
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Скилл 8deb090; CLAUDE.md и GEMINI.md ссылаются на @AGENTS.md

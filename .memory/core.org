@@ -1,0 +1,64 @@
+#+TITLE: Память: основное
+#+STARTUP: overview
+
+# Стабильные факты: предпочтения, правила, окружение, люди.
+# Агент читает файл целиком в начале каждой сессии — держите его коротким.
+# Формат: плоские заголовки первого уровня, заголовок начинается с ID.
+# Префиксы: pref- (предпочтения), rule- (правила), fact- (окружение), person- (люди).
+
+* pref-001 Язык и стиль ответов
+:PROPERTIES:
+:ID: pref-001
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Отвечать на русском, максимально кратко
+
+* fact-001 Проект openodoist
+:PROPERTIES:
+:ID: fact-001
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- Путь: /Users/ruslan/git/openodoist
+- Что это: OpenDoist — клиент OpenTodo-сервера для Windows, macOS (Apple silicon) и Android 6.0+; общается только по REST
+- Стек: TypeScript, React 18, zustand, Vite 6; десктоп — Electron (electron/main.cjs, сборка electron-builder), Android — Capacitor 7
+- Окружение: Node 22 (CI), Android — Android Studio и JDK 21; контракт-тесты собирают сервер через Git и Go
+- Команды: [[id:fact-004]], тесты: [[id:fact-005]]
+
+* rule-001 Не трогать продакшн и секреты без подтверждения
+:PROPERTIES:
+:ID: rule-001
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Деплой, миграции на проде, удаление данных — только после явного «да»
+
+* fact-004 Команды разработки и сборки
+:PROPERTIES:
+:ID: fact-004
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- npm run dev — Vite на http://localhost:5180
+- npm run build — tsc + vite build; npm run typecheck — только tsc
+- npm run electron:dev — собрать и открыть десктоп
+- npm run dist:mac / dist:win — установщики в release/
+- npm run android:sync, затем android:open — Android Studio
+- CI (.github/workflows/build.yml) на каждый push в main собирает Windows, macOS и APK
+
+* fact-005 Тесты: контрактные против реального OpenTodo
+:PROPERTIES:
+:ID: fact-005
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- npm run test:contract — tests/contract/*.test.ts через scripts/contract.mjs
+- Версия сервера — tests/contract/opentodo-version; OPENTODO_VERSION=latest — последняя, OPENTODO_BIN=путь — готовый бинарник
+- Без OPENTODO_BIN сервер собирается Go и кэшируется в .cache/opentodo/; каждый прогон — пустая БД на свободном порту
+- Юнит-тестов нет; минимальная проверка изменений — npm run typecheck

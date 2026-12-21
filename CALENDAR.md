@@ -6,7 +6,7 @@ Calendar is a standalone destination for seeing which tasks are due across a mon
 
 ## Entry and navigation
 
-- Add **Calendar** below Upcoming in the desktop sidebar and as the second of the three phone tabs (**Today · Calendar · Lists**). Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current local month with today selected.
+- Add **Calendar** below Upcoming in the desktop sidebar and as the second of the three phone tabs (**Today · Calendar · Lists**). Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current week with today selected; the chosen layout (Month, Week or Day) is remembered.
 - Display the month and year above the grid with **Previous month**, **Next month** and **Today** controls. Previous and Next move one month, retaining the selected day number where possible and clamping to the last valid day. Today returns to the current month and selects today.
 - Show Monday through Sunday in seven columns. Use as many complete weeks as the month needs. Subdue dates from adjoining months and let users select them to navigate there. Past months are browsable.
 

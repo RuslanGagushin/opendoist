@@ -35,11 +35,20 @@ export const useLayout = create<Layout>()(
       density: 'Comfortable',
       panel: 'inbox',
       hidden: false,
-      calMode: 'month',
+      calMode: 'week',
       sidebarWidth: 248,
       panelWidth: 320,
       dockDetails: true,
     }),
-    { name: 'ot.layout' },
+    {
+      name: 'ot.layout',
+      // v1: Calendar opens at the week. Saved settings from before move there once; a later
+      // switch to Month or Day is kept as the user leaves it.
+      version: 1,
+      migrate: (saved, from) => {
+        const state = saved as Layout;
+        return from < 1 ? { ...state, calMode: 'week' } : state;
+      },
+    },
   ),
 );

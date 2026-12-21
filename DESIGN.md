@@ -214,6 +214,6 @@ Rules:
 Don't:
 - Don't add gradients, glass blur, glows or a second accent.
 - Don't give each row its own card, or put shadows on list cards at rest.
-- Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum; buttons in heads and rows keep 40px or more).
+- Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum).
 - Don't enlarge type for phones or override a `--fs-*` size with a fixed one; pick the token for the element's kind.
 - Don't replace the app's line icons with filled, coloured or emoji icons.

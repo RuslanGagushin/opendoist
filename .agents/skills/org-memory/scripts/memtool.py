@@ -17,12 +17,14 @@ lives in (.memory/bin/memtool.py), or the nearest .memory/ above the cwd.
   obsolete ID [NEW_ID]             mark a record obsolete (optionally: replaced by NEW_ID)
   next-id PREFIX                   next free ID, e.g. dec-004
   check                            validate the memory format
+  ui [--port N] [--host H] [--open]  local web page: open tasks, history, decisions
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html as html_lib
 import os
 import pathlib
 import re
@@ -335,6 +337,229 @@ def cmd_check(mem, a):
     return 0
 
 
+# ---------- web UI ----------
+
+ID_LINK = re.compile(r"\[\[id:([^\]]+)\]\]")
+JOURNAL_TITLE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\s*(.*)$")
+
+
+def record_body_lines(r: Record) -> list[str]:
+    lines = r.lines[1:]
+    if lines and lines[0].strip() == ":PROPERTIES:":
+        end = next((i for i, ln in enumerate(lines) if ln.strip() == ":END:"), None)
+        lines = lines[end + 1:] if end is not None else lines[1:]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def fmt_inline(text: str) -> str:
+    out, pos = [], 0
+    for m in ID_LINK.finditer(text):
+        out.append(html_lib.escape(text[pos:m.start()]))
+        rid = html_lib.escape(m.group(1), quote=True)
+        out.append(f'<a class="ref" href="#id-{rid}">{rid}</a>')
+        pos = m.end()
+    out.append(html_lib.escape(text[pos:]))
+    return "".join(out)
+
+
+def render_body(r: Record) -> str:
+    parts: list[str] = []
+    bullets: list[str] = []
+
+    def flush_bullets() -> None:
+        if bullets:
+            parts.append("<ul>" + "".join(f"<li>{fmt_inline(b)}</li>" for b in bullets) + "</ul>")
+            bullets.clear()
+
+    for ln in record_body_lines(r):
+        s = ln.strip()
+        if s.startswith(("- ", "+ ")):
+            bullets.append(s[2:])
+        elif not s:
+            flush_bullets()
+        else:
+            flush_bullets()
+            parts.append(f"<p>{fmt_inline(s)}</p>")
+    flush_bullets()
+    return f'<div class="body">{"".join(parts)}</div>' if parts else ""
+
+
+def render_badge(text: str, cls: str = "") -> str:
+    return f'<span class="badge {cls}">{html_lib.escape(text)}</span>'
+
+
+def render_record(r: Record, *, journal: bool = False) -> str:
+    rid = r.id or ""
+    anchor = f' id="id-{html_lib.escape(rid, quote=True)}"' if rid else ""
+    title = r.title
+    date = ""
+    if journal:
+        m = JOURNAL_TITLE.match(title)
+        if m:
+            date, title = m.group(1), m.group(2)
+    else:
+        created = r.props.get("CREATED", "").strip("[]")
+        date = created
+    badges = []
+    if rid:
+        badges.append(render_badge(rid, "id"))
+    if r.state:
+        badges.append(render_badge(r.state, "done" if r.state == "DONE" else "todo"))
+    status = r.props.get("STATUS")
+    if status:
+        badges.append(render_badge(status, "status"))
+    date_html = f'<time>{html_lib.escape(date)}</time>' if date else ""
+    return (
+        f'<article class="card"{anchor}>'
+        f'<div class="card-head"><div class="badges">{"".join(badges)}</div>{date_html}</div>'
+        f'<h3>{fmt_inline(title)}</h3>{render_body(r)}</article>'
+    )
+
+
+def render_section(anchor: str, title: str, content: str, count: int | None = None,
+                   empty: str = "Пока пусто") -> str:
+    badge = f'<span class="count">{count}</span>' if count is not None else ""
+    body = content if content.strip() else f'<p class="empty">{html_lib.escape(empty)}</p>'
+    return f'<section id="{anchor}"><h2>{html_lib.escape(title)}{badge}</h2>{body}</section>'
+
+
+def render_page(mem: pathlib.Path) -> str:
+    def records(name: str) -> list[Record]:
+        p = mem / name
+        return OrgFile(p).records if p.exists() else []
+
+    tasks = records("tasks.org")
+    open_tasks = [r for r in tasks if r.state == "TODO"]
+    done_tasks = [r for r in tasks if r.state == "DONE"]
+    journal = list(reversed(records("journal.org")))
+    decisions = list(reversed(records("decisions.org")))
+    core = [r for r in records("core.org") if "OBSOLETE" not in r.props]
+    today = dt.datetime.now().strftime("%d.%m.%Y %H:%M")
+
+    tasks_html = "".join(render_record(r) for r in open_tasks)
+    if done_tasks:
+        done_html = "".join(render_record(r) for r in done_tasks)
+        tasks_html += (f'<details class="closed"><summary>Выполненные задачи ({len(done_tasks)})</summary>'
+                       f'{done_html}</details>')
+    history_html = "".join(render_record(r, journal=True) for r in journal)
+    decisions_html = "".join(render_record(r) for r in decisions)
+    core_html = "".join(render_record(r) for r in core)
+
+    sections = "".join([
+        render_section("tasks", "Открытые задачи", tasks_html, len(open_tasks), "Открытых задач нет"),
+        render_section("history", "История сессий", history_html, len(journal), "Записей в журнале пока нет"),
+        render_section("decisions", "Решения", decisions_html, len(decisions), "Решений пока нет"),
+        render_section("core", "Основное", core_html, len(core), "Записей пока нет"),
+    ])
+    project = html_lib.escape(mem.parent.name)
+    return f"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Память проекта — {project}</title>
+<style>
+:root{{--bg:#f4f5f7;--card:#fff;--text:#181b21;--muted:#687180;--line:#dde1e8;--accent:#2563eb;--soft:#eef2ff;--todo:#b45309;--todo-bg:#fef3c7;--done:#0f766e;--done-bg:#ccfbf1;}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#111318;--card:#181c23;--text:#e8ebf0;--muted:#98a2b3;--line:#2a303b;--accent:#7aa2ff;--soft:#1d2740;--todo:#fbbf24;--todo-bg:#3b2f12;--done:#5eead4;--done-bg:#12332e;}}}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}}
+.wrap{{max-width:960px;margin:0 auto;padding:32px 20px 64px}}
+header{{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}}
+.eyebrow{{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}}
+h1{{font-size:26px;margin:4px 0 0;line-height:1.2}}
+h1 span{{color:var(--muted);font-weight:500}}
+.updated{{font-size:13px;color:var(--muted);text-align:right}}
+.updated a{{display:inline-block;margin-top:6px;color:var(--accent);text-decoration:none;font-weight:500}}
+nav{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}}
+nav a{{padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--text);text-decoration:none;font-size:13px;background:var(--card)}}
+nav a:hover{{border-color:var(--accent);color:var(--accent)}}
+section{{margin-bottom:40px;scroll-margin-top:16px}}
+h2{{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}}
+.count{{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 8px}}
+.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}}
+.card:target{{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}}
+.card-head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}}
+.badges{{display:flex;gap:6px;flex-wrap:wrap}}
+.badge{{font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--accent)}}
+.badge.todo{{background:var(--todo-bg);color:var(--todo)}}
+.badge.done{{background:var(--done-bg);color:var(--done)}}
+.badge.status{{background:transparent;border:1px solid var(--line);color:var(--muted)}}
+.card time{{font-size:12px;color:var(--muted);white-space:nowrap}}
+.card h3{{font-size:16px;margin:0 0 6px;line-height:1.35}}
+.body{{font-size:14px;color:var(--text)}}
+.body p{{margin:4px 0}}
+.body ul{{margin:4px 0;padding-left:20px}}
+.body li{{margin:2px 0}}
+.ref{{color:var(--accent);text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}}
+.ref:hover{{text-decoration:underline}}
+.empty{{color:var(--muted);font-size:14px;margin:0}}
+.closed{{margin-top:16px}}
+.closed summary{{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:10px}}
+.closed .card{{opacity:.75}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="eyebrow">org-memory</div><h1>Память проекта <span>{project}</span></h1></div>
+  <div class="updated">обновлено {today}<br><a href="">↻ Обновить</a></div>
+</header>
+<nav>
+  <a href="#tasks">Задачи</a><a href="#history">История</a><a href="#decisions">Решения</a><a href="#core">Основное</a>
+</nav>
+<main>{sections}</main>
+</div>
+</body>
+</html>
+"""
+
+
+def cmd_ui(mem, a):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.split("?", 1)[0] not in ("/", "/index.html"):
+                self.send_error(404)
+                return
+            try:
+                body = render_page(mem).encode("utf-8")
+            except Exception as exc:  # keep the server alive on a bad edit
+                self.send_error(500, str(exc))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, fmt, *args):
+            pass
+
+    try:
+        server = ThreadingHTTPServer((a.host, a.port), Handler)
+    except OSError as exc:
+        sys.exit(f"memtool: cannot start UI on {a.host}:{a.port}: {exc}")
+    host = "127.0.0.1" if a.host in ("0.0.0.0", "::") else a.host
+    url = f"http://{host}:{server.server_address[1]}/"
+    print(f"Memory UI: {url}  (Ctrl+C to stop)", flush=True)
+    if a.open:
+        import webbrowser
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        server.server_close()
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="memtool", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -358,6 +583,11 @@ def main(argv: list[str]) -> int:
     p.set_defaults(fn=cmd_obsolete)
     p = sub.add_parser("next-id"); p.add_argument("prefix"); p.set_defaults(fn=cmd_next_id)
     p = sub.add_parser("check"); p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("ui", help="local web page with open tasks and history")
+    p.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    p.add_argument("--port", type=int, default=8765, help="port (default: 8765)")
+    p.add_argument("--open", action="store_true", help="open the page in the default browser")
+    p.set_defaults(fn=cmd_ui)
     a = ap.parse_args(argv)
     mem = find_memory_dir(a.dir)
     return a.fn(mem, a) or 0

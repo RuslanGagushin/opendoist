@@ -54,7 +54,7 @@ description: Create and use long-term agent memory stored as org-mode files insi
 | конец сессии | `memtool.py add log "Кратко" -b "- Сделано: …\n- Решено: …\n- Осталось: …"` |
 | после ручных правок | `memtool.py check` |
 
-`memtool.py add` сам выбирает файл, следующий ID, дату и свойства — для записи предпочитай его. Для чтения — `brief`, `search`, `get`, `list`, `open`.
+`memtool.py add` сам выбирает файл, следующий ID, дату и свойства — для записи предпочитай его. Для чтения — `brief`, `search`, `get`, `list`, `open`. Если пользователь хочет посмотреть память сам — предложи `python3 .memory/bin/memtool.py ui` (локальная веб-страница с открытыми задачами, историей и решениями, `--open` открывает браузер).
 
 ## Формат записи
 

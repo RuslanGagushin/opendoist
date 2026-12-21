@@ -62,3 +62,14 @@
 :CONFIDENCE: high
 :END:
 - Скилл 8deb090; CLAUDE.md и GEMINI.md ссылаются на @AGENTS.md
+
+* dec-008 UI-правки по критике 21.12: DESIGN.md без Tickbase, окно Electron ≥768px
+:PROPERTIES:
+:ID: dec-008
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Почему: PRODUCT.md запрещает подражание; узкое окно давало телефонный UI при мыши
+- Оставлено как есть: левый край списков (F13), липкая полоса Upcoming (F26)
+- Изменено [2026-12-21]: списки центрируются (до 860px), Calendar и доски во всю ширину; .content со scrollbar-gutter: stable

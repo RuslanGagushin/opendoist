@@ -34,3 +34,20 @@
 - Убрать переключатель Month/Week/Day и всё, что относится к week/day (режимы, WeekCard, weekSpan, visitMode, calMode в layout/chrome, чип недели в Today вести просто в календарь), почистить i18n-ключи и CSS. Ранее 88e58e3 уже убирал week/day/agenda — можно взять за основу, cc5296b вернул режимы.
 - Оставить: месячную сетку, навигацию ‹›/Today (cal-head-nav, cal-phone-nav), выбор дня и cal-agenda, лист To plan (cal-sheet), планировщик и drag-and-drop.
 - Сделано: убраны ModeSwitch, WeekCard, weekSpan, режимы week/day, calMode (layout v2 стирает сохранённый), чип недели в Today ведёт в календарь; удалены i18n month/week/day/calendarMode/previousDay/nextDay и CSS mode-week/mode-day/cal-card/cal-add/segmented; typecheck и build ок
+
+* DONE task-004 В upcoming не хватает кнопки burger menu
+:PROPERTIES:
+:ID: task-004
+:CREATED: [2026-12-21]
+:CLOSED: [2026-12-21]
+:END:
+- Где: Header в UpcomingView (src/views/Views.tsx:621) без phoneMenu; у Inbox/Today/Calendar есть phoneMenu — кнопка burger открывает сайдбар (Header, Views.tsx:55-98). Добавить phoneMenu в Header у Upcoming.
+
+* DONE task-005 При пустой странице (например Inbox) картинка с надписью должна быть по центру экрана
+:PROPERTIES:
+:ID: task-005
+:CREATED: [2026-12-21]
+:CLOSED: [2026-12-21]
+:END:
+- Где: Empty в src/views/Views.tsx:19-34 (svg.art + h2 + hint), используется в Inbox (260), Today (412), проект (1065), метки (1150), completed (1200), поиск (1250) и др. Стили .empty в src/styles.css:3223-3237 (text-align:center, padding, без вертикального центрирования).
+- Нужно центрировать блок по центру экрана (и по горизонтали, и по вертикали): проверить контейнеры .view/.content (высота/флекс) и для мобильного и десктопа, не сломав .empty в узких местах.

@@ -5274,7 +5274,7 @@ body.task-drag .drop-empty {
 }
 .view-caption {
   color: var(--text-2);
-  font-size: var(--fs-md);
+  font-size: var(--fs-base);
   line-height: 1.35;
 }
 .view-caption:empty,
@@ -5293,8 +5293,8 @@ body.task-drag .drop-empty {
   }
   .view-h > .icon-btn,
   .view-h > .icon-btn.round {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex: none;
     border-radius: 50%;
     background: var(--bg);
@@ -5305,14 +5305,10 @@ body.task-drag .drop-empty {
   .view-h > .icon-btn.round + h1 {
     margin-left: 4px;
   }
-  .view-h h1 {
-    font-size: 28px !important;
-    line-height: 1.2;
-  }
 
   /* the tab bar: three places, the current one's icon on a soft accent pill */
   :root {
-    --tabbar-h: 72px;
+    --tabbar-h: 64px;
   }
   .tabbar {
     background: var(--bg-sidebar);
@@ -5321,7 +5317,7 @@ body.task-drag .drop-empty {
   }
   .tabbar button {
     gap: 4px;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--text-2);
   }
@@ -5346,8 +5342,8 @@ body.task-drag .drop-empty {
 
   /* the add button: a round one in the light accent, as Tickbase's */
   .fab {
-    width: 58px;
-    height: 58px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     background: var(--accent);
     color: #fff;
@@ -5372,16 +5368,16 @@ body.task-drag .drop-empty {
 .day-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: none;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: var(--r-pill);
   background: var(--bg);
   border: 1px solid var(--line);
   color: var(--text);
-  font-size: var(--fs-md);
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: 500;
   white-space: nowrap;
 }
 .day-chip svg {
@@ -5398,20 +5394,20 @@ body.task-drag .drop-empty {
 }
 .list-cards {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .list-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 56px;
-  padding: 0 18px;
-  border-radius: 16px;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-m);
   background: var(--bg);
   border: 1px solid var(--line);
   color: var(--text);
   text-align: start;
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
   font-weight: 500;
 }
 .list-card:active {
@@ -5436,7 +5432,7 @@ body.task-drag .drop-empty {
 }
 .list-card .cnt {
   color: var(--text-2);
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 .list-card.new,
@@ -5479,7 +5475,7 @@ body.task-drag .drop-empty {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 14px 0 14px -6px;
+  margin: 12px 0 10px -6px;
 }
 .cal-phone-nav .icon-btn {
   width: 44px;
@@ -5487,28 +5483,28 @@ body.task-drag .drop-empty {
   color: var(--text-2);
 }
 .today-pill {
-  min-height: 40px;
-  margin-left: 12px;
-  padding: 0 18px;
+  min-height: 32px;
+  margin-left: 8px;
+  padding: 0 14px;
   border-radius: var(--r-pill);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .segmented.wide-seg {
   display: flex;
   width: 100%;
   margin-bottom: 16px;
-  padding: 4px;
-  border-radius: var(--r-m);
+  padding: 3px;
+  border-radius: var(--r-s);
   background: var(--panel);
 }
 .segmented.wide-seg > button {
   flex: 1;
-  min-height: 40px;
-  border-radius: 9px;
-  font-size: var(--fs-md);
+  min-height: 32px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
 }
 :root[data-theme='dark'] .segmented > button[aria-pressed='true'] {
   background: var(--lane);
@@ -5540,10 +5536,10 @@ body.task-drag .drop-empty {
 }
 .cal-agenda-h {
   margin: 0;
-  padding: 0 4px 10px;
-  font-size: var(--fs-sm);
+  padding: 0 4px 8px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-2);
 }
@@ -5559,9 +5555,9 @@ body.task-drag .drop-empty {
     padding: 14px 8px 10px;
   }
   .cal-weekdays {
-    padding: 0 0 10px;
+    padding: 0 0 6px;
     text-align: center;
-    font-size: var(--fs-xs);
+    font-size: var(--fs-2xs);
     letter-spacing: 0.04em;
   }
   .cal-weekdays > span {
@@ -5573,13 +5569,8 @@ body.task-drag .drop-empty {
   .cal-weekdays .wd-n {
     display: none;
   }
-  .cal-date {
-    min-height: 3.5rem;
-  }
   .cal-day-number {
-    min-width: 2.375rem;
-    min-height: 2.375rem;
-    font-size: var(--fs-lg);
+    font-size: var(--fs-xs);
     font-weight: 600;
   }
   .cal-cell.past:not(.today) .cal-day-number {
@@ -5621,8 +5612,8 @@ body.task-drag .drop-empty {
     align-items: center;
     gap: 8px;
     width: 100%;
-    min-height: 64px;
-    padding: 18px 24px 10px;
+    min-height: 52px;
+    padding: 16px 20px 8px;
     position: relative;
     text-align: start;
   }
@@ -5637,13 +5628,13 @@ body.task-drag .drop-empty {
     background: var(--panel-strong);
   }
   .cal-sheet-h .t {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-md);
     font-weight: 700;
     color: var(--ink);
   }
   .cal-sheet-h .n {
     color: var(--text-2);
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
   }
   .cal-sheet-list {
     max-height: 50dvh;
@@ -5662,10 +5653,10 @@ body.task-drag .drop-empty {
   }
   /* the list and the add button keep clear of the sheet */
   .content:has(.cal-sheet) {
-    padding-bottom: calc(var(--tabbar-h) + 72px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--tabbar-h) + 60px + env(safe-area-inset-bottom));
   }
   .app:has(.cal-sheet) .fab {
-    bottom: calc(16px + 64px + var(--tabbar-h) + env(safe-area-inset-bottom));
+    bottom: calc(16px + 52px + var(--tabbar-h) + env(safe-area-inset-bottom));
   }
   .app:has(.cal-sheet.open) .fab {
     opacity: 0;
@@ -5678,14 +5669,14 @@ body.task-drag .drop-empty {
   display: grid;
   gap: 8px;
   justify-items: center;
-  padding: 48px 24px;
+  padding: 40px 24px;
   text-align: center;
   color: var(--text-2);
-  font-size: var(--fs-md);
+  font-size: var(--fs-base);
 }
 .cal-empty b {
   color: var(--text);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 /* Day: its list alone, on every width */

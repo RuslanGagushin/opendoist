@@ -196,22 +196,25 @@ function CurrentView() {
   }
 }
 
-/** Which phone tab a place belongs to: Today, Calendar, or Lists (Inbox, projects and the rest). */
-export function tabOf(kind: View['kind']): 'today' | 'calendar' | 'browse' {
-  if (kind === 'calendar' || kind === 'upcoming') return 'calendar';
+type Tab = 'today' | 'upcoming' | 'calendar' | 'browse';
+
+/** Which phone tab a place belongs to: Today, Upcoming, Calendar, or Lists (Inbox, projects and the rest). */
+export function tabOf(kind: View['kind']): Tab {
+  if (kind === 'upcoming') return 'upcoming';
+  if (kind === 'calendar') return 'calendar';
   if (kind === 'today' || kind === 'search') return 'today';
   return 'browse';
 }
 
 /** The places the phone's tabs open: with nothing above them, they carry no back button. */
-const TAB_ROOTS: View['kind'][] = ['today', 'calendar', 'browse'];
+const TAB_ROOTS: View['kind'][] = ['today', 'upcoming', 'calendar', 'browse'];
 
-/** Phone navigation, as Tickbase's: three tabs, the current one's icon on a soft accent pill. */
+/** Phone navigation, as Tickbase's: four tabs, the current one's icon on a soft accent pill. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
   const on = tabOf(v.kind);
-  const tab = (kind: 'today' | 'calendar' | 'browse', icon: string, label: string) => (
+  const tab = (kind: Tab, icon: string, label: string) => (
     <button className={on === kind ? 'on' : ''} aria-current={on === kind ? 'page' : undefined} onClick={() => go({ kind })}>
       <span className="tb-pill">
         <Icon name={icon} size={24} />
@@ -222,6 +225,7 @@ function TabBar() {
   return (
     <nav className="tabbar" aria-label={t('menu')}>
       {tab('today', 'sun', t('today'))}
+      {tab('upcoming', 'upcoming', t('upcoming'))}
       {tab('calendar', 'calendar', t('calendar'))}
       {tab('browse', 'list', t('lists'))}
     </nav>
@@ -269,7 +273,7 @@ function usePhone() {
 }
 
 /** The tab's own name, for a back button that leads to it. */
-const tabName = { today: 'today', calendar: 'calendar', browse: 'lists' } as const;
+const tabName = { today: 'today', upcoming: 'upcoming', calendar: 'calendar', browse: 'lists' } as const;
 
 /** Back: through the app's own history, or with none to the tab the place belongs to. */
 function goBack() {

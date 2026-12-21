@@ -5,9 +5,32 @@
 # Состояния только TODO и DONE. Ожидание — свойство :STATUS: waiting.
 # Закрывая задачу, добавьте :CLOSED: [дата] в свойства.
 
-* TODO task-001 Заполнить core.org: стек, правила, предпочтения
+* DONE task-001 Заполнить core.org: стек, правила, предпочтения
 :PROPERTIES:
 :ID: task-001
 :CREATED: [2026-12-21]
+:CLOSED: [2026-12-21]
 :END:
 - Связано: [[id:fact-001]], [[id:pref-001]]
+
+* DONE task-002 Вернуть на мобильном upcoming в нижнее меню
+:PROPERTIES:
+:ID: task-002
+:CREATED: [2026-12-21]
+:CLOSED: [2026-12-21]
+:END:
+- Где: src/App.tsx — TabBar (~213-230), tabOf (200-203), TAB_ROOTS (207), tabName (272), goBack/TopBar; сейчас 3 вкладки: today, calendar, browse, upcoming через tabOf привязан к calendar.
+- До cc5296b Upcoming был вкладкой по умолчанию: layout.tabs = ['inbox','upcoming','search'] (src/store/layout.ts до 21.12).
+- Добавить вкладку upcoming: Icon name="upcoming", подпись t('upcoming'), вкладка ведёт на { kind: 'upcoming' }; UpcomingView — src/views/Views.tsx:437. Проверить back/TopBar (tabOf/tabName) и стили .tabbar/.tb-pill/.tb-l в src/styles.css. Desktop Sidebar.tsx:266 не трогать.
+- Сделано: 4-я вкладка Upcoming между Today и Calendar (src/App.tsx: тип Tab, tabOf, TAB_ROOTS, TabBar, tabName); typecheck ок
+
+* DONE task-003 В calendar view оставить только месяц и убрать лишние элементы
+:PROPERTIES:
+:ID: task-003
+:CREATED: [2026-12-21]
+:CLOSED: [2026-12-21]
+:END:
+- Где: src/views/Calendar.tsx — ModeSwitch/MODES (168-181, рендер 488 и 521), WeekCard (87), weekSpan (162), savedMode/visitMode/pickMode (195-201), ветки mode week/day в weeks/shift/stepLabel/caption, cal-cards в grid, cal-agenda.always, класс cal-month mode-{mode}; CalMode и calMode:'week' с миграцией в src/store/layout.ts:17-50; useChrome.calMode в src/store/chrome.ts:9-15; Today DayChips ставит calMode:'week' в src/views/Views.tsx:291-299; стили mode-week/mode-day/cal-cards/cal-modes/cal-phone-nav в src/styles.css.
+- Убрать переключатель Month/Week/Day и всё, что относится к week/day (режимы, WeekCard, weekSpan, visitMode, calMode в layout/chrome, чип недели в Today вести просто в календарь), почистить i18n-ключи и CSS. Ранее 88e58e3 уже убирал week/day/agenda — можно взять за основу, cc5296b вернул режимы.
+- Оставить: месячную сетку, навигацию ‹›/Today (cal-head-nav, cal-phone-nav), выбор дня и cal-agenda, лист To plan (cal-sheet), планировщик и drag-and-drop.
+- Сделано: убраны ModeSwitch, WeekCard, weekSpan, режимы week/day, calMode (layout v2 стирает сохранённый), чип недели в Today ведёт в календарь; удалены i18n month/week/day/calendarMode/previousDay/nextDay и CSS mode-week/mode-day/cal-card/cal-add/segmented; typecheck и build ок

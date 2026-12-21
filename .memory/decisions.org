@@ -42,6 +42,8 @@
 :CONFIDENCE: high
 :END:
 - 21.12 (cc5296b, b1f9d42); Calendar открывается на неделе (1465ce6)
+- 21.12: вкладка Upcoming возвращена — Today, Upcoming, Calendar, Lists ([[id:task-002]])
+- 21.12: календарь — только месяц, Month/Week/Day убран ([[id:task-003]])
 
 * dec-006 Только REST-интеграция с OpenTodo
 :PROPERTIES:

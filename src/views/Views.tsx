@@ -265,7 +265,7 @@ export function InboxView() {
 
 /**
  * The phone Today's facts, as Tickbase's chips under its head: what is due today, what is late
- * (leading to its block), and what the next seven days hold (opening Calendar's week).
+ * (leading to its block), and what the next seven days hold (opening Calendar).
  */
 function DayChips() {
   const all = useStore((s) => s.tasks);
@@ -292,8 +292,7 @@ function DayChips() {
       <button
         className="day-chip"
         onClick={() => {
-          // Week for this visit only: the Calendar's own choice stays as the user left it.
-          useChrome.setState({ focus: today, calMode: 'week' });
+          useChrome.setState({ focus: today });
           go({ kind: 'calendar' });
         }}
       >

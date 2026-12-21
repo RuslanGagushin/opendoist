@@ -5,7 +5,6 @@ import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
 import { PanelGrip } from "../components/PanelGrip";
 import { Checkbox, QuickEntry, TaskGroup, TaskItem } from "../components/TaskItem";
-import { DEFAULT_COLOR } from "../lib/colors";
 import {
   addDays,
   cap,
@@ -17,12 +16,12 @@ import {
   ymd,
 } from "../lib/dates";
 import { locale, t, tn } from "../lib/i18n";
-import { useDetailLayout, useLayout, type CalMode } from "../store/layout";
+import { useDetailLayout } from "../store/layout";
 import { anchorOf, Menu, type Anchor } from "../components/Popover";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
 import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
-import { Header, longDay } from "./Views";
+import { Header } from "./Views";
 
 /** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
 const byTime = (a: Task, b: Task) =>
@@ -80,34 +79,6 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   );
 }
 
-/**
- * A task in a wide week's column: the ring to complete it, the title (wrapping) to open it, and
- * the row's own meta under it, as a grey plate like the board's cards.
- */
-function WeekCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
-  const current = useStore((s) => s.detailTaskId === task.id);
-  const project = useStore((s) => s.projects.find((p) => p.id === task.project_id));
-  return (
-    <div {...dragTask(task)} className={"cal-card" + (current ? " open" : "")} onClick={onOpen}>
-      <Checkbox task={task} />
-      <div className="cal-card-body">
-        <button className="t" dir="auto" aria-current={current || undefined} onClick={(e) => (e.stopPropagation(), onOpen())}>
-          {task.title}
-        </button>
-        <div className="cal-card-meta">
-          <TaskTime task={task} />
-          {task.recurrence && <Icon name="repeat" size={12} />}
-          {/* the column already names the day: only the time, a repeat and the project */}
-          <span className="cal-card-proj">
-            <i style={{ background: project?.color || DEFAULT_COLOR }} />
-            <bdi>{project ? project.name : t("inbox")}</bdi>
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** One-line plates a desktop day cell shows before "+N more". */
 const CELL_TASKS = 4;
 
@@ -158,28 +129,6 @@ function dayLabel(date: string, today: string): string {
   return `${date === today ? t("today") : date === tomorrow ? t("tomorrow") : wd}, ${md}`;
 }
 
-/** "21 – 27 Dec", or "29 Dec – 4 Jan" across a month's end. */
-function weekSpan(from: string, to: string): string {
-  const a = dayLabelParts(from).md.split(" ");
-  const b = dayLabelParts(to).md;
-  return a[1] === b.split(" ")[1] ? `${a[0]} – ${b}` : `${a.join(" ")} – ${b}`;
-}
-
-const MODES: CalMode[] = ["month", "week", "day"];
-
-/** Month, Week or Day: a segmented control, as Tickbase's. */
-function ModeSwitch({ mode, onPick, className = "" }: { mode: CalMode; onPick: (m: CalMode) => void; className?: string }) {
-  return (
-    <div className={"segmented cal-modes " + className} role="group" aria-label={t("calendarMode")}>
-      {MODES.map((m) => (
-        <button key={m} aria-pressed={mode === m} onClick={() => onPick(m)}>
-          {t(m)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** A standalone month of tasks: browse by month, open a task, or pick a date to add one. */
 export function CalendarView() {
   const store = useSlice("projects", "tasks");
@@ -188,17 +137,9 @@ export function CalendarView() {
     () => useChrome.getState().focus || today,
   );
   useEffect(() => {
-    useChrome.setState({ focus: "", calMode: "" });
+    useChrome.setState({ focus: "" });
   }, []);
   const [month, setMonth] = useState(() => firstOfMonth(parseYmd(selected)));
-  // A visit may ask for a mode (Today's "this week" chip) without changing the saved one.
-  const savedMode = useLayout((s) => s.calMode);
-  const [visitMode, setVisitMode] = useState<CalMode | null>(() => useChrome.getState().calMode || null);
-  const mode = visitMode ?? savedMode;
-  const pickMode = (m: CalMode) => {
-    setVisitMode(null);
-    useLayout.setState({ calMode: m });
-  };
   const [menu, setMenu] = useState<Anchor>(null);
   const [sheet, setSheet] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -280,10 +221,6 @@ export function CalendarView() {
       .sort(byTime);
 
   const weeks = useMemo(() => {
-    if (mode !== "month") {
-      const start = startOfWeek(parseYmd(selected));
-      return [Array.from({ length: 7 }, (_, i) => ymd(addDays(start, i)))];
-    }
     const first = firstOfMonth(month);
     const start = startOfWeek(first);
     const daysInMonth = new Date(
@@ -300,7 +237,7 @@ export function CalendarView() {
     const rows: string[][] = [];
     for (let i = 0; i < days.length; i += 7) rows.push(days.slice(i, i + 7));
     return rows;
-  }, [month, mode, mode === "month" ? "" : selected]);
+  }, [month]);
 
   const select = (date: string) => {
     const d = parseYmd(date);
@@ -326,30 +263,8 @@ export function CalendarView() {
     setExpanded(null);
   };
 
-  /** One step back or on: a month, a week or a day, as the view shows. */
-  const shift = (delta: number) => {
-    if (mode === "month") return moveMonth(delta);
-    const target = ymd(addDays(parseYmd(selected), delta * (mode === "week" ? 7 : 1)));
-    setMonth(firstOfMonth(parseYmd(target)));
-    setSelected(target);
-    setExpanded(null);
-  };
-  const stepLabel =
-    mode === "month"
-      ? [t("previousMonth"), t("nextMonth")]
-      : mode === "week"
-        ? [t("previousWeek"), t("nextWeek2")]
-        : [t("previousDay"), t("nextDay")];
-  const listed = [selected];
-  const pick = select;
-  // Under the title, as Tickbase's: the month, the week's span, or the day.
-  const caption =
-    mode === "month"
-      ? cap(shortMonthFormat.format(parseYmd(selected)))
-      : mode === "week"
-        ? weekSpan(weeks[0][0], weeks[0][6])
-        : longDay(parseYmd(selected));
-  const cellTasks = mode === "month" ? CELL_TASKS : Infinity;
+  // Under the title, as Tickbase's: the month.
+  const caption = cap(shortMonthFormat.format(parseYmd(selected)));
 
   const goToday = () => {
     setMonth(firstOfMonth(parseYmd(today)));
@@ -474,18 +389,17 @@ export function CalendarView() {
       <Header title={t("calendar")} phoneMenu caption={<span className="phone-only">{caption}</span>}>
         {/* As Tickbase: the month's way around on the title's line (a phone has its own row under it). */}
         <span className="cal-head-nav hide-phone">
-          <button className="icon-btn sm" aria-label={stepLabel[0]} onClick={() => shift(-1)}>
+          <button className="icon-btn sm" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
             <Icon name="chevronLeft" size={18} />
           </button>
           <span className="m" aria-live="polite">{monthTitle(month)}</span>
-          <button className="icon-btn sm" aria-label={stepLabel[1]} onClick={() => shift(1)}>
+          <button className="icon-btn sm" aria-label={t("nextMonth")} onClick={() => moveMonth(1)}>
             <Icon name="chevronRight" size={18} />
           </button>
           <button className="btn secondary" onClick={goToday}>
             {t("today")}
           </button>
         </span>
-        <ModeSwitch mode={mode} onPick={pickMode} className="hide-phone" />
         <button className="btn secondary hide-phone" aria-pressed={planning && !plannerHidden} onClick={() => {
           if (plannerHidden) useStore.setState({ detailTaskId: null });
           setPlanning(plannerHidden || !planning);
@@ -506,26 +420,25 @@ export function CalendarView() {
           ]}
         />
       </Header>
-      {/* The phone's way around, as Tickbase's: ‹ ›, a Today pill, then Month · Week · Day. */}
+      {/* The phone's way around, as Tickbase's: ‹ › and a Today pill. */}
       <div className="cal-phone-nav phone-only">
-        <button className="icon-btn" aria-label={stepLabel[0]} onClick={() => shift(-1)}>
+        <button className="icon-btn" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
           <Icon name="chevronLeft" size={22} />
         </button>
-        <button className="icon-btn" aria-label={stepLabel[1]} onClick={() => shift(1)}>
+        <button className="icon-btn" aria-label={t("nextMonth")} onClick={() => moveMonth(1)}>
           <Icon name="chevronRight" size={22} />
         </button>
         <button className="today-pill" onClick={goToday}>
           {t("today")}
         </button>
       </div>
-      <ModeSwitch mode={mode} onPick={pickMode} className="phone-only wide-seg" />
       <QuickEntry defaults={{ due: { date: selected } }} />
       {/* On a phone the month is one card (nav, weekdays and days); on a desktop it is not a box of its own. */}
-      <div className={"cal-month mode-" + mode}>
+      <div className="cal-month">
         <>
           <div className="cal-weekdays" aria-hidden="true">
             {weekdays.map((w, i) => (
-              <span key={i} className={mode === "week" && i === (parseYmd(selected).getDay() + 6) % 7 ? "on" : undefined}>
+              <span key={i}>
                 <span className="wd-s">{w}</span>
                 <span className="wd-n">{narrow[i]}</span>
               </span>
@@ -539,14 +452,14 @@ export function CalendarView() {
           >
             {weeks.map((week) => (
               <div className="cal-week" role="row" key={week[0]}>
-                {week.map((date, col) => {
+                {week.map((date) => {
                   const d = parseYmd(date);
                   const tasks = byDate.get(date) ?? [];
                   const out = d.getMonth() !== month.getMonth();
                   const isSelected = date === selected;
                   const isToday = date === today;
                   const isExpanded = expanded === date;
-                  const hidden = tasks.length - cellTasks;
+                  const hidden = tasks.length - CELL_TASKS;
                   return (
                     <div
                       key={date}
@@ -569,11 +482,9 @@ export function CalendarView() {
                         aria-label={`${fullDate(date)} · ${tn("tasksCount", tasks.length)}`}
                         aria-current={isToday ? "date" : undefined}
                         tabIndex={isSelected ? 0 : -1}
-                        onClick={() => pick(date)}
+                        onClick={() => select(date)}
                         onKeyDown={(e) => onDateKey(e, date, tasks.length)}
                       >
-                        {/* a wide week names each column's day in its own head */}
-                        {mode === "week" && <span className="cal-wd" aria-hidden="true">{weekdays[col]}</span>}
                         <span className="cal-day-number">{d.getDate()}</span>
                         {tasks.length > 0 && (
                           <span className="cal-dots" aria-hidden="true">
@@ -583,28 +494,9 @@ export function CalendarView() {
                           </span>
                         )}
                       </button>
-                      {mode === "week" && (
-                        <div className="cal-cards">
-                          {tasks.map((task) => (
-                            <WeekCard key={task.id} task={task} onOpen={() => openTask(task, date)} />
-                          ))}
-                          <button
-                            className="cal-add"
-                            aria-label={t("addTaskOn", { date: fullDate(date) })}
-                            onClick={() => {
-                              select(date);
-                              useChrome.setState({ day: date });
-                              useStore.getState().set({ quickAdd: { open: true } });
-                            }}
-                          >
-                            <Icon name="plus" size={16} />
-                            {t("addTask")}
-                          </button>
-                        </div>
-                      )}
-                      {mode !== "week" && tasks.length > 0 && (
+                      {tasks.length > 0 && (
                         <div className="cal-tasks">
-                          {tasks.slice(0, cellTasks).map((task) => (
+                          {tasks.slice(0, CELL_TASKS).map((task) => (
                             <CalendarTask
                               key={task.id}
                               task={task}
@@ -628,7 +520,7 @@ export function CalendarView() {
                     </div>
                   );
                 })}
-                {mode === "month" && week.includes(selected) && (
+                {week.includes(selected) && (
                   <div
                     role="gridcell"
                     aria-colspan={7}
@@ -660,10 +552,9 @@ export function CalendarView() {
           </div>
         </>
       </div>
-      {/* Phones: the month is a picker of dots, and the chosen day's tasks (or its week's) sit under
-          it; a wide window shows this list only in the Day view, where it is the whole page. */}
-      <section className={"cal-agenda" + (mode === "day" ? " always" : "")} aria-label={fullDate(selected)}>
-        {listed.map((date) => {
+      {/* Phones: the month is a picker of dots, and the chosen day's tasks sit under it. */}
+      <section className="cal-agenda" aria-label={fullDate(selected)}>
+        {[selected].map((date) => {
           const open = byDate.get(date) ?? [];
           const rows = [...open, ...doneOn(date)];
           return (

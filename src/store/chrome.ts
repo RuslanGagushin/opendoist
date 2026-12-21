@@ -6,11 +6,10 @@ import { create } from 'zustand';
  * Upcoming has marked (quick add from there starts on that day), and `focus`: a day picked
  * elsewhere (Today's strip) that Upcoming opens at.
  */
-export const useChrome = create<{ title: string; kind: string; condensed: boolean; day: string; focus: string; calMode: '' | 'week' }>(() => ({
+export const useChrome = create<{ title: string; kind: string; condensed: boolean; day: string; focus: string }>(() => ({
   title: '',
   kind: '',
   condensed: false,
   day: '',
   focus: '',
-  calMode: '',
 }));

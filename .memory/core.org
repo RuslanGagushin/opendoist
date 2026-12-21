@@ -62,3 +62,38 @@
 - Версия сервера — tests/contract/opentodo-version; OPENTODO_VERSION=latest — последняя, OPENTODO_BIN=путь — готовый бинарник
 - Без OPENTODO_BIN сервер собирается Go и кэшируется в .cache/opentodo/; каждый прогон — пустая БД на свободном порту
 - Юнит-тестов нет; минимальная проверка изменений — npm run typecheck
+
+* fact-006 Как выпускать релиз
+:PROPERTIES:
+:ID: fact-006
+:CREATED: [2026-12-21]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- npm version X.Y.Z --no-git-tag-version, коммит «Release X.Y.Z», затем аннотированный тег vX.Y.Z («OpenDoist X.Y.Z») на коммит в main
+- Push main и тега: Build apps собирает Windows, macOS, APK; Release (по тегу и по workflow_run) публикует релиз из артефактов сборки
+- Версия в package.json обязана совпадать с тегом, иначе Release падает (electron-updater)
+- Android берёт versionName из package.json, versionCode — номер прогона CI
+
+* fact-007 Проверка UI вживую в Electron
+:PROPERTIES:
+:ID: fact-007
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Установленный OpenDoist держит single-instance lock на ~/Library/Application Support/OpenDoist
+- Поэтому: скопировать профиль во временную папку (без Singleton*, Cache), запустить npx electron . --remote-debugging-port=9222 --user-data-dir=<копия>
+- Скриншоты и JS через CDP (Page.captureScreenshot, Emulation для 1440x900 и 390x844); данные реальные — только чтение; копию профиля потом удалить
+- Мин. ширина окна 768, поэтому телефонный вид — только через эмуляцию
+
+* fact-009 Mac-сборка в CI может не получить раннер
+:PROPERTIES:
+:ID: fact-009
+:CREATED: [2026-12-21]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- macos-latest (arm64) у GitHub бывает перегружен: задача 15 мин в очереди и снимается («not acquired by Runner… after multiple attempts»)
+- Это не ошибка кода; Windows и APK при этом готовы
+- Лечится: gh run cancel <id>, затем gh run rerun <id> --failed — пересобирается только mac; после успеха Release публикуется сам по workflow_run

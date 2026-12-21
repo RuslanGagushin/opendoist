@@ -114,6 +114,16 @@ tracking:
   title: "-0.02em" # --ls-title
   head: "-0.01em" # --ls-head
   caps: "0.06em" # --ls-caps
+leading: # line heights, --lh-*
+  tight: "1.25" # names, numbers, the task panel's title
+  snug: "1.35" # card titles and meta
+  body: "1.45" # prose: the page's default, descriptions, notes
+  title: "1.4" # the 24px view title
+  xs: "1rem" # badges
+  s: "1.25rem" # one-line chips and calendar plates
+  m: "1.375rem" # task titles
+  l: "1.5rem" # date picker and calendar numbers
+  xl: "2rem" # a fact on the title's line
 components:
   sidebar:
     backgroundColor: "{colors.surface}"
@@ -240,7 +250,7 @@ Rules:
 - The Active Place Rule. The sidebar's current place is the accent's soft tint with the accent text.
 - The Caps Label Rule. Small block headings (the task panel's blocks, Calendar's day labels) are uppercase, 12px, bold, letter-spaced, muted.
 - The Dark Toast Rule. A toast is the ink colour with the page colour as text.
-- The One Grid Rule. Every padding, margin and gap is a `--sp-*` token (4px steps with 2, 6, 10 and 14 between); control heights are 24, 28, 32, 36, 40 or 44px; corners are a `--r-*` token; tracking is a `--ls-*` token; colours are the theme's variables, a project's colour falling back to `DEFAULT_COLOR`. A raw px value is left only for geometry (an offset, a hairline, a fixed width).
+- The One Grid Rule. Every padding, margin and gap is a `--sp-*` token (4px steps with 2, 6, 10 and 14 between); control heights are 24, 28, 32, 36, 40 or 44px; corners are a `--r-*` token; tracking is a `--ls-*` token; line height is a `--lh-*` token (three ratios for wrapping text, the title's, and fixed lines for rows); colours are the theme's variables, a project's colour falling back to `DEFAULT_COLOR`. A raw px value is left only for geometry (an offset, a hairline, a fixed width).
 - The Wide Week Rule. Desktop Week is seven full-height columns on one white card. Each column's head holds its caps weekday over a 20px number; today's number sits on the accent's disc, the chosen column is tinted with the soft accent and its weekday in the accent, past days' numbers go muted. Tasks are grey plates (ring, a title of up to three lines, then time, repeat and project), and "Add task" waits at a column's foot for the pointer.
 - The Type Scale Rule. Every font size comes from the `--fs-*` tokens in px (10, 11, 12, 12.5, 13, 13.5, 14, 15, 17, 20, 22, 24), the same on every screen: titles 24px, task titles and section heads 15px, body 14px, controls and chips 13px, meta 12.5px, caps labels and tab labels 12px. No phone-only enlargement, and the app does not scale text from the system font size.
 

@@ -20,6 +20,17 @@
   --ls-title: -0.02em;
   --ls-head: -0.01em;
   --ls-caps: 0.06em;
+  /* leading: ratios for text that wraps (tight for names and numbers, snug for card titles and
+     meta, body for prose), the title's own, and fixed lines where a row must keep its height */
+  --lh-tight: 1.25;
+  --lh-snug: 1.35;
+  --lh-body: 1.45;
+  --lh-title: 1.4;
+  --lh-xs: 1rem;
+  --lh-s: 1.25rem;
+  --lh-m: 1.375rem;
+  --lh-l: 1.5rem;
+  --lh-xl: 2rem;
   /* spacing: one 4px grid with half steps, for every padding, margin and gap (--sp-N is N×4px) */
   --sp-0-5: 2px;
   --sp-1: 4px;
@@ -189,7 +200,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: var(--fs-base)/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font: var(--fs-base)/var(--lh-body) -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'cv11', 'calt';
@@ -348,7 +359,7 @@ kbd,
   min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.3;
+  line-height: var(--lh-tight);
 }
 .sb-user .n b,
 .sb-user .n small {
@@ -505,7 +516,7 @@ kbd,
   border: 1px solid var(--line);
   color: var(--text-2);
   font-size: var(--fs-base);
-  line-height: 1.5;
+  line-height: var(--lh-body);
 }
 .archived-note b {
   color: var(--text);
@@ -669,7 +680,7 @@ kbd,
   font-size: var(--fs-3xl);
   font-weight: 700;
   letter-spacing: var(--ls-title);
-  line-height: 1.4;
+  line-height: var(--lh-title);
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -679,7 +690,7 @@ kbd,
 /* Today's date on the title's line, quiet, before the actions */
 .view-aside {
   flex: none;
-  line-height: 2rem;
+  line-height: var(--lh-xl);
   color: var(--text-2);
   font-size: var(--fs-base);
   white-space: nowrap;
@@ -1050,7 +1061,7 @@ kbd,
   text-align: start; /* follows dir="auto", so RTL titles align right */
   overflow-wrap: anywhere;
   font-size: var(--fs-md);
-  line-height: 1.375rem;
+  line-height: var(--lh-m);
   font-weight: 400;
   color: var(--ink);
   position: relative;
@@ -1066,7 +1077,7 @@ kbd,
 .task .desc {
   position: relative;
   font-size: var(--fs-sm);
-  line-height: 1.35;
+  line-height: var(--lh-snug);
   color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1478,7 +1489,7 @@ body.task-dragging .task-group .drop-end {
 .hl-wrap input {
   font-size: var(--fs-md);
   font-weight: 500;
-  line-height: 1.5rem;
+  line-height: var(--lh-l);
   padding: 0;
   margin: 0;
   border: 0;
@@ -1796,7 +1807,7 @@ body.task-dragging .task-group .drop-end {
 .cal .grid .wd {
   color: var(--text-3);
   min-height: 24px;
-  line-height: 1.5rem;
+  line-height: var(--lh-l);
 }
 .cal .grid button {
   height: 32px;
@@ -1895,7 +1906,7 @@ body.task-dragging .task-group .drop-end {
 }
 .wheel-i {
   height: 40px;
-  line-height: 40px;
+  line-height: 40px; /* the wheel row: ROW in TimePicker.tsx */
   text-align: center;
   scroll-snap-align: center;
   font-size: var(--fs-lg);
@@ -2312,7 +2323,7 @@ body.task-dragging .task-group .drop-end {
   background: transparent;
   resize: none;
   outline: none;
-  line-height: 1.25;
+  line-height: var(--lh-tight);
 }
 /* the description: a grey field, as Tickbase's */
 .detail .tdesc {
@@ -2328,7 +2339,7 @@ body.task-dragging .task-group .drop-end {
   min-height: 64px;
   color: var(--text);
   font-size: var(--fs-base);
-  line-height: 1.5;
+  line-height: var(--lh-body);
 }
 .detail .tdesc:focus {
   background: var(--bg-input);
@@ -2715,7 +2726,7 @@ body.task-dragging .task-group .drop-end {
 }
 .cal-nav .m {
   font-size: var(--fs-lg);
-  line-height: 1.3;
+  line-height: var(--lh-tight);
 }
 .cal-weekdays,
 .cal-week {
@@ -2815,7 +2826,7 @@ body.task-dragging .task-group .drop-end {
   color: var(--text);
   text-align: start;
   font-size: var(--fs-xs);
-  line-height: 1.45;
+  line-height: var(--lh-body);
 }
 .cal-task:hover {
   background: var(--bg-hover);
@@ -2841,7 +2852,7 @@ body.task-dragging .task-group .drop-end {
   min-width: 0;
   padding: var(--sp-0-5) var(--sp-1-5);
   font-size: var(--fs-xs);
-  line-height: 1.25rem;
+  line-height: var(--lh-s);
 }
 .cal-tasks .cal-time {
   order: -1;
@@ -2894,7 +2905,7 @@ body.task-dragging .task-group .drop-end {
   margin: 0;
   padding: var(--sp-1) var(--sp-1-5);
   font-size: var(--fs-base);
-  line-height: 1.4;
+  line-height: var(--lh-body);
 }
 .cal-day p,
 .cal-agenda p {
@@ -2912,7 +2923,7 @@ body.task-dragging .task-group .drop-end {
   border-radius: 0;
   background: transparent;
   padding: var(--sp-2) var(--sp-3);
-  line-height: 1.4286;
+  line-height: var(--lh-body);
 }
 .cal-day-list .cal-task + .cal-task {
   border-block-start: 1px solid var(--line);
@@ -3046,7 +3057,7 @@ body.task-dragging .task-group .drop-end {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: var(--lh-body);
   color: var(--ink);
 }
 .cal-agenda-h .n {
@@ -3469,7 +3480,7 @@ body.task-dragging .task-group .drop-end {
     color: var(--on-accent);
     font-size: var(--fs-3xs);
     font-weight: 600;
-    line-height: 16px;
+    line-height: var(--lh-xs);
     text-align: center;
     box-shadow: 0 0 0 2px var(--bg);
   }
@@ -3556,11 +3567,11 @@ body.task-dragging .task-group .drop-end {
   }
   .task .title {
     font-size: var(--fs-md);
-    line-height: 1.375rem;
+    line-height: var(--lh-m);
   }
   .task .desc {
     font-size: var(--fs-sm);
-    line-height: 1.35;
+    line-height: var(--lh-snug);
   }
   .section-h {
     font-size: var(--fs-md);
@@ -3655,7 +3666,7 @@ body.task-dragging .task-group .drop-end {
   }
   /* the date fills the title's whole line, so its text sits at the title's middle */
   .view-h > .view-aside {
-    line-height: calc(min(2rem, 48px) * 1.4);
+    line-height: calc(min(2rem, 48px) * var(--lh-title));
   }
   .section-h {
     margin-left: 0;
@@ -3836,7 +3847,7 @@ body.task-dragging .task-group .drop-end {
   color: var(--on-accent);
   font-size: var(--fs-3xs);
   font-weight: 600;
-  line-height: 16px;
+  line-height: var(--lh-xs);
 }
 
 /* ---------- touch screens: no hover, bigger targets ---------- */
@@ -4148,7 +4159,7 @@ body.reordering {
   margin: 0 0 0 var(--sp-0-5);
   font-weight: 600;
   font-size: var(--fs-xs);
-  line-height: 1.35;
+  line-height: var(--lh-snug);
   letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--text-2);
@@ -4162,7 +4173,7 @@ body.reordering {
 .settings-note {
   margin: 0 var(--sp-0-5);
   font-size: var(--fs-meta);
-  line-height: 1.45;
+  line-height: var(--lh-body);
   color: var(--text-2);
 }
 .settings-card > .settings-row + .settings-row {
@@ -4193,7 +4204,7 @@ label.settings-row {
   display: block;
   font-weight: 400;
   font-size: var(--fs-base);
-  line-height: 1.35;
+  line-height: var(--lh-snug);
   color: var(--text);
 }
 .settings-row .hint {
@@ -4201,7 +4212,7 @@ label.settings-row {
   margin-top: var(--sp-1);
   max-width: 62ch;
   font-size: var(--fs-meta);
-  line-height: 1.45;
+  line-height: var(--lh-body);
   color: var(--text-2);
 }
 .settings-row .ctl {
@@ -4237,7 +4248,7 @@ label.settings-row {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.3;
+  line-height: var(--lh-tight);
 }
 .settings-account .n b,
 .settings-account .n small {
@@ -4671,7 +4682,7 @@ label.settings-row {
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-base);
   color: var(--text-2);
-  line-height: 1.25rem;
+  line-height: var(--lh-s);
 }
 .row-time.tone-overdue {
   color: var(--danger-strong);
@@ -4754,7 +4765,7 @@ label.settings-row {
     font-size: var(--fs-md);
   }
   .row-time {
-    line-height: 1.375rem;
+    line-height: var(--lh-m);
   }
   [data-density='Compact'] .task-group .task {
     padding-block: var(--sp-2);
@@ -4814,7 +4825,7 @@ label.settings-row {
     grid-column: 1;
     grid-row: auto;
     font-size: var(--fs-base);
-    line-height: 1.25rem;
+    line-height: var(--lh-s);
     margin-top: var(--sp-1);
   }
   /* the persistent "more" button only shares the title's line */
@@ -4952,7 +4963,7 @@ label.settings-row {
 .cal-plan p {
   margin: var(--sp-2) var(--sp-4) var(--sp-3-5);
   font-size: var(--fs-sm);
-  line-height: 1.5;
+  line-height: var(--lh-body);
   color: var(--text-2);
 }
 .plan-list {
@@ -4970,7 +4981,7 @@ label.settings-row {
   min-width: 0;
   background: transparent;
   padding: var(--sp-2) 0;
-  line-height: 1.25rem;
+  line-height: var(--lh-s);
   overflow-wrap: anywhere;
 }
 .plan-row .icon-btn {
@@ -5336,7 +5347,7 @@ body.task-drag .drop-empty {
 .view-caption {
   color: var(--text-2);
   font-size: var(--fs-base);
-  line-height: 1.35;
+  line-height: var(--lh-snug);
 }
 .view-caption:empty,
 .view-caption:has(> .phone-only:only-child) {
@@ -5665,7 +5676,7 @@ body.task-drag .drop-empty {
   text-align: start;
   font-size: var(--fs-sm);
   font-weight: 500;
-  line-height: 1.35;
+  line-height: var(--lh-snug);
   color: var(--ink);
   overflow-wrap: anywhere;
 }

@@ -41,7 +41,7 @@
 :SOURCE: code
 :CONFIDENCE: high
 :END:
-- 21.12 (cc5296b, b1f9d42); Calendar открывается на неделе (1465ce6)
+- 21.12 (cc5296b, b1f9d42); открытие Calendar на неделе (1465ce6) отменено вместе с видом недели
 - 21.12: вкладка Upcoming возвращена — Today, Upcoming, Calendar, Lists ([[id:task-002]])
 - 21.12: календарь — только месяц, Month/Week/Day убран ([[id:task-003]])
 
@@ -73,3 +73,35 @@
 - Почему: PRODUCT.md запрещает подражание; узкое окно давало телефонный UI при мыши
 - Оставлено как есть: левый край списков (F13), липкая полоса Upcoming (F26)
 - Изменено [2026-12-21]: списки центрируются (до 860px), Calendar и доски во всю ширину; .content со scrollbar-gutter: stable
+
+* dec-009 Сессия — в шифровании системы: Windows safeStorage, Android Keystore
+:PROPERTIES:
+:ID: dec-009
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- src/lib/session.ts; macOS и браузер — localStorage
+- Почему macOS отдельно: Keychain привязан к подписи, а сборки без Developer ID её не сохраняют
+- При выходе отзывается только токен, созданный приложением; вставленный вручную не трогаем
+- Данные Android не попадают в резервные копии: всё есть на сервере
+
+* dec-010 Локальная копия — в IndexedDB, outbox — в localStorage
+:PROPERTIES:
+:ID: dec-010
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- Почему: копия переписывалась целиком на каждую правку и упиралась в лимит localStorage
+- Outbox пишется синхронно; при старте его операции накладываются на копию
+
+* dec-011 Outbox: отказ и сбой сервера не теряют и не держат задачи
+:PROPERTIES:
+:ID: dec-011
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- Проект отклонён сервером — его задачи идут в Inbox
+- Три ответа 5xx на одну правку при живом сервере — баннер предлагает её пропустить; само приложение ничего не выбрасывает

@@ -49,7 +49,7 @@
 - npm run electron:dev — собрать и открыть десктоп
 - npm run dist:mac / dist:win — установщики в release/
 - npm run android:sync, затем android:open — Android Studio
-- CI (.github/workflows/build.yml) на каждый push в main собирает Windows, macOS и APK
+- CI (.github/workflows/build.yml) на push в main собирает Windows, macOS и APK; коммиты только в .memory/ сборку не запускают
 
 * fact-005 Тесты: контрактные против реального OpenTodo
 :PROPERTIES:
@@ -61,7 +61,10 @@
 - npm run test:contract — tests/contract/*.test.ts через scripts/contract.mjs
 - Версия сервера — tests/contract/opentodo-version; OPENTODO_VERSION=latest — последняя, OPENTODO_BIN=путь — готовый бинарник
 - Без OPENTODO_BIN сервер собирается Go и кэшируется в .cache/opentodo/; каждый прогон — пустая БД на свободном порту
-- Юнит-тестов нет; минимальная проверка изменений — npm run typecheck
+- npm run test:ui — компоненты React в jsdom (tests/ui), без сервера
+- Android: ./gradlew testDebugUnitTest в android/ (Robolectric), сначала npm run build && npx cap sync android
+- Проверка типов тестов: npx tsc -p tests/tsconfig.json; минимум для любой правки — npm run typecheck
+- contract.yml на push и PR гоняет всё это; job «OpenTodo latest» только предупреждает
 
 * fact-006 Как выпускать релиз
 :PROPERTIES:
@@ -73,7 +76,8 @@
 - npm version X.Y.Z --no-git-tag-version, коммит «Release X.Y.Z», затем аннотированный тег vX.Y.Z («OpenDoist X.Y.Z») на коммит в main
 - Push main и тега: Build apps собирает Windows, macOS, APK; Release (по тегу и по workflow_run) публикует релиз из артефактов сборки
 - Версия в package.json обязана совпадать с тегом, иначе Release падает (electron-updater)
-- Android берёт versionName из package.json, versionCode — номер прогона CI
+- Android берёт versionName из package.json, versionCode — 10000 + номер прогона CI
+- Release ждёт и Build apps, и Contract tests на том же коммите; тег ставить на коммит со сборкой, не на коммит только с .memory/
 
 * fact-007 Проверка UI вживую в Electron
 :PROPERTIES:
@@ -97,3 +101,16 @@
 - macos-latest (arm64) у GitHub бывает перегружен: задача 15 мин в очереди и снимается («not acquired by Runner… after multiple attempts»)
 - Это не ошибка кода; Windows и APK при этом готовы
 - Лечится: gh run cancel <id>, затем gh run rerun <id> --failed — пересобирается только mac; после успеха Release публикуется сам по workflow_run
+
+* fact-010 Где что в коде после разбиения файлов
+:PROPERTIES:
+:ID: fact-010
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- src/store: store.ts (состояние, outbox, синк), ops.ts (операции и слияние), view.ts (адреса экранов), selectors.ts, cache.ts (IndexedDB)
+- src/views: по файлу на экран, общее — shared.tsx; Views.tsx больше нет
+- src/components: TaskItem.tsx, TaskList.tsx, TaskParts.tsx; вход — main.tsx (открывает кэш и сессию), затем start.tsx
+- src/styles.css — только импорты src/styles/*.css; порядок важен
+- Старые записи ссылаются на строки прежних файлов

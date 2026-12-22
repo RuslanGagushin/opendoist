@@ -51,3 +51,32 @@
 :END:
 - Где: Empty в src/views/Views.tsx:19-34 (svg.art + h2 + hint), используется в Inbox (260), Today (412), проект (1065), метки (1150), completed (1200), поиск (1250) и др. Стили .empty в src/styles.css:3223-3237 (text-align:center, padding, без вертикального центрирования).
 - Нужно центрировать блок по центру экрана (и по горизонтали, и по вертикали): проверить контейнеры .view/.content (высота/флекс) и для мобильного и десктопа, не сломав .empty в узких местах.
+
+* TODO task-006 Проверить сборку на телефоне Android
+:PROPERTIES:
+:ID: task-006
+:CREATED: [2026-12-22]
+:END:
+- Вход, перезапуск, выход, виджет, обновление поверх 0.11.14: [[id:dec-009]] проверено только unit-тестами
+
+* TODO task-007 Проверить ветку claude/festive-hopper-4ovgfz и влить в main
+:PROPERTIES:
+:ID: task-007
+:CREATED: [2026-12-22]
+:END:
+- Коммит aa7d580; PR не создан
+- Новый процесс Release на GitHub ещё не запускался: [[id:fact-006]]
+
+* TODO task-008 Получить сертификат подписи Windows
+:PROPERTIES:
+:ID: task-008
+:CREATED: [2026-12-22]
+:END:
+- Без него SmartScreen предупреждает при установке; секреты CI описаны в README, App signing
+
+* TODO task-009 macOS: шифровать сессию после перехода на Developer ID
+:PROPERTIES:
+:ID: task-009
+:CREATED: [2026-12-22]
+:END:
+- Связано: [[id:dec-009]]

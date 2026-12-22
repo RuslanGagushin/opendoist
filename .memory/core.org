@@ -118,3 +118,15 @@
 - src/components: TaskItem.tsx, TaskList.tsx, TaskParts.tsx; вход — main.tsx (открывает кэш и сессию), затем start.tsx
 - src/styles.css — только импорты src/styles/*.css; порядок важен
 - Старые записи ссылаются на строки прежних файлов
+
+* fact-011 Tauri: команды и проверка
+:PROPERTIES:
+:ID: fact-011
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- npm run tauri dev / build; cargo test --workspace в src-tauri; npm run test:contract:rust
+- .github/workflows/tauri.yml собирает неподписанные Windows и macOS на push в claude/inspiring-einstein-kewee5
+- На Linux нужны libwebkit2gtk-4.1-dev, libayatana-appindicator3-dev, libxdo-dev; окно проверяется под Xvfb
+- Типы под Windows проверяются с Linux: cargo check --target x86_64-pc-windows-msvc

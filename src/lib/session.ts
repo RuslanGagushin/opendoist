@@ -1,5 +1,5 @@
 // Where the signed-in session (server and API token) is kept: encrypted by the system where the
-// app can do that (Windows through Electron's safeStorage, Android through the Keystore), and in
+// app can do that (Windows through Electron's safeStorage or, under Tauri, DPAPI, Android through the Keystore), and in
 // localStorage elsewhere or when the system refuses.
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -13,7 +13,7 @@ interface SessionPlugin {
   set(o: { value: string | null }): Promise<void>;
 }
 
-const KEY = 'ot.session';
+export const SESSION_KEY = 'ot.session';
 const vault = Capacitor.getPlatform() === 'android' ? registerPlugin<SessionPlugin>('OpenDoistSession') : null;
 let fromVault: string | null = null;
 
@@ -28,8 +28,8 @@ function parse(s: string | null | undefined): Session | null {
 
 function saveLocal(value: string | null): boolean {
   try {
-    if (value === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, value);
+    if (value === null) localStorage.removeItem(SESSION_KEY);
+    else localStorage.setItem(SESSION_KEY, value);
     return true;
   } catch {
     return false;
@@ -38,7 +38,7 @@ function saveLocal(value: string | null): boolean {
 
 function readLocal(): string | null {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(SESSION_KEY);
   } catch {
     return null;
   }

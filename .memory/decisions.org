@@ -119,3 +119,15 @@
 - Версию сервера для ключа кэша даёт node scripts/contract.mjs --server-version
 - Отвергнуто: убрать локали Electron (на macOS всего 8 МБ, риск для формата времени в уведомлениях); слабее сжимать установщик Windows (файл больше)
 - Связано: [[id:fact-005]], [[id:fact-006]]
+
+* dec-013 Десктоп переносим с Electron на Rust и Tauri 2, интерфейс React остаётся
+:PROPERTIES:
+:ID: dec-013
+:CREATED: [2026-12-22]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Почему: просьба пользователя 22.12; страница связана с оболочкой только через window.otNative (src/lib/tauri.ts)
+- src-tauri/core — HTTP и напоминания без Tauri, его гоняют контракт-тесты; src-tauri/src — окно, трей, сессия, настройки
+- Electron и релизы не трогаем, пока Tauri не сравняется; Android пока на Capacitor
+- Отвергнуто: Tauri 3 — ещё alpha

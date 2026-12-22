@@ -1,5 +1,6 @@
 // One HTTP function for every platform.
 //  - Electron (Windows, macOS): the main process makes the request (no CORS, no Origin header).
+//  - Tauri (Windows, macOS; src-tauri): the Rust side does the same.
 //  - Android (Capacitor): the native HTTP plugin makes the request.
 //  - Browser in development: the Vite dev server relays the request (see vite.config.ts).
 //  - Browser in production: plain fetch; the server must list this origin in OPENTODO_CORS_ORIGINS.
@@ -76,8 +77,8 @@ function lower(h: Record<string, unknown> | undefined): Record<string, string> {
   return out;
 }
 
-export function platformName(): 'electron' | 'android' | 'ios' | 'web' {
-  if (window.otNative) return 'electron';
+export function platformName(): 'electron' | 'tauri' | 'android' | 'ios' | 'web' {
+  if (window.otNative) return window.otNative.platform === 'tauri' ? 'tauri' : 'electron';
   const p = Capacitor.getPlatform();
   if (p === 'android' || p === 'ios') return p;
   return 'web';

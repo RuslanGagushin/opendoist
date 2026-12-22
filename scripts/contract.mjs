@@ -4,6 +4,7 @@
 //   npm run test:contract                      the version in tests/contract/opentodo-version
 //   OPENTODO_VERSION=latest npm run test:contract   the newest OpenTodo release
 //   OPENTODO_BIN=/path/to/opentodo npm run test:contract   a server binary you already have
+//   npm run test:contract:rust                 the same through the Tauri app's HTTP (src-tauri/core)
 //
 // Without OPENTODO_BIN the server is built from source once per version (needs git and Go)
 // and kept in .cache/opentodo/<version>. Each run starts it on a free port with an empty
@@ -112,7 +113,7 @@ async function main() {
     const code = await new Promise((done) => {
       const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', '--test-concurrency=1', ...tests], {
         stdio: 'inherit',
-        env: { ...process.env, OT_SERVER: server, OT_EMAIL: account.email, OT_PASSWORD: account.password },
+        env: { ...process.env, OT_SERVER: server, OT_EMAIL: account.email, OT_PASSWORD: account.password, OT_RUST: process.argv.includes('--rust') ? '1' : '' },
       });
       p.on('exit', (c) => done(c ?? 1));
     });

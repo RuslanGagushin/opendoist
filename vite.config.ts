@@ -63,7 +63,7 @@ function csp(): Plugin {
     name: 'opendoist-csp',
     apply: 'build',
     transformIndexHtml(html) {
-      const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self' https: http:";
+      const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self' ipc: https: http:";
       return html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
     },
   };
@@ -72,5 +72,5 @@ function csp(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), otProxy(), csp()],
-  server: { port: 5180, watch: { ignored: ['**/release/**', '**/android/**', '**/dist/**'] } },
+  server: { port: 5180, watch: { ignored: ['**/release/**', '**/android/**', '**/dist/**', '**/src-tauri/**'] } },
 });

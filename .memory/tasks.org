@@ -87,3 +87,33 @@
 :CREATED: [2026-12-22]
 :END:
 - Связано: [[id:dec-009]]
+
+* TODO task-010 Tauri: проверить превью-сборки на Windows и macOS вручную
+:PROPERTIES:
+:ID: task-010
+:CREATED: [2026-12-22]
+:END:
+
+* TODO task-011 Tauri: обновления внутри приложения (ключ подписи, переход с Electron)
+:PROPERTIES:
+:ID: task-011
+:CREATED: [2026-12-22]
+:END:
+
+* TODO task-012 Tauri: macOS — клик по уведомлению, кнопки Done и Snooze
+:PROPERTIES:
+:ID: task-012
+:CREATED: [2026-12-22]
+:END:
+
+* TODO task-013 Tauri: перенос сессии, outbox и настроек из профиля Electron
+:PROPERTIES:
+:ID: task-013
+:CREATED: [2026-12-22]
+:END:
+
+* TODO task-014 Tauri: решить, переносить ли Android с Capacitor (виджет, будильники, Keystore)
+:PROPERTIES:
+:ID: task-014
+:CREATED: [2026-12-22]
+:END:

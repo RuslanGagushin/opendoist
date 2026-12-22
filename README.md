@@ -64,11 +64,12 @@ On first launch, enter your [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) 
 
 ## How the client works
 
-One React codebase runs in three environments.
+One React codebase runs in every environment.
 
 | Environment | Shell | HTTP transport |
 | --- | --- | --- |
 | Windows, macOS | Electron (`electron/`) | `net.fetch` in the main process, with no CORS restrictions or `Origin` header |
+| Windows, macOS (preview, replaces Electron later) | Tauri 2 (`src-tauri/`) | `reqwest` in Rust (`src-tauri/core`), with the same rules |
 | Android | Capacitor (`android/`) | Native `CapacitorHttp` |
 | Browser (development) | Vite | Dev server proxy (`/__ot` in `vite.config.ts`) |
 
@@ -149,6 +150,7 @@ The contract tests exercise the real API client and state store against an OpenT
 npm run test:contract                                           # Version in tests/contract/opentodo-version
 $env:OPENTODO_VERSION="latest"; npm run test:contract            # Latest OpenTodo release
 $env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # Use an existing binary
+npm run test:contract:rust                                      # Through the Tauri app's HTTP (needs Rust)
 ```
 
 With no `OPENTODO_BIN` set, the runner uses Git and Go to build the server once per version and caches it in `.cache/opentodo/`. Each test run starts the server on a free port with an empty database in a temporary directory and cleans up afterward. Requests go through the desktop app's HTTP transport (`electron/http.cjs`).
@@ -166,6 +168,18 @@ npm run android:open   # Open Android Studio, then use Run or Build APK
 ```
 
 Android builds require Android Studio and JDK 21. The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
+
+### Tauri preview
+
+The desktop app is being moved from Electron to [Tauri 2](https://v2.tauri.app/start/prerequisites/) (Rust). The page is the same: `src/lib/tauri.ts` gives it the `window.otNative` that Electron's preload does.
+
+```powershell
+npm run tauri dev                    # Run with live reload
+npm run tauri build                  # Installer or DMG in src-tauri/target/release/bundle/
+cd src-tauri; cargo test --workspace # Rust tests
+```
+
+Not there yet: in-app updates, opening the task from a notification on macOS and its **Done** and **Snooze** buttons, and moving the data over from the Electron app (sign in again). Until then releases are built with Electron. The [Tauri preview workflow](.github/workflows/tauri.yml) builds unsigned previews.
 
 ## GitHub Actions builds
 

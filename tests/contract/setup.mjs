@@ -1,9 +1,9 @@
 // Loaded before every contract test: just enough of a browser for the store, and the
 // desktop app's own HTTP layer (electron/http.cjs) as window.otNative, so requests and the
-// live channel go exactly the way they do in the Electron app.
+// live channel go exactly the way they do in the Electron app. With OT_RUST, the Tauri app's.
 import { createRequire } from 'node:module';
 
-const http = createRequire(import.meta.url)('../../electron/http.cjs');
+const http = process.env.OT_RUST ? await import('./rust-http.mjs') : createRequire(import.meta.url)('../../electron/http.cjs');
 
 const data = new Map();
 globalThis.localStorage = {

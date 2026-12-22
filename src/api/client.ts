@@ -18,7 +18,7 @@ export function normalizeServer(input: string): string {
 }
 
 /** The names tokenFromSession gives. */
-const OWN_TOKEN = /^OpenDoist (electron|android|ios|web) \d{4}-\d{2}-\d{2}$/;
+const OWN_TOKEN = /^OpenDoist (electron|tauri|android|ios|web) \d{4}-\d{2}-\d{2}$/;
 
 interface CallOpts {
   method?: string;

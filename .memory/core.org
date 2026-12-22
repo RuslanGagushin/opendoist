@@ -128,6 +128,6 @@
 :SOURCE: code
 :CONFIDENCE: high
 :END:
-- build.yml на ветке (push в claude/inspiring-einstein-kewee5 или вручную) собирает превью без ключей; ключи получает только main
+- build.yml, запущенный вручную на другой ветке, собирает превью без ключей; ключи получает только main
 - На Linux нужны libwebkit2gtk-4.1-dev, libayatana-appindicator3-dev, libxdo-dev; окно проверяется под Xvfb
 - Типы под Windows проверяются с Linux: cargo check --target x86_64-pc-windows-msvc

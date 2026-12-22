@@ -88,13 +88,15 @@
 :END:
 - Связано: [[id:dec-009]]
 
-* TODO task-010 Tauri: проверить превью-сборки на Windows и macOS вручную
+* DONE task-010 Tauri: проверить превью-сборки на Windows и macOS вручную
 :PROPERTIES:
 :ID: task-010
 :CREATED: [2026-12-22]
+:CLOSED: [2026-12-22]
 :END:
 - Проверить на Mac: самообновление, клик по уведомлению, Done и Snooze; Windows проверена в CI, кроме клика по уведомлению
 - Android проверен пользователем; осталось на 0.12.0-b: Windows — клик по напоминанию; macOS — уведомления; самообновление — с выходом 0.12.0
+- 22.12 пользователь проверил 0.12.0-b на всех платформах: всё работает
 
 * DONE task-011 Tauri: обновления внутри приложения (ключ подписи, переход с Electron)
 :PROPERTIES:
@@ -104,13 +106,15 @@
 :END:
 - Windows проверена в CI; на macOS установка обновления новой версией ещё не проверена: [[id:task-010]]
 
-* TODO task-012 Tauri: macOS — клик по уведомлению, кнопки Done и Snooze
+* DONE task-012 Tauri: macOS — клик по уведомлению, кнопки Done и Snooze
 :PROPERTIES:
 :ID: task-012
 :CREATED: [2026-12-22]
+:CLOSED: [2026-12-22]
 :END:
 - Код написан (src-tauri/src/notify_mac.rs); в CI 22.12 ни запрос разрешения, ни напоминание не появились, причина не выяснена
 - Прогон 51030187325: macOS принял категорию с кнопками, запрос разрешения и напоминание без ошибок; показа нет (as none), вероятно, из-за неотвеченного запроса. Клик, Done и Snooze проверить на Mac
+- 22.12 проверено пользователем на 0.12.0-b
 
 * DONE task-013 Tauri: перенос сессии, outbox и настроек из профиля Electron
 :PROPERTIES:
@@ -127,10 +131,11 @@
 :END:
 - Проверено пользователем на телефоне 22.12 (0.12.0-b)
 
-* TODO task-015 Перед слиянием Tauri в main: убрать разовый тест и ветку из workflow
+* DONE task-015 Перед слиянием Tauri в main: убрать разовый тест и ветку из workflow
 :PROPERTIES:
 :ID: task-015
 :CREATED: [2026-12-22]
+:CLOSED: [2026-12-22]
 :END:
 - Удалить .github/upgrade-test и .github/workflows/upgrade.yml; из build.yml и contract.yml убрать ветку claude/inspiring-einstein-kewee5
 - После проверки Windows и macOS: [[id:task-010]], [[id:task-012]]

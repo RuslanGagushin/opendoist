@@ -7,7 +7,7 @@ name: Contract tests
 
 on:
   push:
-    branches: [main, claude/inspiring-einstein-kewee5]
+    branches: [main]
     # Notes and documents: nothing to test. Every commit build.yml builds must be tested here.
     paths-ignore: ['.memory/**', 'docs/**', '*.md']
   pull_request:

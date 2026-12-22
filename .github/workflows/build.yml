@@ -6,7 +6,7 @@ name: Build apps
 
 on:
   push:
-    branches: [main, claude/inspiring-einstein-kewee5]
+    branches: [main]
     # None of these are part of any app.
     paths-ignore:
       - '.memory/**'

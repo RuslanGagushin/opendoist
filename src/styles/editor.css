@@ -101,7 +101,7 @@
   color: var(--on-accent);
 }
 .err-hint {
-  color: var(--p1);
+  color: var(--due-fg);
   margin: 0 var(--sp-3) var(--sp-1-5);
 }
 .chip-group {

@@ -170,7 +170,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-m);
   background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-md);
 }
 .view > .quick-entry .add-task-row .plus {
@@ -179,7 +179,7 @@
 .view > .quick-entry .add-task-row:hover {
   background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
   border-color: var(--line-2);
-  color: var(--text-2);
+  color: var(--text);
 }
 .view > .quick-entry .editor {
   margin: 0;

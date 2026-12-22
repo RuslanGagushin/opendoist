@@ -64,11 +64,12 @@
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
   --bg-chrome: rgba(255, 255, 255, 0.92);
-  /* text: --text, --text-2 (readable on every plate), --text-3 (only on white and the page) */
+  /* text: --text, --text-2 (readable on every plate), --text-3 (on white, the page and grey
+     plates, not on the accent's tint) */
   --ink: #16161c;
   --text: #16161c;
   --text-2: #5c5c66;
-  --text-3: #6e6e78;
+  --text-3: #6c6c76;
   --tag: #3d3d47;
   /* lines */
   --line: #e4e4ea;
@@ -120,7 +121,7 @@
   --p4: #9a9aa5;
   --d-overdue: #dc2626;
   --d-today: #2563eb;
-  --on-today: #ffffff;
+  --on-today: #ffffff; /* on a disc or button filled with --accent */
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
   --d-later: #5c5c66;

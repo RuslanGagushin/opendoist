@@ -131,7 +131,7 @@ export function Menu({ anchor, onClose, items, align }: { anchor: Anchor; onClos
             role={it.checked === undefined ? 'menuitem' : 'menuitemradio'}
             aria-checked={it.checked === undefined ? undefined : it.checked}
             tabIndex={-1}
-            style={it.danger ? { color: 'var(--p1)' } : undefined}
+            style={it.danger ? { color: 'var(--due-fg)' } : undefined}
             onClick={() => {
               onClose();
               it.run?.();

@@ -88,10 +88,7 @@
     height: 52px;
     border-radius: 50%;
     background: var(--accent);
-    color: #fff;
-  }
-  :root[data-theme='dark'] .fab {
-    color: #fff;
+    color: var(--on-today);
   }
 }
 
@@ -292,7 +289,7 @@
   .cal-cell.sel .cal-day-number {
     box-shadow: none;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-today);
     font-weight: 700;
   }
 }

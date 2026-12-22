@@ -45,7 +45,7 @@
 }
 .section-h .title:has(.tone-overdue) .cnt,
 .section-h .title.tone-overdue .cnt {
-  color: var(--d-overdue);
+  color: var(--due-fg);
 }
 .section-h .cnt:empty {
   display: none;
@@ -157,6 +157,14 @@
 .task.selected {
   background: var(--accent-soft);
 }
+/* on a tinted plate the dates take their deeper shades, to stay readable (4.5:1) */
+.task:is(:hover, :active, .open, .selected) {
+  --d-overdue: var(--due-fg);
+  --d-today: var(--accent-text);
+}
+.task:is(.open, .selected) {
+  --text-3: var(--text-2);
+}
 .task.selected:has(:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -183,7 +191,7 @@
 :root[data-theme='dark'] .bulkbar {
   background: var(--panel-strong);
 }
-:root[data-theme='dark'] .bulkbar .btn.ghost:hover {
+:root[data-theme='dark'] .bulkbar .btn.ghost:not(.del):hover {
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 @keyframes bulk-in {
@@ -200,7 +208,7 @@
   font-variant-numeric: tabular-nums;
 }
 .bulkbar .btn.del:hover {
-  color: var(--danger-strong);
+  color: var(--due-fg);
   background: var(--due-bg);
 }
 .bulkbar .icon-btn {

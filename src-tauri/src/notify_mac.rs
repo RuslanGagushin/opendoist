@@ -111,7 +111,9 @@ pub fn ask() {
     }
     let answered = RcBlock::new(|_granted: Bool, error: *mut NSError| {
         // A plain "no" by the user is not an error and is respected: nothing is shown then.
-        if !error.is_null() {
+        // SAFETY: null or an error that lives through this call.
+        if let Some(error) = unsafe { error.as_ref() } {
+            eprintln!("No notifications: {}", error.localizedDescription());
             REFUSED.store(true, Ordering::Relaxed);
         }
     });

@@ -30,7 +30,7 @@ console.log(ps(`(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe
 await until('dark theme kept', 10, () => evaluate(9222, `localStorage.getItem('ot.prefs').includes('dark')`));
 await until('the token left localStorage', 10, () => evaluate(9222, `localStorage.getItem('ot.session') === null`));
 console.log('settings', JSON.stringify(await evaluate(9222, 'window.otNative.getSettings()')));
-const login = ps(`Get-ItemProperty '${run}' | Out-String`);
+const login = ps(`Get-ItemProperty '${run}','${run.replace('HKCU', 'HKLM')}' | Out-String -Width 300`); // an administrator's goes to HKLM
 console.log(login);
 if (login.includes('app.opendoist.client') || !login.includes('opendoist.exe')) throw new Error('login item');
 shot('1-start.png');

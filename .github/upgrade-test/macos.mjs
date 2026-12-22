@@ -41,6 +41,8 @@ if (process.argv[2] === 'old-updater') {
   await until('signed in; the outbox was sent', 60, async () => (await server.tasks()).some((t) => t.title === 'From the outbox'));
   await sleep(3);
   shot('1-start.png');
+  sh(`osascript -e 'tell application "OpenDoist" to quit'; sleep 2; open --stderr /tmp/od.err ${app}`);
+  await sleep(5);
   const { json } = await server.post('/tasks', { title: 'Remind me' });
   const task = json.task ?? json;
   await server.post('/reminders', { task_id: task.id, kind: 'absolute', fire_at: Date.now() + 40_000 });
@@ -50,6 +52,9 @@ if (process.argv[2] === 'old-updater') {
   try { console.log(sh(`osascript -e 'tell application "System Events" to tell process "NotificationCenter" to get entire contents of window 1' | head -c 1500`)); } catch (e) { console.log(String(e)); }
   await sleep(28);
   shot('3-reminder.png');
+  console.log('stderr:', sh('cat /tmp/od.err'));
+  console.log(sh(`log show --last 2m --style compact --predicate '(process == "usernoted" OR process == "NotificationCenter" OR process == "opendoist" OR process == "UserNotificationCenter") AND composedMessage CONTAINS[c] "opendoist"' | cut -c1-330 | tail -40`));
+  console.log(sh(`log show --last 2m --style compact --predicate 'process == "opendoist" AND subsystem CONTAINS "otification"' | cut -c1-330 | tail -25`));
   console.log(sh(`pgrep -fl "^/Applications/OpenDoist.app"`));
 
   const asked = [];

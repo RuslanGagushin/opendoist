@@ -76,6 +76,7 @@
 :END:
 - npm version X.Y.Z --no-git-tag-version, коммит «Release X.Y.Z», затем аннотированный тег vX.Y.Z («OpenDoist X.Y.Z») на коммит в main
 - Push main и тега: Build apps собирает Windows, macOS, APK; Release (по тегу и по workflow_run) публикует релиз из артефактов сборки
+- Из облачной сессии пуш тегов и удаление веток запрещены (403): запускать Release вручную (workflow_dispatch: tag, commit, notes) — тег создаст GitHub Actions; только после явного «да» ([[id:rule-001]])
 - Версия в package.json обязана совпадать с тегом, иначе Release падает (electron-updater)
 - Android берёт versionName из package.json, versionCode — 10000 + номер прогона CI
 - Release ждёт и Build apps, и Contract tests на том же коммите; тег ставить на коммит со сборкой, не на коммит только с заметками

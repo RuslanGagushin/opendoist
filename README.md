@@ -224,6 +224,8 @@ The [Release workflow](.github/workflows/release.yml) publishes artifacts from a
    git push origin v0.5.0
    ```
 
+Instead of pushing a tag, you can run **Release** by hand with the version tag, the commit, and the release notes. It creates the tag when the commit is on `main` and `package.json` there has the same version.
+
 **Release** takes the Windows installer, Apple silicon DMG and ZIP, Android APK, and update files (`latest.yml`, `latest-mac.yml`, and `.blockmap` files) from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
 
 The app version, including Android's `versionName`, installer versions, and `latest.yml`, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.

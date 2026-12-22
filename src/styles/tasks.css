@@ -472,7 +472,8 @@
   position: absolute;
   inset: 2.5px;
   border-radius: 50%;
-  background: conic-gradient(var(--ring) var(--part), transparent 0);
+  /* the clear part starts a hair later, so a full pie has no seam */
+  background: conic-gradient(var(--ring) var(--part), transparent calc(var(--part) + 0.5%));
   pointer-events: none;
 }
 .check.part:not(.on):hover::after {

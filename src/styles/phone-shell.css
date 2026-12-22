@@ -133,6 +133,7 @@
 }
 .list-cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a long name shortens; it doesn't widen the cards */
   gap: var(--sp-2);
 }
 .list-card {

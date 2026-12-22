@@ -145,3 +145,24 @@
 - Приложение читает android из latest.json, качает APK и открывает системный установщик; подтверждает пользователь
 - Подлинность APK проверяет сам Android по ключу подписи; включено только в сборках с ключом (OPENDOIST_UPDATES в build.yml)
 - Код: src-tauri/core/src/release.rs, src-tauri/src/update.rs; первую версию на Tauri ставить вручную
+
+* dec-015 Upcoming строит строки порциями, без виртуализации
+:PROPERTIES:
+:ID: dec-015
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- Почему: 522 строки при CPU/4 открывались 345 мс, теперь 47; хвост догружается за полсекунды
+- Отвергнуто: виртуализация и content-visibility — ломают прокрутку к дню и переход по строкам с клавиатуры
+- Даты: formatDay в src/lib/dates.ts, один Intl-форматтер на все строки, считает в UTC — верен и после смены часового пояса
+
+* dec-016 Маленьким кнопкам — невидимая область нажатия, рисунок не увеличивать
+:PROPERTIES:
+:ID: dec-016
+:CREATED: [2026-12-22]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- Под pointer: coarse через ::before/::after, не заходя на соседнюю кнопку; у .check — ::before, его ::after занят кругом подзадач
+- Правило записано в DESIGN.md

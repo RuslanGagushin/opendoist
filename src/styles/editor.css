@@ -262,8 +262,8 @@
 .menu-item > svg {
   color: var(--text-2);
 }
-/* a tinted icon sits in a span: no text line under it, so it stays centred */
-.menu-item > [class^='tone-'] > svg {
+/* an icon or a tick in a span: no text line under it, so it stays centred */
+.menu-item > :is([class^='tone-'], .ok) > svg {
   display: block;
 }
 .menu-item:hover,

@@ -25,6 +25,11 @@
     min-width: 0;
     overflow: hidden;
   }
+  /* smaller than the title, they stand on its baseline, not on its middle */
+  .task-group .task .body > :is(.meta, .row-time) {
+    position: relative;
+    top: 2px;
+  }
   .task-group .task .body > .meta > * {
     flex-shrink: 0;
   }

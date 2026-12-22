@@ -78,6 +78,10 @@
 .detail-dock .blk {
   margin-left: 0;
 }
+/* one column: WHEN keeps the blocks' rhythm after the sub-tasks */
+.detail-dock .detail .right > .blk:first-child {
+  margin-top: var(--sp-6);
+}
 .quick-example {
   font-size: var(--fs-xs);
   color: var(--text-2);

@@ -1,0 +1,33 @@
+# Once: publishes the test build 0.12.0-b as a pre-release, from the branch.
+name: Pre-release 0.12.0-b
+on:
+  push:
+    branches: [claude/inspiring-einstein-kewee5]
+    paths: ['.github/workflows/prerelease.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: 41921cd89df7e151d6b3543a58955b4f42ac1a82
+    steps:
+      - run: |
+          set -euo pipefail
+          gh run download 51034453954 --dir in
+          mkdir out
+          cp in/OpenDoist-windows-*/OpenDoist-Setup-0.12.0-b.exe in/OpenDoist-macos-*/OpenDoist-0.12.0-b-arm64.dmg out/
+          cp in/OpenDoist-android-signed-$SHA/*.apk out/OpenDoist-0.12.0-b.apk
+          cat > notes.md <<'N'
+          A test build, not for everyday use. The apps do not offer it as an update: install it by hand over the current version.
+
+          - The app now runs on Tauri (Rust) instead of Electron and Capacitor, so the installers are much smaller.
+          - On the first start it brings over your session, unsent changes and preferences from the previous version.
+          - The Android app can update itself from the next release on.
+          - Android gets live updates from the server.
+          N
+          gh release create v0.12.0-b out/* --target "$SHA" --prerelease --latest=false --title "OpenDoist 0.12.0-b (test)" --notes-file notes.md

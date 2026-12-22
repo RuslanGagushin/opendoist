@@ -1,505 +1,565 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T18:23:40.000Z",
+  "generatedAt": "2026-12-22T15:51:20.000Z",
   "title": "Design System: OpenDoist",
   "extensions": {
     "colorMeta": {
-      "signal-blue": {
-        "displayName": "Signal Blue",
+      "accent": {
+        "displayName": "Accent",
         "role": "primary",
-        "canonical": "#0061c2",
+        "canonical": "#2563eb",
         "tonalRamp": [
-          "#010b1d",
-          "#002353",
-          "#003e8b",
-          "#005ebd",
-          "#3282e3",
-          "#65a7fc",
-          "#9fccff",
-          "#dcf0ff"
+          "#00052c",
+          "#001b67",
+          "#0034aa",
+          "#1a57de",
+          "#4581fe",
+          "#7ea9fe",
+          "#b5ceff",
+          "#e6efff"
         ]
       },
-      "signal-blue-hover": {
-        "displayName": "Signal Blue Hover",
+      "accent-hover": {
+        "displayName": "Accent Hover",
         "role": "primary",
-        "canonical": "#0054a8",
+        "canonical": "#1d4ed8",
         "tonalRamp": [
-          "#020b1b",
-          "#00244e",
-          "#004083",
-          "#1760b3",
-          "#3e83d9",
-          "#6da7f3",
-          "#a3ccff",
-          "#def0ff"
+          "#000133",
+          "#011174",
+          "#052bb6",
+          "#2355e0",
+          "#4b80fe",
+          "#81a9fe",
+          "#b6cefe",
+          "#e7effe"
         ]
       },
-      "signal-blue-soft": {
-        "displayName": "Signal Blue Soft",
+      "accent-text": {
+        "displayName": "Accent Text",
         "role": "primary",
-        "canonical": "#e7f3fe",
+        "canonical": "#1d4ed8",
         "tonalRamp": [
-          "#090b0d",
-          "#21262a",
-          "#3b434a",
-          "#59636c",
-          "#79848d",
-          "#9da6af",
-          "#c3cad0",
-          "#eceff2"
+          "#000133",
+          "#011174",
+          "#052bb6",
+          "#2355e0",
+          "#4b80fe",
+          "#81a9fe",
+          "#b6cefe",
+          "#e7effe"
         ]
       },
-      "signal-blue-dark": {
-        "displayName": "Signal Blue Dark",
+      "accent-soft": {
+        "displayName": "Accent Soft",
         "role": "primary",
-        "canonical": "#4da1fe",
+        "canonical": "#dbeafe",
         "tonalRamp": [
-          "#010b1b",
-          "#002450",
-          "#004086",
-          "#0061b6",
-          "#3084dd",
-          "#65a9f6",
-          "#9fcdff",
-          "#dcf1ff"
+          "#070b11",
+          "#1f2732",
+          "#3a4656",
+          "#5a6778",
+          "#7d8a9d",
+          "#a1acbb",
+          "#c7ced8",
+          "#ebeff3"
         ]
       },
-      "navy-ink": {
-        "displayName": "Navy Ink",
+      "accent-dark": {
+        "displayName": "Accent Dark",
+        "role": "primary",
+        "canonical": "#60a5fa",
+        "tonalRamp": [
+          "#000b20",
+          "#002650",
+          "#024486",
+          "#1f66b5",
+          "#468bdd",
+          "#78aef2",
+          "#aed1fd",
+          "#e4f0ff"
+        ]
+      },
+      "accent-soft-dark": {
+        "displayName": "Accent Soft Dark",
+        "role": "primary",
+        "canonical": "#1e2f57",
+        "tonalRamp": [
+          "#050a19",
+          "#192542",
+          "#31446d",
+          "#516592",
+          "#7389b7",
+          "#98abd2",
+          "#c2cee7",
+          "#e9effa"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink",
         "role": "neutral",
-        "canonical": "#0a2540",
+        "canonical": "#16161c",
         "tonalRamp": [
-          "#070c11",
-          "#182636",
-          "#2d445c",
-          "#486482",
-          "#6885a5",
-          "#8ea8c4",
-          "#b9cbe0",
-          "#e7eff9"
-        ]
-      },
-      "navy-ink-deep": {
-        "displayName": "Deep Navy",
-        "role": "neutral",
-        "canonical": "#061a2e",
-        "tonalRamp": [
-          "#080c10",
-          "#1b2632",
-          "#324457",
-          "#4d637b",
-          "#6e859e",
-          "#93a7be",
-          "#bccbdb",
-          "#e9eff6"
+          "#0b0b0d",
+          "#26262b",
+          "#44444b",
+          "#65656d",
+          "#888890",
+          "#aaaab1",
+          "#cdcdd1",
+          "#eeeef0"
         ]
       },
       "text-secondary": {
         "displayName": "Text Secondary",
         "role": "neutral",
-        "canonical": "#4b5563",
+        "canonical": "#5c5c66",
         "tonalRamp": [
-          "#090b0e",
-          "#20252d",
-          "#3b434e",
-          "#586270",
-          "#798392",
-          "#9ca6b3",
-          "#c3cad3",
-          "#eceff3"
+          "#0b0b0e",
+          "#26262c",
+          "#44444d",
+          "#65656f",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       },
       "text-muted": {
-        "displayName": "Muted Grey",
+        "displayName": "Text Muted",
         "role": "neutral",
-        "canonical": "#636a72",
+        "canonical": "#6c6c76",
         "tonalRamp": [
-          "#0a0b0d",
-          "#222529",
-          "#3d4349",
-          "#5b626a",
-          "#7c838b",
-          "#9fa6ad",
-          "#c5cacf",
-          "#edeff1"
+          "#0b0b0e",
+          "#26262c",
+          "#44444d",
+          "#65656f",
+          "#888892",
+          "#aaaab2",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       },
       "tag-grey": {
         "displayName": "Tag Grey",
         "role": "neutral",
-        "canonical": "#3b4654",
+        "canonical": "#3d3d47",
         "tonalRamp": [
-          "#090b0e",
-          "#20262d",
-          "#3a434e",
-          "#576271",
-          "#778493",
-          "#9ba6b4",
-          "#c2cad4",
-          "#ebeff3"
+          "#0b0b0e",
+          "#26262d",
+          "#44444e",
+          "#656570",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       },
-      "page-white": {
-        "displayName": "Page White",
+      "surface": {
+        "displayName": "Surface",
         "role": "neutral",
         "canonical": "#ffffff",
         "tonalRamp": [
           "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#ababab",
+          "#cecece",
           "#eeeeee"
         ]
       },
-      "cool-paper": {
-        "displayName": "Cool Paper",
+      "page-grey": {
+        "displayName": "Page Grey",
         "role": "neutral",
-        "canonical": "#f9fafb",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#414243",
-          "#606162",
-          "#818283",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
-        ]
-      },
-      "lane-grey": {
-        "displayName": "Lane Grey",
-        "role": "neutral",
-        "canonical": "#f2f3f5",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a6",
-          "#c8c9ca",
-          "#eeeeef"
-        ]
-      },
-      "sidebar-wash-top": {
-        "displayName": "Sidebar Wash Top",
-        "role": "neutral",
-        "canonical": "#eef4fc",
-        "tonalRamp": [
-          "#040910",
-          "#0f233d",
-          "#1c3f6e",
-          "#295da3",
-          "#3f7dcf",
-          "#78a4dd",
-          "#b1caec",
-          "#e7eef9"
-        ]
-      },
-      "sidebar-wash-bottom": {
-        "displayName": "Sidebar Wash Bottom",
-        "role": "neutral",
-        "canonical": "#e6eefa",
-        "tonalRamp": [
-          "#040910",
-          "#0f223d",
-          "#1c3d6e",
-          "#295aa3",
-          "#3f79cf",
-          "#78a1dd",
-          "#b1c9ec",
-          "#e7eef9"
-        ]
-      },
-      "sidebar-edge": {
-        "displayName": "Sidebar Edge",
-        "role": "neutral",
-        "canonical": "#dbe4f0",
-        "tonalRamp": [
-          "#060a0e",
-          "#162436",
-          "#284161",
-          "#3c6090",
-          "#5680b9",
-          "#88a6ce",
-          "#bbcce3",
-          "#e9eff6"
-        ]
-      },
-      "card-grey": {
-        "displayName": "Card Grey",
-        "role": "neutral",
-        "canonical": "#f5f5f6",
-        "tonalRamp": [
-          "#0a0a0b",
-          "#242428",
-          "#414148",
-          "#61616b",
-          "#81818d",
-          "#a6a6af",
-          "#ccccd1",
-          "#efeff1"
-        ]
-      },
-      "panel-grey": {
-        "displayName": "Panel Grey",
-        "role": "neutral",
-        "canonical": "#e4e7eb",
+        "canonical": "#f5f5f7",
         "tonalRamp": [
           "#0b0b0c",
-          "#242527",
-          "#404245",
-          "#5f6165",
-          "#808286",
-          "#a3a5a8",
-          "#c7c9cb",
+          "#262627",
+          "#454546",
+          "#666667",
+          "#89898b",
+          "#aaaaac",
+          "#cdcdce",
           "#eeeeef"
+        ]
+      },
+      "plate-grey": {
+        "displayName": "Plate Grey",
+        "role": "neutral",
+        "canonical": "#f1f1f4",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#454547",
+          "#666668",
+          "#89898b",
+          "#aaaaad",
+          "#cdcdcf",
+          "#eeeeef"
+        ]
+      },
+      "plate-strong": {
+        "displayName": "Plate Strong",
+        "role": "neutral",
+        "canonical": "#e4e4ea",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#262629",
+          "#444449",
+          "#65656b",
+          "#88888e",
+          "#aaaaaf",
+          "#cdcdd0",
+          "#eeeef0"
         ]
       },
       "hairline": {
         "displayName": "Hairline",
         "role": "neutral",
-        "canonical": "#e3e5e7",
+        "canonical": "#e4e4ea",
         "tonalRamp": [
-          "#0b0b0b",
-          "#242526",
-          "#414243",
-          "#606163",
-          "#818284",
-          "#a4a5a7",
-          "#c8c9ca",
-          "#eeeeef"
+          "#0b0b0d",
+          "#262629",
+          "#444449",
+          "#65656b",
+          "#88888e",
+          "#aaaaaf",
+          "#cdcdd0",
+          "#eeeef0"
         ]
       },
       "hairline-strong": {
         "displayName": "Hairline Strong",
         "role": "neutral",
-        "canonical": "#d5d9de",
+        "canonical": "#d9d9e0",
         "tonalRamp": [
-          "#0b0b0c",
-          "#232527",
-          "#404246",
-          "#5e6266",
-          "#7f8387",
-          "#a2a5a9",
-          "#c7c9cc",
-          "#edeef0"
+          "#0b0b0d",
+          "#26262a",
+          "#44444a",
+          "#65656b",
+          "#88888f",
+          "#aaaaaf",
+          "#cdcdd1",
+          "#eeeef0"
         ]
       },
       "field-edge": {
         "displayName": "Field Edge",
         "role": "neutral",
-        "canonical": "#808b98",
+        "canonical": "#8a8a95",
         "tonalRamp": [
-          "#090b0e",
-          "#20262c",
-          "#3b434c",
-          "#58626e",
-          "#798390",
-          "#9da6b1",
-          "#c3cad2",
-          "#eceff2"
+          "#0b0b0e",
+          "#26262c",
+          "#44444e",
+          "#65656f",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       },
       "danger-red": {
         "displayName": "Danger Red",
         "role": "content",
-        "canonical": "#c42f27",
+        "canonical": "#dc2626",
         "tonalRamp": [
-          "#1b0302",
-          "#4d0001",
-          "#810003",
-          "#b21e19",
-          "#da493d",
-          "#f77a6b",
-          "#ffaea2",
-          "#ffe3dd"
+          "#1f0001",
+          "#4f0103",
+          "#860008",
+          "#c10212",
+          "#ef3d38",
+          "#ff7f72",
+          "#ffbab1",
+          "#fee9e6"
         ]
       },
-      "priority-p1": {
-        "displayName": "Priority P1",
+      "priority-high": {
+        "displayName": "Priority High",
         "role": "content",
-        "canonical": "#c42f27",
+        "canonical": "#ef4444",
         "tonalRamp": [
-          "#1b0302",
-          "#4d0001",
-          "#810003",
-          "#b21e19",
-          "#da493d",
-          "#f77a6b",
-          "#ffaea2",
-          "#ffe3dd"
+          "#1f0001",
+          "#4f0006",
+          "#860111",
+          "#c0031d",
+          "#ed4142",
+          "#ff7e76",
+          "#febab3",
+          "#fee9e6"
         ]
       },
-      "priority-p2": {
-        "displayName": "Priority P2",
+      "priority-medium": {
+        "displayName": "Priority Medium",
         "role": "content",
-        "canonical": "#c26a00",
+        "canonical": "#f59e0b",
         "tonalRamp": [
-          "#160700",
-          "#411700",
-          "#6e2b00",
-          "#9a4700",
-          "#bf6905",
-          "#dd9152",
-          "#f3bc93",
-          "#ffe9d7"
+          "#140800",
+          "#382101",
+          "#613c03",
+          "#8d5905",
+          "#bc7807",
+          "#df9b42",
+          "#f1c593",
+          "#ffebd5"
         ]
       },
-      "priority-p3": {
-        "displayName": "Priority P3",
+      "priority-low": {
+        "displayName": "Priority Low",
         "role": "content",
-        "canonical": "#4b50d2",
+        "canonical": "#3b82f6",
         "tonalRamp": [
-          "#06081f",
-          "#19195a",
-          "#2f2f96",
-          "#484ccb",
-          "#6571f3",
-          "#8999ff",
-          "#b4c3ff",
-          "#e4edff"
+          "#000925",
+          "#00225a",
+          "#013e96",
+          "#155ecf",
+          "#3d84f8",
+          "#78abfe",
+          "#b2cfff",
+          "#e5efff"
         ]
       },
-      "priority-p4": {
-        "displayName": "Priority P4",
+      "priority-none": {
+        "displayName": "Priority None",
         "role": "content",
-        "canonical": "#8a9099",
+        "canonical": "#9a9aa5",
         "tonalRamp": [
-          "#0a0b0d",
-          "#222529",
-          "#3e4249",
-          "#5c626a",
-          "#7d838b",
-          "#a0a5ad",
-          "#c6c9cf",
-          "#edeef1"
+          "#0b0b0e",
+          "#26262c",
+          "#44444d",
+          "#65656f",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       },
       "date-overdue": {
         "displayName": "Date Overdue",
         "role": "content",
-        "canonical": "#c42f27",
+        "canonical": "#dc2626",
         "tonalRamp": [
-          "#1b0302",
-          "#4d0001",
-          "#810003",
-          "#b21e19",
-          "#da493d",
-          "#f77a6b",
-          "#ffaea2",
-          "#ffe3dd"
+          "#1f0001",
+          "#4f0103",
+          "#860008",
+          "#c10212",
+          "#ef3d38",
+          "#ff7f72",
+          "#ffbab1",
+          "#fee9e6"
         ]
       },
       "date-today": {
         "displayName": "Date Today",
         "role": "content",
-        "canonical": "#1b6a41",
+        "canonical": "#2563eb",
         "tonalRamp": [
-          "#030e07",
-          "#062d19",
-          "#0e4f2e",
-          "#277149",
-          "#4c9469",
-          "#79b58f",
-          "#acd5ba",
-          "#e2f4e7"
+          "#00052c",
+          "#001b67",
+          "#0034aa",
+          "#1a57de",
+          "#4581fe",
+          "#7ea9fe",
+          "#b5ceff",
+          "#e6efff"
         ]
       },
       "due-tint": {
         "displayName": "Due Tint",
         "role": "content",
-        "canonical": "#fde8e6",
+        "canonical": "#fde8e9",
         "tonalRamp": [
-          "#0e0a0a",
-          "#2b2322",
-          "#4c3e3d",
-          "#6e5c5b",
-          "#907d7c",
-          "#b1a19f",
-          "#d2c6c5",
-          "#f2edec"
+          "#0f090a",
+          "#2e2324",
+          "#514041",
+          "#736162",
+          "#978485",
+          "#b6a6a7",
+          "#d5cbcb",
+          "#f2eded"
         ]
       },
       "due-tint-ink": {
         "displayName": "Due Tint Ink",
         "role": "content",
-        "canonical": "#a8251e",
+        "canonical": "#b91c1c",
         "tonalRamp": [
-          "#1a0403",
-          "#4a0705",
-          "#7c110e",
-          "#ab2c24",
-          "#d35246",
-          "#f08072",
-          "#ffb1a6",
-          "#ffe5df"
+          "#1f0000",
+          "#4f0103",
+          "#860108",
+          "#bb1e1e",
+          "#e54d43",
+          "#fc8174",
+          "#ffbab1",
+          "#fee9e6"
+        ]
+      },
+      "dark-page": {
+        "displayName": "Dark Page",
+        "role": "neutral",
+        "canonical": "#0f0f12",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262629",
+          "#454548",
+          "#66666a",
+          "#89898d",
+          "#aaaaae",
+          "#cdcdd0",
+          "#eeeeef"
+        ]
+      },
+      "dark-surface": {
+        "displayName": "Dark Surface",
+        "role": "neutral",
+        "canonical": "#1b1b21",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#26262b",
+          "#44444b",
+          "#65656d",
+          "#888890",
+          "#aaaab1",
+          "#cdcdd1",
+          "#eeeef0"
+        ]
+      },
+      "dark-plate": {
+        "displayName": "Dark Plate",
+        "role": "neutral",
+        "canonical": "#26262e",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#26262c",
+          "#44444d",
+          "#65656e",
+          "#888892",
+          "#aaaab2",
+          "#cdcdd2",
+          "#eeeef1"
+        ]
+      },
+      "dark-hairline": {
+        "displayName": "Dark Hairline",
+        "role": "neutral",
+        "canonical": "#2b2b34",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#26262c",
+          "#44444e",
+          "#65656f",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
+        ]
+      },
+      "dark-ink": {
+        "displayName": "Dark Ink",
+        "role": "neutral",
+        "canonical": "#f3f3f6",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#454547",
+          "#666668",
+          "#89898b",
+          "#aaaaad",
+          "#cdcdcf",
+          "#eeeeef"
+        ]
+      },
+      "dark-text-secondary": {
+        "displayName": "Dark Text Secondary",
+        "role": "neutral",
+        "canonical": "#a9a9b5",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#26262d",
+          "#44444e",
+          "#656570",
+          "#888893",
+          "#aaaab3",
+          "#cdcdd3",
+          "#eeeef1"
         ]
       }
     },
     "typographyMeta": {
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page titles and project names at 2.125rem; board day names, the Inbox rail title and summary numbers are its smaller siblings."
+        "purpose": "The view title, 24px bold on every screen."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Dialog and sheet headings, brand wordmark, empty-state headings, phone task titles."
+      "section": {
+        "displayName": "Section",
+        "purpose": "List section heads: Overdue, Today, a project section."
+      },
+      "task-title": {
+        "displayName": "Task Title",
+        "purpose": "A task in a list."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "The base UI text; metadata 0.8125rem, chips 0.78125rem, descriptions 0.75rem."
+        "purpose": "The base text: descriptions, notes, settings."
       },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Chips, counts, keycaps, badges and small metadata."
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "A row's project, labels, date and time."
+      },
+      "caps-label": {
+        "displayName": "Caps Label",
+        "purpose": "Small block headings: the task panel's blocks, Calendar's day labels."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, segmented controls and chips."
+      },
+      "tab-label": {
+        "displayName": "Tab Label",
+        "purpose": "The phone's four tabs."
+      },
+      "calendar-number": {
+        "displayName": "Calendar Number",
+        "purpose": "Day numbers in Calendar and Upcoming's strip."
       }
     },
     "shadows": [
       {
-        "name": "island",
-        "value": "0 1px 3px color-mix(in srgb, #0a2540 8%, transparent), 0 0 0 1px color-mix(in srgb, #0a2540 6%, transparent)",
-        "purpose": "Toolbar islands and the search pill. Dark theme: a 7% white outline only."
-      },
-      {
         "name": "shadow-1",
-        "value": "0 1px 3px color-mix(in srgb, #0a2540 10%, transparent), 0 1px 2px -1px color-mix(in srgb, #0a2540 10%, transparent)",
-        "purpose": "Filled controls at rest."
+        "value": "0 1px 2px color-mix(in srgb, #141428 6%, transparent)",
+        "purpose": "The chosen part of a segmented control. Every shadow is black and 3.5 times stronger in the dark theme."
       },
       {
         "name": "shadow-2",
-        "value": "0 4px 6px -1px color-mix(in srgb, #0a2540 10%, transparent), 0 2px 4px -2px color-mix(in srgb, #0a2540 10%, transparent)",
-        "purpose": "A hovered summary tile."
+        "value": "0 4px 12px color-mix(in srgb, #141428 8%, transparent)",
+        "purpose": "Small things lifted off the page."
       },
       {
         "name": "shadow-3",
-        "value": "0 10px 15px -3px color-mix(in srgb, #0a2540 10%, transparent), 0 4px 6px -4px color-mix(in srgb, #0a2540 10%, transparent)",
-        "purpose": "Popovers, menus, toasts and the bulk bar, always with a 1px line."
+        "value": "0 8px 30px color-mix(in srgb, #141428 12%, transparent)",
+        "purpose": "Menus, popovers and toasts, with a 1px hairline; the phone's add button."
       },
       {
         "name": "shadow-4",
-        "value": "0 20px 25px -5px color-mix(in srgb, #0a2540 10%, transparent), 0 8px 10px -6px color-mix(in srgb, #0a2540 10%, transparent)",
-        "purpose": "Dialogs and the full task sheet."
+        "value": "0 16px 40px color-mix(in srgb, #141428 16%, transparent)",
+        "purpose": "Dialogs and the bulk bar, with a 1px hairline."
       },
       {
         "name": "ring",
-        "value": "0 0 0 2px #0061c2",
-        "purpose": "Focus on fields; rows use a 2px inset ring."
+        "value": "0 0 0 3px #dbeafe",
+        "purpose": "A focused field, with a 1px accent edge."
       }
     ],
     "motion": [
       {
         "name": "ease",
         "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
-        "purpose": "Default easing for rows, overlays, presses and the calendar day number."
+        "purpose": "The default: rows, overlays, presses."
       },
       {
         "name": "ease-sheet",
         "value": "cubic-bezier(0.32, 0.72, 0, 1)",
-        "purpose": "Phone bottom sheets and the full task sheet."
+        "purpose": "Phone bottom sheets."
       },
       {
         "name": "fast",
@@ -507,46 +567,46 @@
         "purpose": "Hover, background and border changes."
       },
       {
+        "name": "menu",
+        "value": "140ms",
+        "purpose": "A menu or popover opening."
+      },
+      {
         "name": "medium",
-        "value": "220–240ms",
-        "purpose": "Dialogs, toasts and view entry."
+        "value": "180-220ms",
+        "purpose": "Dialogs, toasts and the bulk bar."
       },
       {
         "name": "slow",
-        "value": "320–360ms",
-        "purpose": "Sheets; never longer."
+        "value": "280-360ms",
+        "purpose": "The sidebar and the phone's sheets; never longer."
       },
       {
         "name": "reduced-motion",
-        "value": "fade 150–160ms",
-        "purpose": "Under prefers-reduced-motion all slides/scales become fades; colour and state feedback remain."
+        "value": "fade 120-160ms",
+        "purpose": "Under prefers-reduced-motion overlays and leaving rows fade instead of moving; colour and state changes stay."
       }
     ],
     "breakpoints": [
       {
         "name": "phone",
         "value": "767px",
-        "purpose": "Phone layout: tab bar, FAB, bottom sheets, two-up summary tiles."
+        "purpose": "Up to here the phone layout: tab bar, round add button, bottom sheets. The desktop window is never narrower than 768px."
       },
       {
-        "name": "sidebar-auto",
-        "value": "768px",
-        "purpose": "JS threshold that opens or closes the sidebar."
+        "name": "stacked-plan",
+        "value": "1099px",
+        "purpose": "Up to here Calendar's Plan panel sits under the month, not beside it."
       },
       {
-        "name": "calendar-phone",
+        "name": "calendar-month-card",
         "value": "720px (container)",
-        "purpose": "Calendar becomes the month card with dots and the day agenda."
-      },
-      {
-        "name": "inbox-rail",
-        "value": "1240px",
-        "purpose": "Inbox rail beside Today."
+        "purpose": "Calendar turns into the month card with dots and the day's list."
       },
       {
         "name": "banner-wrap",
         "value": "640px",
-        "purpose": "Banners wrap their action under the text."
+        "purpose": "The offline banner flows as one paragraph."
       }
     ]
   },
@@ -555,173 +615,231 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The filled Signal Blue action: 8px radius, 32px tall, Shadow 1. A page head carries it as a pill (\"New task\").",
-      "html": "<button class=\"ds-btn-primary\">Save</button> <button class=\"ds-btn-primary ds-pill\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg> New task</button>",
-      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:.875rem;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:var(--accent-strong,#0061c2);color:#fff;box-shadow:var(--shadow-1,0 1px 3px rgba(10,37,64,.1),0 1px 2px -1px rgba(10,37,64,.1))}.ds-btn-primary:hover{background:var(--accent-strong-hover,#0054a8)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-btn-primary:disabled{opacity:.45;cursor:not-allowed}.ds-pill{border-radius:999px;padding:0 14px}"
+      "description": "The one filled action of a dialog or form: accent, white text, 32px tall, 8px corners.",
+      "html": "<button class=\"ds-btn-primary\">Save</button> <button class=\"ds-btn-primary\" disabled>Save</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:var(--accent-strong);color:var(--on-accent);}.ds-btn-primary:hover{background:var(--accent-strong-hover)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ds-btn-primary:disabled{opacity:.45;cursor:not-allowed}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "White with a 1px inset hairline and ink text; hover is a grey wash.",
-      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:.875rem;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:var(--bg,#ffffff);color:var(--text,#0a2540);box-shadow:inset 0 0 0 1px var(--line,#e3e5e7)}.ds-btn-secondary:hover{background:var(--bg-hover,#f2f4f6);box-shadow:inset 0 0 0 1px var(--line-2,#d5d9de)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}"
+      "description": "The other choice beside a primary, and actions in settings: the surface with a hairline.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button> <button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 11a8 8 0 0 0-14.7-4.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14.7 4.3L20 16M20 20v-4h-4\"/></svg>Check for updates</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:var(--bg);color:var(--text);box-shadow:inset 0 0 0 1px var(--line);}.ds-btn-secondary:hover{background:var(--bg-hover)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     },
     {
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Text-only in Text Secondary; gains a grey plate and ink text on hover.",
-      "html": "<button class=\"ds-btn-ghost\">Skip</button>",
-      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:.875rem;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:none;color:var(--text-2,#4b5563)}.ds-btn-ghost:hover{background:var(--bg-hover,#f2f4f6);color:var(--text,#0a2540)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}"
+      "description": "Quiet actions in a bar, such as the bulk bar: no plate until hovered.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4\"/></svg>Date</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s,box-shadow .12s;background:none;color:var(--text-2);}.ds-btn-ghost:hover{background:var(--bg-hover);color:var(--text)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     },
     {
-      "name": "Toolbar Islands",
-      "kind": "nav",
-      "refersTo": "toolbar-island",
-      "description": "Desktop toolbar: a back/forward island, a 36px search pill up to 460px, an add island. Floating, no bar, no title.",
-      "html": "<div class=\"ds-islands\"><div class=\"ds-island\"><button aria-label=\"Back\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 18l-6-6 6-6\"/></svg></button><button aria-label=\"Forward\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18l6-6-6-6\"/></svg></button></div><button class=\"ds-search\">Search<kbd>/</kbd></button><div class=\"ds-island\"><button aria-label=\"Add task\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div></div>",
-      "css": ".ds-islands{display:flex;align-items:center;gap:12px;padding:10px;background:var(--bg,#ffffff);font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}.ds-island{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--bg-elev,#ffffff);box-shadow:var(--island,0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06))}.ds-island button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:999px;background:none;color:var(--text-2,#4b5563);cursor:pointer;transition:background .12s,color .12s}.ds-island button:hover{background:var(--bg-hover,#f2f4f6);color:var(--text,#0a2540)}.ds-island button:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-search{flex:1 1 auto;width:340px;max-width:460px;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 14px;border:0;border-radius:999px;background:var(--bg-elev,#ffffff);color:var(--text-3,#636a72);font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:.875rem;box-shadow:var(--island,0 1px 3px rgba(10,37,64,.08),0 0 0 1px rgba(10,37,64,.06));cursor:pointer}.ds-search:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-search kbd{font:500 .75rem/1 inherit;padding:3px 6px;border-radius:6px;background:var(--panel,#f2f3f5);color:var(--text-2,#4b5563)}"
+      "name": "Editor Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A task field in the editor (date, priority, labels): surface, hairline, 8px corners, 32px tall.",
+      "html": "<button class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4\"/></svg>Date</button> <button class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 21V4M6 4h11l-2 4 2 4H6\"/></svg>Priority</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text-2);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s}.ds-chip:hover{background:var(--bg-hover);border-color:var(--line-hover)}.ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     },
     {
-      "name": "Sidebar Card with Nav Items",
+      "name": "Quick Add",
+      "kind": "input",
+      "refersTo": "quick-add",
+      "description": "The grey field at the top of a list; clicking it opens the task editor in its place.",
+      "html": "<button class=\"ds-quick-add\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add a task… try “Call mum tomorrow 5pm p1 #Family”</button>",
+      "css": ".ds-quick-add{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--panel-strong) 55%,var(--panel));color:var(--text-2);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;font-size:15px;text-align:left;cursor:pointer;transition:color .12s}.ds-quick-add:hover{border-color:var(--line-2);color:var(--text)}.ds-quick-add:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
+    },
+    {
+      "name": "Task List Card",
+      "kind": "card",
+      "refersTo": "task-row",
+      "description": "One list on one white card, rows split by hairlines: the round checkbox in the priority's colour, the title, then project and date. Shown: overdue, today, open in the side panel, done.",
+      "html": "<div class=\"ds-list\"><div class=\"ds-row\"><button class=\"ds-check ds-p1\" role=\"checkbox\" aria-checked=\"false\" aria-label=\"Complete “Pay the electricity bill”\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><button class=\"ds-title\">Pay the electricity bill</button><span class=\"ds-proj\" style=\"--c:#f59e0b\">Home</span><span class=\"ds-due ds-late\">Yesterday</span></div><div class=\"ds-row\"><button class=\"ds-check ds-p2\" role=\"checkbox\" aria-checked=\"false\" aria-label=\"Complete “Review the pull request”\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><button class=\"ds-title\">Review the pull request</button><span class=\"ds-proj\" style=\"--c:#2563eb\">Work</span><span class=\"ds-due ds-today\">Today</span></div><div class=\"ds-row ds-open\"><button class=\"ds-check ds-p3\" role=\"checkbox\" aria-checked=\"false\" aria-label=\"Complete “Buy paint”\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><button class=\"ds-title\">Buy paint</button><span class=\"ds-proj\" style=\"--c:#f59e0b\">Home</span><span class=\"ds-due ds-late\">Yesterday</span></div><div class=\"ds-row ds-done\"><button class=\"ds-check  ds-on\" role=\"checkbox\" aria-checked=\"true\" aria-label=\"Complete “Water plants”\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><button class=\"ds-title\">Water plants</button><span class=\"ds-proj\" style=\"--c:#f59e0b\">Home</span><span class=\"ds-due\">Dec 24</span></div></div>",
+      "css": ".ds-list{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-row{display:flex;align-items:center;gap:14px;padding:12px;transition:background .12s}.ds-row+.ds-row{border-top:1px solid var(--line)}.ds-row:hover{background:var(--bg-hover)}.ds-row:hover,.ds-row.ds-open{--d-overdue:var(--due-fg);--d-today:var(--accent-text)}.ds-row.ds-open{background:var(--accent-soft)}.ds-row:has(.ds-title:focus-visible){box-shadow:inset 0 0 0 2px var(--accent)}.ds-title{flex:1;min-width:0;padding:0;border:0;background:none;color:var(--ink);font-weight:400;font-size:15px;line-height:1.375rem;font-family:inherit;text-align:start;cursor:pointer}.ds-title:focus-visible{outline:none}.ds-proj,.ds-due{font-size:12.5px;color:var(--text-2);white-space:nowrap}.ds-proj::before{content:'';display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--c);vertical-align:1px}.ds-late{color:var(--d-overdue)}.ds-today{color:var(--d-today)}.ds-done .ds-title{text-decoration:line-through;color:var(--text-3)}.ds-check{--ring:var(--p4);display:grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border:1.5px solid var(--ring);border-radius:50%;background:none;color:transparent;cursor:pointer;transition:background .15s,color .15s,transform .15s var(--ease)}.ds-check svg{stroke-width:2.6}.ds-check.ds-p1{--ring:var(--p1)}.ds-check.ds-p2{--ring:var(--p2)}.ds-check.ds-p3{--ring:var(--p3)}.ds-check:hover{color:var(--ring);background:color-mix(in srgb,var(--ring) 15%,transparent)}.ds-check:active{transform:scale(.88)}.ds-check.ds-on,.ds-check.ds-on:hover{background:var(--accent);border-color:var(--accent);color:#fff}.ds-check:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
+    },
+    {
+      "name": "Sidebar Item",
       "kind": "nav",
       "refersTo": "nav-item",
-      "description": "The floating sidebar card in a pale blue wash; 34px items at 9px radius, the current one navy at 8%, 600 weight and an accent icon.",
-      "html": "<nav class=\"ds-side\"><a class=\"ds-nav\" href=\"#\"><span class=\"i\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 13h4l2 3h4l2-3h4M4 13l2-7h12l2 7v5H4z\"/></svg></span>Inbox<span class=\"n\">4</span></a><a class=\"ds-nav on\" href=\"#\" aria-current=\"page\"><span class=\"i\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h14v14H5zM5 10h14\"/></svg></span>Today<span class=\"n\">6</span></a><a class=\"ds-nav\" href=\"#\"><span class=\"i\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h14v14H5zM9 3v4M15 3v4\"/></svg></span>Upcoming</a></nav>",
-      "css": ".ds-side{width:248px;padding:10px;border:1px solid var(--side-line,#dbe4f0);border-radius:14px;background:linear-gradient(180deg,var(--side-a,#eef4fc),var(--side-b,#e6eefa));font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}.ds-nav{display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 8px;border-radius:9px;color:var(--ink,#061a2e);font-size:.875rem;text-decoration:none;transition:background .12s,color .12s}.ds-nav:hover{background:color-mix(in srgb,var(--sel-nav,rgba(10,37,64,.08)) 60%,transparent)}.ds-nav:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-nav .i{display:grid;place-items:center;width:20px;height:20px;color:var(--text-2,#4b5563)}.ds-nav .n{margin-left:auto;font-size:.75rem;color:var(--text-2,#4b5563)}.ds-nav.on{background:var(--sel-nav,rgba(10,37,64,.08));font-weight:600}.ds-nav.on .i{color:var(--accent-text,#0061c2)}"
+      "description": "A place in the sidebar: 36px, icon, name and open count; the current one on the accent's soft tint.",
+      "html": "<nav class=\"ds-side\" aria-label=\"Places\"><button class=\"ds-nav\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5zM4 13h4.5l1 2h5l1-2H20\"/></svg><span>Inbox</span><small>4</small></button><button class=\"ds-nav ds-active\" aria-current=page><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4\"/></svg><span>Today</span><small>6</small></button><button class=\"ds-nav\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4M8 15h7.5M13 12.5l2.5 2.5-2.5 2.5\"/></svg><span>Upcoming</span><small></small></button></nav>",
+      "css": ".ds-side{width:232px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-nav{display:flex;align-items:center;gap:12px;width:100%;min-height:36px;margin:1px 0;padding:4px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font-weight:400;font-size:14px;line-height:1.45;font-family:inherit;text-align:left;cursor:pointer;transition:background .12s,color .12s}.ds-nav span{flex:1}.ds-nav svg{color:var(--text-2)}.ds-nav small{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}.ds-nav:hover{background:var(--bg-hover)}.ds-nav.ds-active{background:var(--sel-nav)}.ds-nav.ds-active,.ds-nav.ds-active svg,.ds-nav.ds-active small{color:var(--accent-text)}.ds-nav:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     },
     {
-      "name": "Task Row",
+      "name": "Segmented Control",
+      "kind": "input",
+      "refersTo": "segmented",
+      "description": "A choice of a few, as the theme: a grey track, the chosen part raised on the surface.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Theme\"><label><input type=\"radio\" name=\"ds-theme\" checked><span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 21h6M12 17v4\"/></svg>System</span></label><label><input type=\"radio\" name=\"ds-theme\"><span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4\"/></svg>Light</span></label><label><input type=\"radio\" name=\"ds-theme\"><span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/></svg>Dark</span></label></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--panel);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-seg label{position:relative;cursor:pointer}.ds-seg input{position:absolute;width:1px;height:1px;margin:0;opacity:0}.ds-seg span{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:500;color:var(--text-2);transition:background .12s,color .12s}.ds-seg span:hover{color:var(--text)}.ds-seg input:checked+span{background:var(--bg-elev);color:var(--ink);box-shadow:var(--shadow-1)}:host-context([data-theme=dark]) .ds-seg input:checked+span,[data-theme=dark] .ds-seg input:checked+span{background:var(--panel-strong)}.ds-seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}"
+    },
+    {
+      "name": "Phone Tab Bar and Add Button",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "The phone's four places, the current one's icon on a soft accent pill, and the round add button above.",
+      "html": "<div class=\"ds-phone\"><button class=\"ds-fab\" aria-label=\"Add task\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button><nav class=\"ds-tabs\" aria-label=\"Menu\"><button class=ds-on aria-current=page><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4\"/></svg></span>Today</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4M8 15h7.5M13 12.5l2.5 2.5-2.5 2.5\"/></svg></span>Upcoming</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4\"/></svg></span>Calendar</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg></span>Lists</button></nav></div>",
+      "css": ".ds-phone{width:360px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-fab{display:grid;place-items:center;width:52px;height:52px;margin:0 16px 16px auto;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-today);box-shadow:var(--shadow-3);cursor:pointer;transition:transform .18s var(--ease)}.ds-fab:hover{box-shadow:var(--shadow-4)}.ds-fab:active{transform:scale(.92)}.ds-tabs{display:flex;height:64px;padding:0 8px;background:var(--bg-sidebar);border-top:1px solid var(--line)}.ds-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:none;color:var(--text-2);font-weight:500;font-size:12px;line-height:1.45;font-family:inherit;cursor:pointer}.ds-tabs span{display:grid;place-items:center;width:60px;height:32px;border-radius:999px;transition:background-color .18s}.ds-tabs .ds-on{color:var(--accent-text);font-weight:600}.ds-tabs .ds-on span{background:var(--accent-soft)}.ds-tabs button:active svg{transform:scale(.88)}.ds-fab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ds-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
+    },
+    {
+      "name": "Phone Month Week",
       "kind": "custom",
-      "refersTo": "task-row",
-      "description": "The signature object: flat on the page, an 18px priority ring centred on a 20px title line, the date as text, then tinted chips.",
-      "html": "<div class=\"ds-row\"><span class=\"ds-check p1\" role=\"checkbox\" aria-checked=\"false\" tabindex=\"0\"></span><div class=\"b\"><div class=\"t\">Proofread the case study</div><div class=\"ds-meta\"><span class=\"d\">Today 17:00</span><span class=\"ds-row-chip\" style=\"--c:#c42f27\">Priority 1</span><span class=\"ds-row-chip\" style=\"--c:#14aaf5\">Website</span><span>1 of 4 subtasks</span></div></div></div>",
-      "css": ".ds-row{display:flex;gap:12px;padding:8px;border-radius:10px;background:transparent;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;transition:background .12s,box-shadow .12s}.ds-row:hover{background:var(--bg-hover,#f2f4f6)}.ds-row:has(:focus-visible){box-shadow:inset 0 0 0 2px var(--accent,#0061c2)}.ds-check{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--p4,#8a9099);box-sizing:border-box;transition:transform .15s}.ds-check:active{transform:scale(.88)}.ds-check:focus-visible{outline:none}.ds-check.p1{border:1.75px solid var(--p1,#c42f27)}.ds-row .b{flex:1;min-width:0}.ds-row .t{font-weight:500;font-size:.875rem;line-height:1.25rem;color:var(--ink,#061a2e)}.ds-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:.8125rem;color:var(--text-2,#4b5563)}.ds-meta .d{font-weight:500;color:var(--d-today,#1b6a41)}.ds-row-chip{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:6px;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:.78125rem;white-space:nowrap;background:color-mix(in srgb,var(--c) 14%,var(--bg,#ffffff));color:color-mix(in srgb,var(--c) 45%,var(--ink,#061a2e))}"
-    },
-    {
-      "name": "Tinted Chip",
-      "kind": "chip",
-      "refersTo": "chip-tint",
-      "description": "A priority, label or project chip in its own colour: a 14% plate, text mixed 45% with ink (dark theme: 22%, mixed 55% with white).",
-      "html": "<span class=\"ds-tint\" style=\"--c:#c26a00\">Priority 2</span> <span class=\"ds-tint\" style=\"--c:#299438\">health</span> <span class=\"ds-tint\" style=\"--c:#884dff\">Personal</span>",
-      "css": ".ds-tint{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:6px;font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-weight:500;font-size:.78125rem;white-space:nowrap;background:color-mix(in srgb,var(--c) 14%,var(--bg,#ffffff));color:color-mix(in srgb,var(--c) 45%,var(--ink,#061a2e))}"
-    },
-    {
-      "name": "Board Card",
-      "kind": "card",
-      "refersTo": "board-card",
-      "description": "A grey plate in an Upcoming day column: 12px radius, no shadow; hover darkens the grey a step.",
-      "html": "<div class=\"ds-card\"><div class=\"t\">Workshop dry run</div><div class=\"m\">10:00 · Work</div></div>",
-      "css": ".ds-card{width:256px;padding:11px 12px;border-radius:12px;background:var(--card-grey,#f5f5f6);font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;transition:background .12s}.ds-card:hover{background:color-mix(in srgb,var(--card-grey,#f5f5f6) 85%,var(--ink,#061a2e) 5%)}.ds-card .t{font-weight:500;font-size:.875rem;line-height:1.25rem;color:var(--ink,#061a2e)}.ds-card .m{margin-top:4px;font-size:.8125rem;color:var(--text-2,#4b5563)}"
-    },
-    {
-      "name": "Summary Plate and Tiles",
-      "kind": "card",
-      "refersTo": "summary-tile",
-      "description": "Today's head: a Lane Grey plate with a collapsible greeting line over three columns of white tiles; a tile lifts on hover.",
-      "html": "<section class=\"ds-sum\"><button class=\"ds-sum-h\" aria-expanded=\"true\"><b>Good morning</b><span>3 of 8 done today</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg></button><div class=\"ds-tiles\"><button class=\"ds-tile\"><span class=\"l\" style=\"color:var(--d-overdue,#c42f27)\">Overdue</span><span class=\"big\">2</span><span class=\"s\">Oldest: 3 days</span></button><button class=\"ds-tile\"><span class=\"l accent\">Tasks</span><span class=\"big\">3<small>/8</small></span><span class=\"bar\"><i style=\"width:37%\"></i></span></button><button class=\"ds-tile\"><span class=\"l\">Tomorrow</span><span class=\"big\">5</span><span class=\"s\">First at 09:00</span></button></div></section>",
-      "css": ".ds-sum{padding:14px 16px 16px;border-radius:18px;background:var(--panel,#f2f3f5);font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}.ds-sum-h{display:flex;align-items:center;gap:12px;width:100%;padding:2px 4px 12px;border:0;border-radius:10px;background:none;text-align:left;cursor:pointer;font:inherit}.ds-sum-h b{margin-right:auto;font-size:1rem;color:var(--ink,#061a2e)}.ds-sum-h span{font-size:.8125rem;color:var(--text-2,#4b5563)}.ds-sum-h svg{color:var(--text-2,#4b5563)}.ds-sum-h:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ds-tile{display:flex;flex-direction:column;align-items:flex-start;min-height:118px;padding:14px 16px;border:0;border-radius:14px;background:var(--bg,#ffffff);box-shadow:0 0 0 1px var(--line,#e3e5e7);text-align:left;font:inherit;cursor:pointer;transition:box-shadow .12s}.ds-tile:hover{box-shadow:0 0 0 1px var(--line-2,#d5d9de),var(--shadow-2,0 4px 6px -1px rgba(10,37,64,.1),0 2px 4px -2px rgba(10,37,64,.1))}.ds-tile:focus-visible{outline:2px solid var(--accent,#0061c2);outline-offset:1px}.ds-tile .l{font-weight:600;font-size:.84375rem;color:var(--text-2,#4b5563)}.ds-tile .l.accent{color:var(--accent-text,#0061c2)}.ds-tile .big{margin-top:14px;font-weight:700;font-size:1.875rem;line-height:1;letter-spacing:-.02em;color:var(--ink,#061a2e);font-variant-numeric:tabular-nums}.ds-tile .big small{font-size:1.0625rem;font-weight:600;color:var(--text-2,#4b5563)}.ds-tile .s{margin-top:8px;font-size:.8125rem;color:var(--text-2,#4b5563)}.ds-tile .bar{display:block;width:100%;height:6px;margin-top:12px;border-radius:3px;background:var(--panel,#f2f3f5);overflow:hidden}.ds-tile .bar i{display:block;height:100%;border-radius:3px;background:var(--d-today,#1b6a41)}"
-    },
-    {
-      "name": "Phone Calendar Month",
-      "kind": "custom",
-      "refersTo": "calendar-month-card",
-      "description": "Under 720px of container width: a Cool Paper month card, round 2.125rem day numbers (today filled, a chosen day ringed), project-colour dots.",
-      "html": "<div class=\"ds-cal\"><div class=\"h\"><span>December</span><button>Today</button></div><div class=\"g\"><span><b>1</b></span><span><b>2</b><i style=\"background:#4073ff\"></i></span><span class=\"today\"><b>3</b></span><span class=\"sel\"><b>4</b><i style=\"background:#299438\"></i></span><span><b>5</b></span><span><b>6</b></span><span><b>7</b></span></div></div>",
-      "css": ".ds-cal{width:320px;padding:12px 10px 8px;border:1px solid var(--line,#e3e5e7);border-radius:18px;background:var(--bg-sidebar,#f9fafb);font-family:'Inter Variable',Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}.ds-cal .h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px 8px;font-weight:700;font-size:1.0625rem;color:var(--ink,#061a2e)}.ds-cal .h button{min-height:28px;padding:0 12px;border:0;border-radius:999px;background:var(--panel-strong,#e4e7eb);color:var(--ink,#061a2e);font:500 .875rem/1 inherit;cursor:pointer}.ds-cal .g{display:grid;grid-template-columns:repeat(7,1fr)}.ds-cal .g span{display:grid;grid-template-rows:auto 5px;justify-items:center;gap:3px;padding:3px 0}.ds-cal .g b{display:grid;place-items:center;width:2.125rem;height:2.125rem;border-radius:50%;font-weight:400;font-size:1rem;color:var(--ink,#061a2e);transition:background-color .12s,color .12s,box-shadow .12s}.ds-cal .g i{grid-row:2;width:5px;height:5px;border-radius:50%}.ds-cal .today b{background:var(--accent-strong,#0061c2);color:#fff;font-weight:700}.ds-cal .sel b{box-shadow:inset 0 0 0 1.5px var(--accent,#0061c2);color:var(--accent-text,#0061c2);font-weight:600}"
+      "refersTo": "calendar-number",
+      "description": "A week of the phone's month card: caps weekdays, numbers on discs, the chosen day filled in the accent, dots in the projects' colours.",
+      "html": "<div class=\"ds-month\"><button class=\"ds-day ds-past\"><small>MON</small><b>21</b><i><em style=\"background:#9a9aa5\"></em></i></button><button class=\"ds-day ds-sel\" aria-current=date><small>TUE</small><b>22</b><i><em style=\"background:#2563eb\"></em><em style=\"background:#f59e0b\"></em></i></button><button class=\"ds-day \"><small>WED</small><b>23</b><i><em style=\"background:#2563eb\"></em></i></button><button class=\"ds-day \"><small>THU</small><b>24</b><i></i></button><button class=\"ds-day \"><small>FRI</small><b>25</b><i><em style=\"background:#f59e0b\"></em></i></button><button class=\"ds-day \"><small>SAT</small><b>26</b><i></i></button><button class=\"ds-day \"><small>SUN</small><b>27</b><i><em style=\"background:#2563eb\"></em></i></button></div>",
+      "css": ".ds-month{display:grid;grid-template-columns:repeat(7,1fr);width:344px;padding:14px 8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg-card);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-day{display:grid;justify-items:center;gap:4px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);font-family:inherit;cursor:pointer}.ds-day small{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-2)}.ds-day b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:12px;font-weight:600;transition:background-color .12s,color .12s}.ds-day:hover b{background:var(--bg-hover)}.ds-day i{display:flex;gap:4px;height:5px}.ds-day em{width:5px;height:5px;border-radius:50%}.ds-day.ds-past b{color:var(--text-2);font-weight:500}.ds-day.ds-sel b{background:var(--accent);color:var(--on-today);font-weight:700}.ds-day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     }
   ],
   "narrative": {
-    "northStar": "The Calm Daily Planner",
-    "overview": "OpenDoist looks like a quiet Mac planner: a white page, a floating sidebar card in a pale blue wash, and a toolbar of small floating islands. The look follows Sencillo Daily Planner's interface (lowworks.co.uk), carried over to a task-only app and kept in OpenDoist's own Signal Blue. Rows sit flat on the white page with no cards around them; colour belongs to the content: priority rings, tinted priority, label and project chips, and the overdue and today dates.\n\nThe voice is **calm, precise, composed**. Labels are short and literal, headings state facts (\"3 of 8 done today\"), and nothing exclaims. Density is deliberate: a task row is 8px/8px padding with a 20px title line; on a phone it relaxes to a 16px title and 44px touch targets. Shapes are soft: 10–14px corners on rows, tiles and cards, pills for the toolbar islands, the search field and filled buttons. Motion is short and functional, and fades instead of sliding when reduced motion is requested.\n\nOne signal colour, Signal Blue, marks action and selection: a primary button, the focus ring, the selected day in Upcoming, the current nav item's icon. Everything else earns its colour from the task itself.",
-    "keyCharacteristics": [
-      "A white page; the sidebar is a floating card in a pale blue wash, inset 8px from the window's edge.",
-      "The desktop toolbar is islands, not a bar: back and forward on the left, a search pill in the middle, add on the right.",
-      "Today leads with a grey summary plate of white tiles that folds down to its greeting line; the Inbox sits beside it on wide windows.",
-      "Rows flat on the page, a soft grey plate on hover; board cards are grey plates without shadows.",
-      "Chips are soft tints of their own colour; dates and counts are plain text.",
-      "Two full themes (light/dark) driven by the same semantic tokens."
-    ],
+    "northStar": "",
+    "overview": "OpenDoist's own look, built from what the app is for: a personal task list that works offline and says plainly what it has sent. A soft grey page, a white sidebar and side panel split off by hairlines, every list a white card with hairline rows, round checkboxes in the priority's colour and one blue accent. The sync line at the sidebar's foot and the mark on an unsent row are part of the look, not chrome to hide. On a phone: four tabs (Today, Upcoming, Calendar, Lists), round head buttons and a round add button. It does not imitate another task app.",
+    "keyCharacteristics": [],
     "rules": [
       {
         "name": "The One Signal Rule",
-        "body": "Signal Blue appears only on action, selection, focus and links. If it is not clickable, chosen or current, it is not blue.",
+        "body": "The accent (`#2563eb`, dark `#60a5fa`) marks action, selection, focus, links and today's date. Accent words (links, the active place, the Today pill) use `--accent-text` (`#1d4ed8`), which holds 4.5:1 on white and on the soft tint. Information is never in the accent: a hint is a grey plate, only its action is blue.",
         "section": "colors"
       },
       {
-        "name": "The Content Carries Colour Rule",
-        "body": "Priority, date, project and label colours live inside the content. The sidebar's pale blue wash is the one tint in the chrome; toolbar, dialogs and empty states stay neutral.",
+        "name": "The Page and Surface Rule",
+        "body": "The main column is the page grey (`#f5f5f7`, dark `#0f0f12`); the sidebar, side panel, list cards, menus and dialogs are the white surface (dark `#1b1b21`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.",
+        "section": "elevation"
+      },
+      {
+        "name": "The List Card Rule",
+        "body": "Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last.",
+        "section": "components"
+      },
+      {
+        "name": "The Round Check Rule",
+        "body": "A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.",
+        "section": "components"
+      },
+      {
+        "name": "The No Topbar Rule",
+        "body": "Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu, always the last button. A touch screen hides back, forward and key hints in the sidebar. The desktop window is at least 768px wide, so it always has the desktop layout. On a phone the top bar holds only a back button, named after where it leads (\"Back\", or the place's own tab), and the condensed title once the large one scrolls away; the tabs' own screens have no back.",
+        "section": "layout"
+      },
+      {
+        "name": "The Four Tabs Rule",
+        "body": "A phone has four tabs: Today (sun), Upcoming (calendar with an arrow forward), Calendar (plain calendar) and Lists. The current tab's icon sits on a soft accent pill with the label in the accent; the others are muted. Today and Search belong to Today; Inbox, projects, Labels and Completed to Lists. A phone opens at Today. Today has the same sun icon in the sidebar.",
+        "section": "components"
+      },
+      {
+        "name": "The Phone Head Rule",
+        "body": "A phone screen's head is the 24px title with a muted 14px caption under it (Today: \"Monday, December 21\"; Upcoming: the week on show, \"Dec 21 – 27\"; Calendar: \"Dec 2026\"), between 40px round buttons on the surface with a hairline: the menu (opening the sidebar, with the unsent-changes badge) leads, the view menu or search follow. A screen never has a second \"+\": adding a task is the round add button.",
+        "section": "components"
+      },
+      {
+        "name": "The Day Chips Rule",
+        "body": "Under Today's head on a phone, pill chips state the day: \"N due today\" (left out at nought, when the empty state says it), \"N overdue\" (red, leading to its block) and \"N this week\" (opening Calendar at today).",
+        "section": "components"
+      },
+      {
+        "name": "The Lists Rule",
+        "body": "The Lists tab puts Inbox and every project on its own card (icon or colour dot, name, open count), sub-projects indented, then \"New list\" in the accent, then Labels and Completed; archived projects fold under a caps label.",
+        "section": "components"
+      },
+      {
+        "name": "The Month Rule",
+        "body": "Calendar is one month, nothing else; the week ahead is Upcoming's. A phone has its own row of ‹ › and a Today pill; its month is a card of numbers with project dots, the chosen day a filled accent disc, and under the grid the chosen day's tasks sit under a caps label (\"TODAY, DEC 21\") or \"Nothing on this day\". On desktop each day cell lists up to four one-line plates (a project-coloured dot, the title, the time) before \"+N more\"; past days' numbers go muted, and another month's days show only their dots. A dot in Calendar is always the project's colour, as in Upcoming's strip. The head's one action of its own is \"Plan time away…\".",
+        "section": "components"
+      },
+      {
+        "name": "The Upcoming Strip Rule",
+        "body": "Upcoming's sticky week strip is Calendar's week: caps weekdays, the numbers on discs with the chosen one filled in the accent, project-coloured dots, and Calendar's Today (a pill on a phone). It sticks right under the top bar, and a day with no tasks is its heading alone.",
+        "section": "components"
+      },
+      {
+        "name": "The To Plan Rule",
+        "body": "On a phone, tasks without a date wait in a \"To plan\" sheet over the tab bar; \"+\" on a row schedules it for the chosen day. Desktop keeps the Plan side panel.",
+        "section": "components"
+      },
+      {
+        "name": "The Priority Ring Rule",
+        "body": "Priority shows only as the checkbox ring; rows carry no priority text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Detail Blocks Rule",
+        "body": "Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. The body never repeats the date, project or priority that the header and foot already hold; a repeat shows as its own plate under When. The date is cleared from its picker (\"No date\"), not from a button beside it. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels, a sub-task) is a plain accent link (\"Add a deadline\"), each starting on the same line. A task with no priority says \"No priority\", never \"Priority 4\". On a phone the header drops the previous/next arrows and the title sits on the column's edge at 22px.",
+        "section": "components"
+      },
+      {
+        "name": "The Settings Nav Rule",
+        "body": "Settings is its own window: on a wide screen 1000×740 with no title bar, \"Settings\" heading the grouped section list on the left on the page grey (version at its foot), and one section on the right under its own title and close. Each group is a caps label over one bordered card of rows (12×16px, label 14px, hint 12.5px under it, control on the right). On a phone there is no section list: every section is in one scroll, named in caps over its cards, and touch screens leave out Keyboard.",
+        "section": "components"
+      },
+      {
+        "name": "The Tinted Plate Rule",
+        "body": "On a hovered, open or selected row dates take their deeper shades (`--due-fg`, `--accent-text`), and on the accent's soft tint muted text becomes `--text-2`: everything keeps 4.5:1. What sits on a fill of `--accent` is `--on-today`: white in the light theme, near-black in the dark one.",
         "section": "colors"
       },
       {
         "name": "The Two Dates Rule",
-        "body": "Only overdue (red) and today (green) carry date colour. Future dates are grey; if everything is coloured, nothing is urgent.",
+        "body": "Only overdue (red) and today (blue) carry date colour, and only on open tasks: a done task is never overdue. The Completed log says when a task was done, not when it was due.",
         "section": "colors"
       },
       {
-        "name": "The One Family Rule",
-        "body": "Inter only. No display serif, no mono for data, no second sans. Weight and size do the work.",
+        "name": "The Plain Meta Rule",
+        "body": "Project and labels in a row's meta are plain text at the meta size (12.5px), not tinted plates; a project leads with its colour dot. A row's time is the same size, set apart by weight and tabular figures. The priority has no meta of its own: the ring shows it and the checkbox's label speaks it.",
         "section": "typography"
       },
       {
-        "name": "The Rem Rule",
-        "body": "Every size is in `rem`, including titles and badge text. Body text at 0.875rem is the anchor; browser or OS text scaling must enlarge the whole UI without breaking the row rhythm.",
+        "name": "The Grey Field Rule",
+        "body": "Quick add, the task description and the comment field are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring. A field on the page grey (Search) is a white plate instead; dialog forms keep bordered inputs.",
+        "section": "components"
+      },
+      {
+        "name": "The Active Place Rule",
+        "body": "The sidebar's current place is the accent's soft tint with the accent text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Caps Label Rule",
+        "body": "Small block headings (the task panel's blocks, Calendar's day labels) are uppercase, 12px, bold, letter-spaced, muted.",
         "section": "typography"
       },
       {
-        "name": "The Twenty-Pixel Line Rule",
-        "body": "A task title occupies a 20px line at rest and 22px on a phone. Checkboxes and hover actions centre on that first line, never on the whole row.",
-        "section": "typography"
+        "name": "The Dark Toast Rule",
+        "body": "A toast is the ink colour with the page colour as text.",
+        "section": "colors"
       },
       {
-        "name": "The One Column Rule",
-        "body": "Reading and task work happen in one centred column; Today's Inbox rail sits beside it, never inside it. The board scrolls horizontally. The month calendar can use up to 1600px; when its container is under 720px it turns into the phone calendar (a month card with dots, then the selected day's agenda).",
+        "name": "The One Grid Rule",
+        "body": "Every padding, margin and gap is a `--sp-*` token (4px steps with 2, 6, 10 and 14 between); control heights are 24, 28, 32, 36, 40 or 44px; corners are a `--r-*` token; tracking is a `--ls-*` token; line height is a `--lh-*` token (three ratios for wrapping text, the title's, and fixed lines for rows); colours are the theme's variables, a project's colour falling back to `DEFAULT_COLOR`. A raw px value is left only for geometry (an offset, a hairline, a fixed width).",
         "section": "layout"
       },
       {
-        "name": "The List Card Rule",
-        "body": "Each list (a day, a section) is one card with a 1px hairline edge and 12px corners; its rows take 10px by 14px padding, a 20px title line and a hairline between them. Do not add air to a list to make it feel \"premium\"; a task app earns trust by showing more of the work.",
+        "name": "The Board Rule",
+        "body": "Board columns are all one width (280px, the first without its left padding narrower by it so the cards match), split by hairlines; \"Add section\" after them is only as wide as its button.",
         "section": "layout"
       },
       {
-        "name": "The Flat Page Rule",
-        "body": "Rows, sections and board cards have no shadow at rest. If something casts a shadow, it floats.",
-        "section": "elevation"
+        "name": "The Centred Column Rule",
+        "body": "A list (Today, Upcoming, Inbox, a project's list, Labels, Completed, Search) is a column of up to 860px, its head and quick add with it, centred in the room beside the sidebar and the docked task panel. Calendar and boards take the full width, so their title starts at the left: the change says the view is a wide one.",
+        "section": "layout"
       },
       {
-        "name": "The Shadow Follows the Hairline Rule",
-        "body": "No floating shadow without its 1px outline. The line keeps the edge legible when the shadow is soft or the background is dark.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Wash, Not Lift Rule",
-        "body": "Hover on a row or board card is a grey wash (`#f2f4f6`, dark `#22272e`); only a summary tile lifts. Never animate layout to fake depth.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Radius Follows Size Rule",
-        "body": "Small objects get 6px, rows 10px, cards and tiles 12–14px, full surfaces 16–18px, toolbar controls a full pill.",
-        "section": "shapes"
+        "name": "The Type Scale Rule",
+        "body": "Every font size comes from the `--fs-*` tokens in px (10, 11, 12, 12.5, 13, 13.5, 14, 15, 17, 20, 22, 24), the same on every screen: titles 24px, task titles and section heads 15px, body 14px, controls and chips 13px, meta 12.5px, caps labels and tab labels 12px. No phone-only enlargement, and the app does not scale text from the system font size.",
+        "section": "typography"
       }
     ],
-    "dos": [
-      "Do keep Signal Blue for action, selection, focus and links, plus the selected day in Upcoming and the board.",
-      "Do keep the page white and rows flat; group with headings and space, not cards.",
-      "Do tint a chip in its own colour and keep dates and counts as plain text.",
-      "Do keep the toolbar as islands and the sidebar as a floating card on desktop.",
-      "Do keep the task row compact (8px padding, 20px title line) and grow it only for touch.",
-      "Do size everything in `rem` and centre the checkbox and hover actions on the title's first line.",
-      "Do give touch a 44px target and one persistent row action instead of hover-only controls.",
-      "Do switch to faded transitions under `prefers-reduced-motion` while keeping colour and state feedback."
-    ],
+    "dos": [],
     "donts": [
-      "Don't use Signal Blue as decoration, a section marker or a P3 priority ring; P3 is indigo so it cannot be mistaken for focus.",
-      "Don't colour future dates; only overdue (red) and today (green) carry colour.",
-      "Don't put cards or hairlines around and between list rows, or shadows on board cards at rest.",
-      "Don't add gradients beyond the sidebar's wash, glass blur, glows, 3D illustrations or a second typeface.",
-      "Don't use pure black for text; light-theme ink is navy `#0a2540`, dark-theme body text is `#dcdee1`.",
-      "Don't rely on hover for actions on touch, and don't shrink touch targets below 44px.",
+      "Don't add gradients, glass blur, glows or a second accent (masks for fades and progress rings are geometry, not decoration).",
+      "Don't copy another task app's look or name it as the model.",
+      "Don't give each row its own card, or put shadows on list cards at rest.",
+      "Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum).",
+      "Don't enlarge type for phones or override a `--fs-*` size with a fixed one; pick the token for the element's kind.",
       "Don't replace the app's line icons with filled, coloured or emoji icons."
     ]
   }

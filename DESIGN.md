@@ -136,7 +136,7 @@ components:
     padding: "4px 10px"
   nav-item-active:
     backgroundColor: "{colors.accent-soft}"
-    textColor: "{colors.accent}"
+    textColor: "{colors.accent-text}"
   list-card:
     backgroundColor: "{colors.surface}"
     border: "1px solid {colors.hairline}"
@@ -203,9 +203,9 @@ components:
     gap: "8px"
   segmented:
     backgroundColor: "{colors.plate-grey} (dark {colors.dark-plate})"
-    chosen: "{colors.surface} (dark {colors.dark-page})"
+    chosen: "{colors.surface} (dark #33333d, --panel-strong)"
     rounded: "{rounded.s}"
-    padding: "3px"
+    padding: "2px"
   today-pill:
     backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.accent-text}"
@@ -245,7 +245,7 @@ Rules:
 - The Upcoming Strip Rule. Upcoming's sticky week strip is Calendar's week: caps weekdays, the numbers on discs with the chosen one filled in the accent, project-coloured dots, and Calendar's Today (a pill on a phone). It sticks right under the top bar, and a day with no tasks is its heading alone.
 - The To Plan Rule. On a phone, tasks without a date wait in a "To plan" sheet over the tab bar; "+" on a row schedules it for the chosen day. Desktop keeps the Plan side panel.
 - The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
-- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. The body never repeats the date, project or priority that the header and foot already hold; a repeat shows as its own plate under When. The date is cleared from its picker ("No date"), not from a button beside it. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels, a sub-task) is a plain accent link ("Add a deadline"), each starting on the same line. A task with no priority says "No priority", never "Priority 4". On a phone the header drops the previous/next arrows and the title sits on the column's edge at 26px.
+- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. The body never repeats the date, project or priority that the header and foot already hold; a repeat shows as its own plate under When. The date is cleared from its picker ("No date"), not from a button beside it. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels, a sub-task) is a plain accent link ("Add a deadline"), each starting on the same line. A task with no priority says "No priority", never "Priority 4". On a phone the header drops the previous/next arrows and the title sits on the column's edge at 22px.
 - The Settings Nav Rule. Settings is its own window: on a wide screen 1000×740 with no title bar, "Settings" heading the grouped section list on the left on the page grey (version at its foot), and one section on the right under its own title and close. Each group is a caps label over one bordered card of rows (12×16px, label 14px, hint 12.5px under it, control on the right). On a phone there is no section list: every section is in one scroll, named in caps over its cards, and touch screens leave out Keyboard.
 - The Tinted Plate Rule. On a hovered, open or selected row dates take their deeper shades (`--due-fg`, `--accent-text`), and on the accent's soft tint muted text becomes `--text-2`: everything keeps 4.5:1. What sits on a fill of `--accent` is `--on-today`: white in the light theme, near-black in the dark one.
 - The Two Dates Rule. Only overdue (red) and today (blue) carry date colour, and only on open tasks: a done task is never overdue. The Completed log says when a task was done, not when it was due.

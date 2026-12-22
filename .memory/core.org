@@ -65,6 +65,7 @@
 - Android: ./gradlew testDebugUnitTest в android/ (Robolectric), сначала npm run build && npx cap sync android
 - Проверка типов тестов: npx tsc -p tests/tsconfig.json; минимум для любой правки — npm run typecheck
 - contract.yml на push и PR гоняет всё это (в main — кроме правок только в .memory/, docs/ и *.md); job «OpenTodo latest» только предупреждает
+- Тесты запускаются с --test-force-exit: таймеры стора иначе держат процесс до 30 с
 
 * fact-006 Как выпускать релиз
 :PROPERTIES:

@@ -93,6 +93,7 @@
 :ID: task-010
 :CREATED: [2026-12-22]
 :END:
+- Проверить на Mac: самообновление, клик по уведомлению, Done и Snooze; Windows проверена в CI, кроме клика по уведомлению
 
 * DONE task-011 Tauri: обновления внутри приложения (ключ подписи, переход с Electron)
 :PROPERTIES:
@@ -100,12 +101,14 @@
 :CREATED: [2026-12-22]
 :CLOSED: [2026-12-22]
 :END:
+- Windows проверена в CI; на macOS установка обновления новой версией ещё не проверена: [[id:task-010]]
 
 * TODO task-012 Tauri: macOS — клик по уведомлению, кнопки Done и Snooze
 :PROPERTIES:
 :ID: task-012
 :CREATED: [2026-12-22]
 :END:
+- Код написан (src-tauri/src/notify_mac.rs); в CI 22.12 ни запрос разрешения, ни напоминание не появились, причина не выяснена
 
 * DONE task-013 Tauri: перенос сессии, outbox и настроек из профиля Electron
 :PROPERTIES:

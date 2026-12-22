@@ -164,3 +164,14 @@
 :END:
 - Сделано: src-tauri, мост src/lib/tauri.ts, контракт-тесты через Rust 62/62, проверено под Xvfb: вход, live-канал, напоминание, трей
 - Осталось: новые задачи Tauri в tasks.org
+
+* log-018 [2026-12-22] Всё приложение на Tauri, обновления и на Android
+:PROPERTIES:
+:ID: log-018
+:CREATED: [2026-12-22]
+:END:
+- Сделано: Windows, macOS, Android на Tauri (виджет, будильник, Keystore — Java), Electron и Capacitor удалены из ветки claude/inspiring-einstein-kewee5; main и релизы прежние: [[id:dec-013]]
+- Проверено в CI: обновление с 0.11.15 с переносом входа, outbox и темы на всех трёх; самообновление — Windows; будильник и Back — Android
+- Добавлено обновление внутри Android-приложения: [[id:dec-014]]; тест в эмуляторе ещё идёт
+- Урок: подпись обновления привязана к версии (requireSignedVersion); раннеры macOS снимают из очереди через 15 мин: [[id:fact-009]]
+- Осталось: на macOS не проверены уведомления и самообновление: [[id:task-010]], [[id:task-012]]; разовый тест .github/upgrade-test и upgrade.yml потом удалить

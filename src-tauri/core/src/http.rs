@@ -40,11 +40,13 @@ pub enum StreamMessage {
     },
 }
 
+pub(crate) fn builder() -> ClientBuilder {
+    tls(Client::builder()).user_agent("OpenDoist").connect_timeout(Duration::from_secs(30))
+}
+
 pub fn client() -> reqwest::Result<Client> {
-    tls(Client::builder())
-        .user_agent("OpenDoist")
+    builder()
         .redirect(redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(30))
         // Between two pieces of a response, so it also ends a live channel gone silent.
         .read_timeout(Duration::from_secs(300))
         .build()

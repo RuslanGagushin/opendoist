@@ -1,6 +1,6 @@
-// In-app updates for the desktop app. The Rust side checks the project's
+// In-app updates. The Rust side checks the project's
 // GitHub releases and downloads the installer; Settings starts the check, the
-// download and the restart. Here we only turn the news into a toast, so the user
+// download and the installation. Here we only turn the news into a toast, so the user
 // hears about a new version without opening Settings.
 import { useStore } from '../store/store';
 import { t } from './i18n';

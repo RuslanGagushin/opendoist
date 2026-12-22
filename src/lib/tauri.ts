@@ -51,7 +51,7 @@ async function importLegacy() {
 export async function installTauri(): Promise<void> {
   const android = /\bAndroid\b/.test(navigator.userAgent);
   const imported = importLegacy().catch(report); // tried again at the next start
-  const onStream = await channel<StreamMessage>('stream');
+  const [onStream, onUpdate] = await Promise.all([channel<StreamMessage>('stream'), channel<UpdateState>('update')]);
   const opening = new Map<string, Promise<unknown>>();
   const common: Native = {
     platform: android ? 'android' : 'desktop',
@@ -65,6 +65,11 @@ export async function installTauri(): Promise<void> {
       opening.delete(id);
     },
     onStream,
+    getUpdateState: () => call('update_state'),
+    checkForUpdates: () => call('check_update'),
+    downloadUpdate: () => call('download_update'),
+    installUpdate: () => call('install_update'),
+    onUpdate,
   };
 
   if (android) {
@@ -76,10 +81,9 @@ export async function installTauri(): Promise<void> {
       saveSession: inTurn((value) => call('plugin:opendoist|set_session', { value })),
     };
   } else {
-    const [session, onNotifyAction, onUpdate] = await Promise.all([
+    const [session, onNotifyAction] = await Promise.all([
       call<{ secure: boolean; value: string | null }>('load_session'),
       channel<NotifyAction>('notify-action'),
-      channel<UpdateState>('update'),
     ]);
     window.otNative = {
       ...common,
@@ -94,11 +98,6 @@ export async function installTauri(): Promise<void> {
       onNotifyAction,
       getSettings: () => call('get_settings'),
       setSettings: (patch) => call('set_settings', { patch }),
-      getUpdateState: () => call('update_state'),
-      checkForUpdates: () => call('check_update'),
-      downloadUpdate: () => call('download_update'),
-      installUpdate: () => call('install_update'),
-      onUpdate,
     };
   }
   await imported;

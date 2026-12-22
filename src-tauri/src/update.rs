@@ -1,12 +1,12 @@
-//! Updates from the project's GitHub releases, signed with the project's key (scripts/release.mjs).
-//! Builds without the public key, such as local ones, do not update themselves.
+//! Updates from the project's GitHub releases (scripts/release.mjs). Builds without the project's
+//! keys, such as local ones, do not update themselves.
 use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_updater::{Update, UpdaterExt};
 
+use self::platform::Found;
 use crate::window::MAIN;
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -35,14 +35,13 @@ pub struct Shown {
 
 pub struct Updates {
     shown: Mutex<Shown>,
-    /// The version found, and its verified installer once downloaded.
-    found: Mutex<Option<(Update, Vec<u8>)>>,
+    /// The version found, with its installer once downloaded.
+    found: Mutex<Option<Found>>,
 }
 
 impl Updates {
     pub fn new(app: &AppHandle) -> Self {
-        let key = app.config().plugins.0.get("updater").and_then(|u| u["pubkey"].as_str());
-        let supported = !tauri::is_dev() && key.is_some_and(|k| !k.is_empty());
+        let supported = !tauri::is_dev() && platform::supported(app);
         let shown = Shown {
             status: if supported { Status::Idle } else { Status::Unsupported },
             current_version: app.package_info().version.to_string(),
@@ -92,16 +91,10 @@ pub fn update_state(updates: State<'_, Updates>) -> Shown {
 #[tauri::command]
 pub async fn check_update(app: AppHandle, updates: State<'_, Updates>) -> Result<Shown, ()> {
     if updates.begin(&app, &[Status::Idle, Status::Current, Status::Available, Status::Error], Status::Checking) {
-        let found = match app.updater_builder().timeout(Duration::from_secs(30)).build() {
-            Ok(updater) => updater.check().await,
-            Err(e) => Err(e),
-        };
-        match found {
-            Ok(Some(mut update)) => {
-                // The time for the check would also end the download.
-                update.timeout = Some(Duration::from_secs(15 * 60));
-                let version = update.version.clone();
-                *updates.found.lock().unwrap() = Some((update, Vec::new()));
+        match platform::check(&app).await {
+            Ok(Some(found)) => {
+                let version = found.version();
+                *updates.found.lock().unwrap() = Some(found);
                 updates.change(&app, |s| {
                     s.status = Status::Available;
                     s.version = Some(version);
@@ -119,7 +112,7 @@ pub async fn check_update(app: AppHandle, updates: State<'_, Updates>) -> Result
 
 #[tauri::command]
 pub async fn download_update(app: AppHandle, updates: State<'_, Updates>) -> Result<(), ()> {
-    let Some(update) = updates.found.lock().unwrap().as_ref().map(|(update, _)| update.clone()) else { return Ok(()) };
+    let Some(mut found) = updates.found.lock().unwrap().clone() else { return Ok(()) };
     if !updates.begin(&app, &[Status::Available], Status::Downloading) {
         return Ok(());
     }
@@ -131,10 +124,9 @@ pub async fn download_update(app: AppHandle, updates: State<'_, Updates>) -> Res
             updates.change(&app, |s| s.percent = percent);
         }
     };
-    // Checks the signature before it answers.
-    match update.download(progress, || {}).await {
-        Ok(bytes) => {
-            *updates.found.lock().unwrap() = Some((update, bytes));
+    match found.download(progress).await {
+        Ok(()) => {
+            *updates.found.lock().unwrap() = Some(found);
             updates.change(&app, |s| {
                 s.status = Status::Ready;
                 s.percent = 100;
@@ -145,17 +137,15 @@ pub async fn download_update(app: AppHandle, updates: State<'_, Updates>) -> Res
     Ok(())
 }
 
-/// Installs the downloaded version and starts it.
+/// Installs the downloaded version. On the desktop it then starts; Android asks the user first.
 #[tauri::command(async)]
 pub fn install_update(app: AppHandle, updates: State<'_, Updates>) {
     if updates.status() != Status::Ready {
         return;
     }
-    let Some((update, bytes)) = updates.found.lock().unwrap().take() else { return };
-    // On Windows this ends the app: the installer replaces it and starts it again.
-    match update.install(bytes) {
-        Ok(()) => app.restart(),
-        Err(e) => updates.fail(&app, e),
+    let Some(found) = updates.found.lock().unwrap().clone() else { return };
+    if let Err(e) = found.install(&app) {
+        updates.fail(&app, e);
     }
 }
 
@@ -168,4 +158,109 @@ pub fn check_soon(app: AppHandle) {
         let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_secs(20))).await;
         let _ = check_update(app.clone(), app.state()).await;
     });
+}
+
+/// Tauri's updater. It accepts only what is signed with the project's key for that very version.
+#[cfg(not(target_os = "android"))]
+mod platform {
+    use std::time::Duration;
+
+    use tauri::AppHandle;
+    use tauri_plugin_updater::{Update, UpdaterExt};
+
+    #[derive(Clone)]
+    pub struct Found {
+        update: Update,
+        installer: Vec<u8>,
+    }
+
+    pub fn supported(app: &AppHandle) -> bool {
+        let key = app.config().plugins.0.get("updater").and_then(|u| u["pubkey"].as_str());
+        key.is_some_and(|k| !k.is_empty())
+    }
+
+    pub async fn check(app: &AppHandle) -> Result<Option<Found>, String> {
+        let updater = app.updater_builder().timeout(Duration::from_secs(30)).build().map_err(|e| e.to_string())?;
+        let found = updater.check().await.map_err(|e| e.to_string())?;
+        Ok(found.map(|mut update| {
+            // The time for the check would also end the download.
+            update.timeout = Some(Duration::from_secs(15 * 60));
+            Found { update, installer: Vec::new() }
+        }))
+    }
+
+    impl Found {
+        pub fn version(&self) -> String {
+            self.update.version.clone()
+        }
+
+        /// Checks the signature, too.
+        pub async fn download(&mut self, progress: impl FnMut(usize, Option<u64>)) -> Result<(), String> {
+            self.installer = self.update.download(progress, || {}).await.map_err(|e| e.to_string())?;
+            Ok(())
+        }
+
+        pub fn install(self, app: &AppHandle) -> Result<(), String> {
+            // On Windows this ends the app: the installer replaces it and starts it again.
+            self.update.install(self.installer).map_err(|e| e.to_string())?;
+            app.restart()
+        }
+    }
+}
+
+/// The release's APK, handed to Android's own installer.
+#[cfg(target_os = "android")]
+mod platform {
+    use std::fs;
+    use std::path::PathBuf;
+
+    use opendoist_core::release::{self, Release};
+    use tauri::{AppHandle, Manager};
+
+    #[derive(Clone)]
+    pub struct Found {
+        release: Release,
+        apk: PathBuf,
+    }
+
+    /// Set by CI together with the release key: Android refuses an APK signed with another one.
+    pub fn supported(_app: &AppHandle) -> bool {
+        option_env!("OPENDOIST_UPDATES").is_some_and(|v| !v.is_empty())
+    }
+
+    pub async fn check(app: &AppHandle) -> Result<Option<Found>, String> {
+        let feed = app.config().plugins.0.get("updater").and_then(|u| u["endpoints"][0].as_str()).ok_or("no feed")?;
+        let release = release::newer(feed, &app.package_info().version).await?;
+        // The folder that res/xml/file_paths.xml lets the installer read.
+        let folder = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("updates");
+        let apk = release.as_ref().map(|r| folder.join(format!("OpenDoist-{}.apk", r.version)));
+        // Installed already, or replaced by a newer one.
+        for old in fs::read_dir(&folder).into_iter().flatten().flatten() {
+            if Some(old.path()) != apk {
+                let _ = fs::remove_file(old.path());
+            }
+        }
+        Ok(release.zip(apk).map(|(release, apk)| Found { release, apk }))
+    }
+
+    impl Found {
+        pub fn version(&self) -> String {
+            self.release.version.to_string()
+        }
+
+        /// Nothing to do when it was downloaded before: Android may end the app when the user
+        /// allows it to install.
+        pub async fn download(&mut self, progress: impl FnMut(usize, Option<u64>)) -> Result<(), String> {
+            if self.apk.exists() {
+                return Ok(());
+            }
+            self.apk.parent().map(fs::create_dir_all).transpose().map_err(|e| e.to_string())?;
+            let url = self.release.android.as_deref().ok_or("no APK")?;
+            release::download(url, &self.apk, progress).await
+        }
+
+        pub fn install(self, app: &AppHandle) -> Result<(), String> {
+            crate::android::install(app, &self.apk)
+        }
+    }
 }

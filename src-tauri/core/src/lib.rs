@@ -3,4 +3,5 @@
 //! No Tauri here, so the contract tests can run the very same code (examples/bridge.rs).
 pub mod http;
 pub mod legacy;
+pub mod release;
 pub mod reminders;

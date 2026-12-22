@@ -2685,6 +2685,7 @@ dependencies = [
  "reqwest",
  "rustls",
  "rusty-leveldb",
+ "semver",
  "serde",
  "serde_json",
  "tokio",

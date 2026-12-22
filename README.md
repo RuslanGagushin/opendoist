@@ -105,7 +105,7 @@ The client keeps a local copy of your data. Changes appear immediately and go in
 - **Completion.** Undo a completion, work with recurring tasks, and complete subtasks along with their parent.
 - **Appearance.** Light and dark themes, an English interface, and a mobile layout with a slide-out menu, floating add button, and bottom sheet.
 - **Offline status.** See how many changes are pending, when the last sync ran, and use **Try again** to retry. The server address appears under your account name.
-- **Desktop updates.** The app checks GitHub Releases after startup. Download and restart from **Settings → Updates**.
+- **Updates.** The app checks GitHub Releases after startup. Download and install from **Settings → Updates**.
 - **Global shortcuts.** `Q` or `A` adds a task, `/` opens search, `M` opens the menu, `G` followed by `I`, `T`, `U`, or `V` jumps to a view, `Ctrl+B` toggles the sidebar, and `?` opens the shortcut list.
 - **Task list shortcuts.** Move with `J`, `K`, or the arrow keys. Press `Enter` to open, `Space` or `C` to complete, `E` to edit, `T` to change the date, `1`–`4` to set priority, `.` to open the menu, or `Delete` to remove a task. Use `X`, `Shift` with the arrow keys, or `Shift`-click to select multiple tasks and apply actions from the bar at the bottom.
 
@@ -244,10 +244,11 @@ For an existing tag, select **Actions → Release → Run workflow**. If the art
 
 ### In-app updates
 
-The installed desktop app checks GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version.
+The installed app checks GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version.
 
-- Automatic updates are available in installed Windows and macOS builds made with the update key. The browser, Android, and `npm run desktop:dev` show the current version only.
+- Updates work in installed Windows and macOS builds made with the update key and in release-signed APKs. Other builds and the browser do not update themselves.
 - The app checks the signature of the download before offering **Restart and install**. Quitting normally does not install it.
+- On Android, **Install** opens the system installer, which asks you to confirm. The first time, Android also asks you to allow OpenDoist to install apps. Android accepts only an APK signed with the same key as the installed app.
 - **Release** publishes `latest.json` for the app. Versions up to 0.11 update from `latest.yml` on Windows and from `mac-update.json` with the ZIP on macOS, so keep publishing those while such versions are in use.
 
 ## Android widget

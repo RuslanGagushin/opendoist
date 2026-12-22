@@ -3,6 +3,7 @@
 //! (gen/android/app/src/main/java).
 mod legacy;
 mod net;
+mod update;
 mod window;
 
 #[cfg(target_os = "android")]
@@ -15,8 +16,6 @@ mod notify_mac;
 mod session;
 #[cfg(not(target_os = "android"))]
 mod settings;
-#[cfg(not(target_os = "android"))]
-mod update;
 
 use tauri::Manager;
 
@@ -30,10 +29,21 @@ fn start() {
 pub fn run() {
     tauri::Builder::default()
         .plugin(android::init())
-        .invoke_handler(tauri::generate_handler![net::request, net::stream_open, net::stream_close, legacy::legacy_storage])
+        .invoke_handler(tauri::generate_handler![
+            net::request,
+            net::stream_open,
+            net::stream_close,
+            legacy::legacy_storage,
+            update::update_state,
+            update::check_update,
+            update::download_update,
+            update::install_update,
+        ])
         .setup(|app| {
             app.manage(net::Net::new()?);
+            app.manage(update::Updates::new(app.handle()));
             window::create(app.handle(), true)?;
+            update::check_soon(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

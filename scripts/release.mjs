@@ -144,7 +144,8 @@ function feeds(folder, released) {
   for (const [platform, name] of [['windows-x86_64', setup], ['darwin-aarch64', app]]) {
     platforms[platform] = { signature: readFileSync(at(name + '.sig'), 'utf8').trim(), url: url(name) };
   }
-  writeFileSync(at('latest.json'), JSON.stringify({ version: released, pub_date: date, platforms }, null, 2) + '\n');
+  const android = url(`${productName}-${released}.apk`); // src-tauri/core/src/release.rs
+  writeFileSync(at('latest.json'), JSON.stringify({ version: released, pub_date: date, platforms, android }, null, 2) + '\n');
 
   // What electron-updater reads.
   const sha512 = createHash('sha512').update(readFileSync(at(setup))).digest('base64');

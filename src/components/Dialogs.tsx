@@ -491,7 +491,7 @@ function NotificationSettings() {
   );
 }
 
-/** In-app updates from the project's GitHub releases (desktop). */
+/** In-app updates from the project's GitHub releases. */
 function UpdateSettings() {
   const native = window.otNative;
   const [state, setState] = useState<UpdateState | null>(null);
@@ -509,7 +509,6 @@ function UpdateSettings() {
   }, []);
 
   if (!supported) {
-    // Android ships without the desktop updater: an in-app update section would be a lie.
     if (androidNotifications.available()) return null;
     return (
       <SettingsGroup title="updates">
@@ -545,7 +544,7 @@ function UpdateSettings() {
         )}
         {status === 'ready' && (
           <button className="btn primary" onClick={() => void native?.installUpdate?.()}>
-            <Icon name="refresh" size={16} /> {t('updateInstall')}
+            <Icon name="refresh" size={16} /> {t(native?.platform === 'android' ? 'updateInstallAndroid' : 'updateInstall')}
           </button>
         )}
       </SettingsRow>
@@ -590,8 +589,6 @@ export function SettingsHost() {
   const [tab, setTab] = useState<Key>('account');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
-  // Android ships without the desktop updater, so it has no Updates section.
-  const groups = SETTINGS_TABS.map((g) => g.filter((x) => x.id !== 'updates' || !androidNotifications.available()));
   // One section shows at a time, picked in the list: on the left on a wide screen, a row of chips on a phone.
   const pane = (id: Key, children: React.ReactNode) => (
     <div className={'settings-pane' + (tab === id ? ' on' : '')} key={id} role="tabpanel" aria-labelledby={'settings-tab-' + id}>
@@ -609,7 +606,7 @@ export function SettingsHost() {
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t('settings')}>
           <h2 className="settings-nav-title">{t('settings')}</h2>
-          {groups.map((g, i) => (
+          {SETTINGS_TABS.map((g, i) => (
             <div className="settings-nav-group" key={i}>
               {g.map((x) => (
                 <button

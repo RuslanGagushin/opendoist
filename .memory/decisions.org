@@ -133,3 +133,15 @@
 - Отвергнуто: Tauri 3 — ещё alpha
 - 22.12, просьба пользователя: Android тоже на Tauri; виджет, будильник и Keystore остаются на Java (OpenDoistPlugin.java)
 - Electron и Capacitor удалены; старые версии обновляются через latest.yml (Windows) и mac-update.json с ZIP (macOS), данные переносит src-tauri/src/legacy.rs
+
+* dec-014 Обновление внутри приложения и на Android
+:PROPERTIES:
+:ID: dec-014
+:CREATED: [2026-12-22]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Почему: просьба пользователя 22.12
+- Приложение читает android из latest.json, качает APK и открывает системный установщик; подтверждает пользователь
+- Подлинность APK проверяет сам Android по ключу подписи; включено только в сборках с ключом (OPENDOIST_UPDATES в build.yml)
+- Код: src-tauri/core/src/release.rs, src-tauri/src/update.rs; первую версию на Tauri ставить вручную

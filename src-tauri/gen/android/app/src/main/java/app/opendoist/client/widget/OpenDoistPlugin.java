@@ -17,8 +17,11 @@ import android.view.Window;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+
+import java.io.File;
 
 import org.json.JSONArray;
 
@@ -69,6 +72,29 @@ public class OpenDoistPlugin extends Plugin {
             call.resolve();
         } catch (ActivityNotFoundException e) {
             call.reject("no browser");
+        }
+    }
+
+    /** A downloaded update: Android's installer asks the user, and first for the right to install. */
+    @Command
+    public void installApk(Invoke call) {
+        File apk = new File(call.getArgs().getString("path"));
+        Uri uri;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apk);
+        } else {
+            // The installer of Android 6 reads files only.
+            apk.getParentFile().setExecutable(true, false);
+            apk.setReadable(true, false);
+            uri = Uri.fromFile(apk);
+        }
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("no installer");
         }
     }
 

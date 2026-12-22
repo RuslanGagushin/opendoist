@@ -81,7 +81,7 @@ jobs:
           git worktree add -q ../old v0.11.15 2>/dev/null || { git fetch -q origin tag v0.11.15 && git worktree add -q ../old v0.11.15; }
           (cd ../old && npm ci --silent && npx vite build >/dev/null && npx cap sync android >/dev/null && cd android && chmod +x gradlew && ./gradlew -q assembleDebug)
           rustup target add x86_64-linux-android
-          NDK_HOME="$ANDROID_NDK_LATEST_HOME" npm run tauri -- android build --debug --apk --target x86_64 --ci
+          OPENDOIST_UPDATES=1 NDK_HOME="$ANDROID_NDK_LATEST_HOME" npm run tauri -- android build --debug --apk --target x86_64 --ci --config '{"plugins":{"updater":{"endpoints":["http://10.0.2.2:18090/latest.json"]}}}'
           cp ../old/android/app/build/outputs/apk/debug/app-debug.apk old.apk
           cp src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk new.apk
           git clone -q --depth 1 --branch "$(cat tests/contract/opentodo-version)" https://github.com/OpenTodoApp/OpenTodo "$RUNNER_TEMP/ot"

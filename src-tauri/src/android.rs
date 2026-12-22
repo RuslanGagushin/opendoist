@@ -1,5 +1,7 @@
 //! The parts of the Android app written in Java: the home-screen widget, the reminder alarms, the
 //! session in the Keystore. The page calls them directly (`plugin:opendoist|…`, src/lib/widget.ts).
+use std::path::Path;
+
 use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
 use tauri::{AppHandle, Manager, Url, Wry};
 
@@ -12,6 +14,11 @@ pub fn init() -> TauriPlugin<Wry> {
             Ok(())
         })
         .build()
+}
+
+/// Opens Android's installer, which asks the user.
+pub fn install(app: &AppHandle, apk: &Path) -> Result<(), String> {
+    app.state::<Java>().0.run_mobile_plugin::<()>("installApk", serde_json::json!({ "path": apk })).map_err(|e| e.to_string())
 }
 
 /// Opens a link in the phone's browser.

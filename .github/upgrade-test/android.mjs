@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { evaluate, root, sleep, startServer, until } from './lib.mjs';
+import { evaluate, feed, root, sleep, startServer, until } from './lib.mjs';
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
 const id = 'app.opendoist.client';
@@ -64,5 +64,49 @@ adb('shell', 'cmd', 'statusbar', 'collapse');
 start();
 await sleep(4);
 shot('3-again.png');
+// The update: the same APK, called 9.0.0.
+mkdirSync(join(root, 'release'), { recursive: true });
+copyFileSync(process.argv[3], join(root, 'release/OpenDoist-9.0.0.apk'));
+writeFileSync(join(root, 'release/latest.json'), JSON.stringify({ version: '9.0.0', platforms: {}, android: 'http://10.0.2.2:18090/OpenDoist-9.0.0.apk' }));
+const asked = [];
+feed(asked);
+const state = (command = 'getUpdateState') => page(`window.otNative.${command}()`);
+console.log(JSON.stringify(await state('checkForUpdates')));
+await state('downloadUpdate');
+await until('update ready', 60, async () => { const s = await state(); if (s.error) throw new Error(s.error); return s.status === 'ready'; });
+const installed = () => adb('shell', 'dumpsys', 'package', id).match(/lastUpdateTime=(.*)/)[1];
+const before = installed();
+// Taps the first of these buttons that is on the screen.
+const tap = (...names) => {
+  adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
+  const ui = adb('shell', 'cat', '/sdcard/ui.xml');
+  for (const name of names) {
+    const m = ui.match(new RegExp(`text="${name}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
+    if (!m) continue;
+    const [x1, y1, x2, y2] = m.slice(1).map(Number);
+    adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+    return console.log('tapped', name), true;
+  }
+  return false;
+};
+await state('installUpdate');
+await sleep(4);
+shot('4-not-allowed.png');
+await until('Android asks for the right to install', 20, () => tap('Cancel'));
+await sleep(2);
+console.log('refused, still', (await state()).status);
+adb('shell', 'appops', 'set', id, 'REQUEST_INSTALL_PACKAGES', 'allow');
+await sleep(2);
+await state('installUpdate');
+await sleep(4);
+shot('5-confirm.png');
+await until('confirmed', 20, () => tap('Update', 'Install'));
+await until('installed', 60, () => installed() !== before);
+await sleep(3);
+shot('6-installed.png');
+start();
+await loaded();
+await until('still signed in', 30, async () => (await page('document.body.innerText')).includes('Today'));
+console.log('asked', asked);
 writeFileSync(join(root, 'shots/logcat.txt'), adb('logcat', '-d'));
 process.exit(0);

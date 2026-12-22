@@ -47,7 +47,8 @@
       "pubkey": "",
       "endpoints": [
         "https://github.com/RuslanGagushin/opendoist/releases/latest/download/latest.json"
-      ]
+      ],
+      "requireSignedVersion": true
     }
   }
 }

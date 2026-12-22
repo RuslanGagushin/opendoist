@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { evaluate, feed, root, seed, startServer, until } from './lib.mjs';
+import { evaluate, feed, root, seed, signAs9, startServer, until } from './lib.mjs';
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 const ps = (script) => execFileSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim();
@@ -38,11 +38,11 @@ shot('1-start.png');
 // The update: the same installer, called 9.0.0.
 const asked = [];
 const exe = `OpenDoist-Setup-${version}.exe`;
-writeFileSync(join(root, 'release/latest.json'), JSON.stringify({ version: '9.0.0', platforms: { 'windows-x86_64': { signature: readFileSync(setup + '.sig', 'utf8'), url: 'http://127.0.0.1:18090/' + exe } } }));
+writeFileSync(join(root, 'release/latest.json'), JSON.stringify({ version: '9.0.0', platforms: { 'windows-x86_64': { signature: await signAs9(exe), url: 'http://127.0.0.1:18090/' + exe } } }));
 feed(asked);
 console.log(JSON.stringify(await evaluate(9222, 'window.otNative.checkForUpdates()')));
 await evaluate(9222, 'window.otNative.downloadUpdate()');
-await until('update ready', 60, async () => (await evaluate(9222, 'window.otNative.getUpdateState()')).status === 'ready');
+await until('update ready', 60, async () => { const s = await evaluate(9222, 'window.otNative.getUpdateState()'); if (s.error) throw new Error(s.error); return s.status === 'ready'; });
 const pid = () => ps(`(Get-Process opendoist).Id -join ','`);
 const before = pid();
 await evaluate(9222, 'void window.otNative.installUpdate()');

@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { feed, root, seed, sleep, startServer, until } from './lib.mjs';
+import { feed, root, seed, signAs9, sleep, startServer, until } from './lib.mjs';
 
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-const sh = (c) => execFileSync('/bin/sh', ['-c', c], { encoding: 'utf8' }).trim();
+const sh = (c) => { try { return execFileSync('/bin/sh', ['-c', c], { encoding: 'utf8' }).trim(); } catch (e) { console.log(String(e).slice(0, 300)); return ''; } };
 const shot = (name) => sh(`screencapture -x ${join(root, 'shots', name)}`);
 const app = '/Applications/OpenDoist.app';
 
@@ -53,19 +53,37 @@ if (process.argv[2] === 'old-updater') {
   await sleep(28);
   shot('3-reminder.png');
   console.log('stderr:', sh('cat /tmp/od.err'));
-  console.log(sh(`log show --last 2m --style compact --predicate '(process == "usernoted" OR process == "NotificationCenter" OR process == "opendoist" OR process == "UserNotificationCenter") AND composedMessage CONTAINS[c] "opendoist"' | cut -c1-330 | tail -40`));
-  console.log(sh(`log show --last 2m --style compact --predicate 'process == "opendoist" AND subsystem CONTAINS "otification"' | cut -c1-330 | tail -25`));
+  console.log(sh(`perl -e 'alarm 90; exec @ARGV' log show --last 2m --style compact --predicate '(process == "usernoted" OR process == "NotificationCenter" OR process == "opendoist" OR process == "UserNotificationCenter") AND composedMessage CONTAINS[c] "opendoist"' | cut -c1-330 | tail -40`));
+  console.log(sh(`perl -e 'alarm 90; exec @ARGV' log show --last 2m --style compact --predicate 'process == "opendoist" AND subsystem CONTAINS "otification"' | cut -c1-330 | tail -25`));
   console.log(sh(`pgrep -fl "^/Applications/OpenDoist.app"`));
 
   const asked = [];
   const tar = `OpenDoist-${version}-arm64.app.tar.gz`;
-  writeFileSync(join(root, 'release/latest.json'), JSON.stringify({ version: '9.0.0', platforms: { 'darwin-aarch64': { signature: readFileSync(join(root, 'release', tar + '.sig'), 'utf8'), url: 'http://127.0.0.1:18090/' + tar } } }));
+  writeFileSync(join(root, 'release/latest.json'), JSON.stringify({ version: '9.0.0', platforms: { 'darwin-aarch64': { signature: await signAs9(tar), url: 'http://127.0.0.1:18090/' + tar } } }));
   feed(asked);
   const before = sh('pgrep -f "^/Applications/OpenDoist.app"');
   sh(`osascript -e 'tell application "OpenDoist" to quit'; sleep 2; open ${app}`);
   await until('update check', 60, () => asked.length);
   await sleep(2);
   shot('4-update.png');
+  const click = (name) => {
+    writeFileSync('/tmp/click.applescript', `tell application "System Events" to tell (first process whose bundle identifier is "app.opendoist.client")
+      repeat with e in (entire contents of window 1)
+        try
+          if role of e is "AXButton" and ((name of e as text) contains "${name}" or (description of e as text) contains "${name}") then
+            click e
+            return "clicked ${name}"
+          end if
+        end try
+      end repeat
+      return "no ${name}"
+    end tell`);
+    try { console.log(execFileSync('osascript', ['/tmp/click.applescript'], { encoding: 'utf8', timeout: 60_000 }).trim()); } catch (e) { console.log(String(e).slice(0, 400)); }
+  };
+  click('Update'); await sleep(2); click('Updates'); await sleep(2); click('Download update'); await sleep(8);
+  shot('5-ready.png');
+  click('Restart and install'); await sleep(10);
+  shot('6-updated.png');
   console.log('asked', asked, 'pids', before, sh('pgrep -f "^/Applications/OpenDoist.app"'));
   process.exit(0);
 }

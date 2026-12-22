@@ -47,7 +47,7 @@ shot('1-new.png');
 
 adb('shell', 'pm', 'grant', id, 'android.permission.POST_NOTIFICATIONS');
 adb('shell', 'appops', 'set', id, 'SCHEDULE_EXACT_ALARM', 'allow');
-const { json } = await server.post('/tasks', { title: 'Live task' });
+const { json } = await server.post('/tasks', { title: 'Live task', due: { date: new Date().toISOString().slice(0, 10) } });
 const task = json.task ?? json;
 await until('it arrives over the live channel', 12, async () => (await page(`document.body.innerText + JSON.stringify(Object.values(localStorage))`)).includes('Live task') || (await page(`fetch && document.body.innerText`)).includes('Live task')).catch((e) => console.log('NOT SEEN', e.message));
 await server.post('/reminders', { task_id: task.id, kind: 'absolute', fire_at: Date.now() + 45_000 });

@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { createPrivateKey } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -52,6 +53,18 @@ export async function evaluate(port, expression) {
   ws.close();
   if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
   return result.result.value;
+}
+
+/** Signs a file of release/ again, as version 9.0.0. */
+export async function signAs9(file) {
+  const source = readFileSync(join(root, 'scripts/release.mjs'), 'utf8').replace(/const \[command[\s\S]*$/, 'export { tauriKeys };');
+  writeFileSync(join(root, 'scripts/keys.mjs'), source);
+  const { tauriKeys } = await import('../../scripts/keys.mjs');
+  const keys = tauriKeys(createPrivateKey(Buffer.from(process.env.UPDATE_PRIVATE_KEY, 'base64').toString()));
+  const cli = join(root, 'node_modules/@tauri-apps/cli/tauri.js');
+  const env = { ...process.env, TAURI_SIGNING_PRIVATE_KEY: keys.secret, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' };
+  execFileSync(process.execPath, [cli, 'signer', 'sign', '--app-version', '9.0.0', join(root, 'release', file)], { env, stdio: 'ignore' });
+  return readFileSync(join(root, 'release', file + '.sig'), 'utf8');
 }
 
 /** Serves release/ as the update feed. */

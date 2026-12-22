@@ -131,3 +131,13 @@
 - build.yml, запущенный вручную на другой ветке, собирает превью без ключей; ключи получает только main
 - На Linux нужны libwebkit2gtk-4.1-dev, libayatana-appindicator3-dev, libxdo-dev; окно проверяется под Xvfb
 - Типы под Windows проверяются с Linux: cargo check --target x86_64-pc-windows-msvc
+
+* pref-002 Приложение только для самого пользователя: публиковать его для других он не собирается
+:PROPERTIES:
+:ID: pref-002
+:CREATED: [2026-12-22]
+:SOURCE: chat
+:CONFIDENCE: high
+:END:
+- Сертификаты Windows и Apple Developer ID не нужны, не предлагать; предупреждения SmartScreen и Gatekeeper — норма
+- Релизы на GitHub остаются: через них приложение обновляется на его устройствах

@@ -4,6 +4,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use opendoist_core::reminders::{Queue, Reminder};
 use tauri::{AppHandle, Manager, State};
+#[cfg(any(windows, target_os = "macos"))]
+use {
+    crate::window::{self, MAIN},
+    serde_json::json,
+    tauri::Emitter,
+};
 
 #[derive(Default)]
 pub struct Reminders(Mutex<Queue>);
@@ -14,6 +20,10 @@ fn now() -> i64 {
 
 #[tauri::command]
 pub fn set_reminders(app: AppHandle, reminders: State<'_, Reminders>, items: Vec<Reminder>, active: Vec<String>) {
+    #[cfg(target_os = "macos")]
+    if !items.is_empty() {
+        crate::notify_mac::ask();
+    }
     reminders.0.lock().unwrap().set(items, active, now());
     check(&app);
 }
@@ -35,32 +45,53 @@ fn check(app: &AppHandle) {
     }
 }
 
+/// Opens the reminder's task, after a click on its notification.
+#[cfg(any(windows, target_os = "macos"))]
+pub fn open(app: &AppHandle, r: &Reminder) {
+    window::show(app);
+    let _ = app.emit_to(MAIN, "notify-action", json!({ "action": "open", "taskId": r.task_id }));
+}
+
+#[cfg(target_os = "macos")]
+pub fn done(app: &AppHandle, r: &Reminder) {
+    let mut action = json!({ "action": "done", "taskId": r.task_id });
+    if let Some(date) = &r.occurrence {
+        action["occurrence"] = date.as_str().into();
+    }
+    let _ = app.emit_to(MAIN, "notify-action", action);
+}
+
+#[cfg(target_os = "macos")]
+pub fn snooze(app: &AppHandle, r: &Reminder) {
+    app.state::<Reminders>().0.lock().unwrap().snooze(r, now());
+}
+
 fn body(app: &AppHandle, r: &Reminder) -> String {
     format!("{} · {}", r.time, app.package_info().name)
 }
 
-// Without the click for now: the notification plugin does not report it on the desktop.
 #[cfg(not(windows))]
 fn show(app: &AppHandle, r: &Reminder) -> tauri_plugin_notification::Result<()> {
     use tauri_plugin_notification::NotificationExt;
+    #[cfg(target_os = "macos")]
+    if crate::notify_mac::show(r, &body(app, r)) {
+        return Ok(());
+    }
     app.notification().builder().title(&r.title).body(body(app, r)).show()
 }
 
 /// A click opens the task.
 #[cfg(windows)]
 fn show(app: &AppHandle, r: &Reminder) -> tauri_winrt_notification::Result<()> {
-    use tauri::Emitter;
     use tauri_winrt_notification::Toast;
     // Windows shows toasts only for an app it knows: the installer registers ours.
     let id = if tauri::is_dev() { Toast::POWERSHELL_APP_ID } else { &app.config().identifier };
-    let (handle, task_id) = (app.clone(), r.task_id.clone());
+    let (handle, reminder) = (app.clone(), r.clone());
     Toast::new(id)
         .title(&r.title)
         .text1(&body(app, r))
         .on_activated(move |_| {
-            crate::window::show(&handle);
-            let action = serde_json::json!({ "action": "open", "taskId": task_id });
-            let _ = handle.emit_to(crate::window::MAIN, "notify-action", action);
+            open(&handle, &reminder);
             Ok(())
         })
         .show()

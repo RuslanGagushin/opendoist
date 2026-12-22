@@ -17,8 +17,8 @@ export function normalizeServer(input: string): string {
   return s.replace(/\/+$/, '');
 }
 
-/** The names tokenFromSession gives. */
-const OWN_TOKEN = /^OpenDoist (electron|tauri|android|ios|web) \d{4}-\d{2}-\d{2}$/;
+/** The names tokenFromSession gives, or gave in earlier versions. */
+const OWN_TOKEN = /^OpenDoist (desktop|electron|tauri|android|ios|web) \d{4}-\d{2}-\d{2}$/;
 
 interface CallOpts {
   method?: string;

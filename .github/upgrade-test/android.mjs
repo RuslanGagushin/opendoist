@@ -1,0 +1,68 @@
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { evaluate, root, sleep, startServer, until } from './lib.mjs';
+
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
+const id = 'app.opendoist.client';
+const shot = (name) => writeFileSync(join(root, 'shots', name), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+const start = () => adb('shell', 'am', 'start', '-n', id + '/.MainActivity');
+const page = async (expression) => {
+  const pid = adb('shell', 'pidof', id);
+  adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid);
+  return evaluate(9222, expression);
+};
+const loaded = () => until('page', 60, () => page(`document.readyState === 'complete' && !!document.querySelector('#root > *')`));
+
+const server = await startServer('http://10.0.2.2:18080');
+adb('install', process.argv[2]);
+start();
+await loaded();
+const now = Date.now();
+const local = { id: 'tmp:old-1', title: 'From the outbox', priority: 4, position: now, created_at: now, labels: [], due: null, project_id: null, parent_id: null, recurrence: null, completed_at: null, deleted_at: null };
+// The other address is out of reach, so the change stays in the outbox.
+const outbox = { server: server.session.server, userId: server.uid, ops: [{ id: 'x1', kind: 'create', coll: 'tasks', tmpId: local.id, key: 'old-key-1', body: { title: local.title }, local }], idMap: {} };
+await page(`localStorage.setItem('ot.prefs', '{"theme":"dark"}'); localStorage.setItem('ot.session', ${JSON.stringify(JSON.stringify(server.session))}); 1`);
+await sleep(2);
+adb('shell', 'am', 'force-stop', id);
+start();
+await until('the old version is signed in', 40, async () => (await page('document.body.innerText')).includes('Inbox') || (await page('document.body.innerText')).includes('Today'));
+await until('its token is in the Keystore', 20, () => page(`localStorage.getItem('ot.session') === null`));
+adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable');
+await page(`localStorage.setItem('ot.outbox', ${JSON.stringify(JSON.stringify(outbox))}); 1`);
+await sleep(8);
+adb('shell', 'am', 'force-stop', id);
+shot('0-old.png');
+adb('install', '-r', process.argv[3]);
+adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable');
+await sleep(8);
+adb('logcat', '-c');
+start();
+await loaded();
+await until('signed in; the outbox was sent', 60, async () => (await server.tasks()).some((t) => t.title === 'From the outbox'));
+await until('dark theme kept', 10, () => page(`localStorage.getItem('ot.prefs').includes('dark')`));
+console.log('origin', await page('location.href'), 'session in localStorage:', await page(`localStorage.getItem('ot.session')`));
+console.log('commands', await page(`(async () => { const i = (c, a) => window.__TAURI_INTERNALS__.invoke('plugin:opendoist|' + c, a ?? {}); return JSON.stringify([await i('notification_status'), await i('get_launch_action'), await i('claim_pending_completions'), (await i('get_session')).value?.length]); })()`));
+shot('1-new.png');
+
+adb('shell', 'pm', 'grant', id, 'android.permission.POST_NOTIFICATIONS');
+adb('shell', 'appops', 'set', id, 'SCHEDULE_EXACT_ALARM', 'allow');
+const { json } = await server.post('/tasks', { title: 'Live task' });
+const task = json.task ?? json;
+await until('it arrives over the live channel', 12, async () => (await page(`document.body.innerText + JSON.stringify(Object.values(localStorage))`)).includes('Live task') || (await page(`fetch && document.body.innerText`)).includes('Live task')).catch((e) => console.log('NOT SEEN', e.message));
+await server.post('/reminders', { task_id: task.id, kind: 'absolute', fire_at: Date.now() + 45_000 });
+await sleep(6);
+adb('shell', 'input', 'keyevent', 'BACK');
+await sleep(3);
+console.log('after Back:', adb('shell', 'dumpsys', 'activity', 'activities').split('\n').find((l) => /topResumedActivity|mResumedActivity/.test(l)));
+console.log(adb('shell', 'dumpsys', 'alarm').split('\n').filter((l) => l.includes(id)).slice(0, 5).join('\n'));
+await until('the reminder is shown with the app closed', 90, () => adb('shell', 'dumpsys', 'notification', '--noredact').includes('Live task'));
+adb('shell', 'cmd', 'statusbar', 'expand-notifications');
+await sleep(2);
+shot('2-reminder.png');
+adb('shell', 'cmd', 'statusbar', 'collapse');
+start();
+await sleep(4);
+shot('3-again.png');
+writeFileSync(join(root, 'shots/logcat.txt'), adb('logcat', '-d'));
+process.exit(0);

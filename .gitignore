@@ -1,8 +1,5 @@
 node_modules
 dist
-release
-android/app/build
-android/.gradle
 *.log
 *.p12
 *.pfx
@@ -16,5 +13,4 @@ android/.gradle
 !.impeccable/surfaces/
 !.impeccable/critique/
 .cache/
-# Generated for macOS preview builds with signed in-app updates.
-/electron/mac-update-public.pem
+/release

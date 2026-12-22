@@ -21,9 +21,9 @@ A personal, independent client, not a commercial competitor to the official Open
 ## Operating Context
 
 - The user runs their own OpenTodo server, usually on a home network or localhost, and connects by server address with email/password (client-issued token, 2FA) or a pre-issued API token.
-- One React build ships in three shells: Electron for Windows and macOS, Capacitor for Android, Vite for browser development. The native shells add system notifications, the Android home-screen widget and system bars.
+- One React build ships through Tauri (Rust) on Windows, macOS and Android, and through Vite for browser development. The native side adds system notifications, the Android home-screen widget and system bars.
 - Work happens online and offline. The app polls every 30 s on screen and every 5 min while hidden, and refreshes on focus and network recovery.
-- Reminders and notifications are part of daily use: Electron shows them from the main process even with the window closed (tray on Windows, Dock on macOS, Done/Snooze actions), Android schedules system alarms for the next seven days without a push service.
+- Reminders and notifications are part of daily use: the desktop app shows them even with the window closed (tray on Windows, Dock on macOS, Done/Snooze actions), Android schedules system alarms for the next seven days without a push service.
 - The interface language is English; the README and project explanation are in Russian.
 - Releases are built in GitHub Actions and installed from GitHub releases; the installed desktop app updates itself from those releases.
 
@@ -48,7 +48,7 @@ Constraints:
 ## Evidence on Hand
 
 - `README.md`: feature list, offline queue behavior, build and release process, known limitations (Russian).
-- `.impeccable/audit/` and `.impeccable/critique/`: real browser and Electron checks at 1184, 390 and 320 CSS px, both themes, with findings and scores.
+- `.impeccable/audit/` and `.impeccable/critique/`: real browser and desktop app checks at 1184, 390 and 320 CSS px, both themes, with findings and scores.
 - No testimonials, user counts, benchmarks, pricing, press or customer evidence exists; future work must not invent them.
 
 ## Product Principles

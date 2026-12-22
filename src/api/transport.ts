@@ -1,10 +1,7 @@
 // One HTTP function for every platform.
-//  - Electron (Windows, macOS): the main process makes the request (no CORS, no Origin header).
-//  - Tauri (Windows, macOS; src-tauri): the Rust side does the same.
-//  - Android (Capacitor): the native HTTP plugin makes the request.
+//  - The installed app (src-tauri): Rust makes the request (no CORS, no Origin header).
 //  - Browser in development: the Vite dev server relays the request (see vite.config.ts).
 //  - Browser in production: plain fetch; the server must list this origin in OPENTODO_CORS_ORIGINS.
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
 
 export interface RawRequest {
   url: string;
@@ -32,11 +29,11 @@ export interface UpdateState {
 declare global {
   interface Window {
     otNative?: {
-      platform: string;
+      platform: 'desktop' | 'android';
       request(env: RawRequest): Promise<RawResponse>;
-      /** The session kept with the system's own encryption: null when there is none; saving answers false where that is not available. */
+      /** The session kept with the system's own encryption, where there is such: as it was at start, null for none. */
       loadSession?(): string | null;
-      saveSession?(value: string | null): boolean;
+      saveSession?(value: string | null): Promise<void>;
       setReminders?(items: { id: string; taskId: string; title: string; fireAt: number; occurrence?: string }[], active: string[]): void;
       onNotifyAction?(cb: (a: { action: 'open' | 'done'; taskId: string; occurrence?: string }) => void): () => void;
       getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: boolean; platform: string }>;
@@ -53,7 +50,7 @@ declare global {
   }
 }
 
-/** What the main process reports about a long-lived response it reads for the renderer. */
+/** What the installed app reports about a long-lived response it reads for the page. */
 export type StreamMessage =
   | { id: string; type: 'open'; status: number }
   | { id: string; type: 'text'; text: string }
@@ -71,37 +68,12 @@ function withTimeout<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
   });
 }
 
-function lower(h: Record<string, unknown> | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(h ?? {})) out[k.toLowerCase()] = Array.isArray(v) ? v.join('\n') : String(v);
-  return out;
-}
-
-export function platformName(): 'electron' | 'tauri' | 'android' | 'ios' | 'web' {
-  if (window.otNative) return window.otNative.platform === 'tauri' ? 'tauri' : 'electron';
-  const p = Capacitor.getPlatform();
-  if (p === 'android' || p === 'ios') return p;
-  return 'web';
+export function platformName(): 'desktop' | 'android' | 'web' {
+  return window.otNative?.platform ?? 'web';
 }
 
 export async function rawRequest(req: RawRequest, timeoutMs = TIMEOUT_MS): Promise<RawResponse> {
   if (window.otNative) return withTimeout(window.otNative.request(req), timeoutMs);
-
-  if (Capacitor.isNativePlatform()) {
-    const r = await withTimeout(
-      CapacitorHttp.request({
-        url: req.url,
-        method: req.method,
-        headers: req.headers,
-        data: req.body,
-        responseType: 'text',
-        disableRedirects: true,
-      }),
-      timeoutMs,
-    );
-    const body = typeof r.data === 'string' ? r.data : r.data == null ? '' : JSON.stringify(r.data);
-    return { status: r.status, headers: lower(r.headers), body };
-  }
 
   const signal = AbortSignal.timeout(timeoutMs);
   if (import.meta.env.DEV) {
@@ -138,7 +110,7 @@ let streamSeq = 0;
 /**
  * Opens a request whose response body keeps coming (server-sent events) and hands the text
  * over as it arrives. Returns close(), or null where the platform cannot read a response
- * as a stream: the native Android HTTP plugin returns whole bodies only, so Android keeps polling.
+ * as a stream.
  */
 export function openStream(req: RawRequest, h: StreamHandlers): (() => void) | null {
   let closed = false;
@@ -169,8 +141,6 @@ export function openStream(req: RawRequest, h: StreamHandlers): (() => void) | n
       n.streamClose!(id);
     };
   }
-
-  if (Capacitor.isNativePlatform()) return null;
 
   const ac = new AbortController();
   const r = import.meta.env.DEV

@@ -1,6 +1,7 @@
 // Renders the platform icons from the full-bleed artwork in build/icon-master.png
 // (1024 px, checklist at ~45% so it stays inside Android's adaptive safe zone).
-// Run with Electron: npm run icons
+// Run with npm run icons: Electron, fetched for the occasion, draws them.
+// The desktop icons are then made from public/icon.png by `tauri icon`.
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,7 +9,7 @@ const os = require('node:os');
 const { pathToFileURL } = require('node:url');
 
 const root = path.join(__dirname, '..');
-const res = path.join(root, 'android', 'app', 'src', 'main', 'res');
+const res = path.join(root, 'src-tauri', 'gen', 'android', 'app', 'src', 'main', 'res');
 const art = pathToFileURL(path.join(root, 'build/icon-master.png')).href;
 // The page is loaded from a file: the artwork is too large for a data: URL.
 const page = path.join(os.tmpdir(), 'opendoist-icon.html');
@@ -18,10 +19,6 @@ const page = path.join(os.tmpdir(), 'opendoist-icon.html');
 const jobs = [
   // Web favicon, sidebar and login logo
   { out: 'public/icon.png', size: 512, shape: 'tile', zoom: 1.5 },
-  // Windows / macOS installer and window icon
-  { out: 'build/icon.png', size: 512, shape: 'tile', zoom: 1.5 },
-  // Desktop window and tray icon, packaged with the Electron files
-  { out: 'electron/icon.png', size: 256, shape: 'tile', zoom: 1.5 },
   { out: path.join(res, 'drawable-nodpi', 'widget_ic_logo.png'), size: 144, shape: 'tile', zoom: 1.5 },
 ];
 // Android launcher: legacy square and round icons, and the adaptive foreground (108dp canvas)

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/android-schema.json",
+  "identifier": "android",
+  "description": "The Java side (OpenDoistPlugin) and the system's Back.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["opendoist:default", "core:app:allow-register-listener"]
+}

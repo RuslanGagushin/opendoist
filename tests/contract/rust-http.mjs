@@ -1,5 +1,4 @@
-// electron/http.cjs's request and stream, made by the Tauri app's code instead: src-tauri/core
-// in a process of its own (examples/bridge.rs), one JSON message a line.
+// The app's request and stream, made by its own code: src-tauri/core in a process of its own (examples/bridge.rs), one JSON message a line.
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -7,7 +6,7 @@ import { createInterface } from 'node:readline';
 const exe = process.platform === 'win32' ? 'bridge.exe' : 'bridge';
 const bridge = spawn(resolve(import.meta.dirname, '../../src-tauri/target/debug/examples', exe), { stdio: ['pipe', 'pipe', 'inherit'] });
 bridge.on('error', (e) => {
-  throw e;
+  throw new Error('The HTTP bridge is not built: use npm run test:contract', { cause: e });
 });
 process.on('exit', () => bridge.kill());
 

@@ -1,11 +1,11 @@
-// Desktop reminders: the app hands the reminders of the coming week to Electron's
-// main process, which shows them as system notifications even with the window
+// Desktop reminders: the app hands the reminders of the coming week to its
+// Rust side, which shows them as system notifications even with the window
 // hidden in the tray. (Android schedules its own alarms: see widget.ts.)
 import { upcomingReminders } from './reminders';
 import { useLayout } from '../store/layout';
 import { useStore } from '../store/store';
 
-/** How late the main process still shows a reminder (LATE_LIMIT in electron/main.cjs). */
+/** How late a reminder is still shown (LATE_LIMIT in src-tauri/core/src/reminders.rs). */
 const LATE_LIMIT = 6 * 3600_000;
 
 export function initDesktopNotifications() {
@@ -18,7 +18,7 @@ export function initDesktopNotifications() {
     timer = null;
     const s = useStore.getState();
     const minutes = useLayout.getState().autoReminder;
-    // Those just due stay on the list: the main process may not have shown them yet.
+    // Those just due stay on the list: the Rust side may not have shown them yet.
     const items = s.token ? upcomingReminders(s.reminders, s.tasks, 7, minutes, LATE_LIMIT) : [];
     // Snoozed reminders are no longer upcoming, but stay valid while their task is open.
     const open = new Set(s.tasks.filter((task) => !task.completed_at && !task.deleted_at).map((task) => task.id));

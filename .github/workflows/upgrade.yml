@@ -1,0 +1,105 @@
+# Once: the released Electron and Capacitor versions updated to this one, on real systems.
+name: Upgrade test
+on:
+  push:
+    branches: [claude/inspiring-einstein-kewee5]
+    paths: ['.github/workflows/upgrade.yml', '.github/upgrade-test/**', 'src-tauri/**', 'scripts/release.mjs', 'src/lib/tauri.ts']
+permissions:
+  contents: read
+concurrency:
+  group: upgrade
+  cancel-in-progress: true
+jobs:
+  desktop:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22', cache: npm }
+      - run: npm ci
+      - name: Build with a key and a feed of our own
+        run: |
+          set -euo pipefail
+          key=$(openssl genpkey -algorithm ED25519 | base64 | tr -d '\r\n')
+          echo "UPDATE_PRIVATE_KEY=$key" >> "$GITHUB_ENV"
+          UPDATE_PRIVATE_KEY=$key node scripts/release.mjs build --config '{"plugins":{"updater":{"endpoints":["http://127.0.0.1:18090/latest.json"],"dangerousInsecureTransportProtocol":true}}}'
+      - run: cargo test --workspace --locked
+        working-directory: src-tauri
+      - name: OpenTodo
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --branch "$(cat tests/contract/opentodo-version)" https://github.com/OpenTodoApp/OpenTodo "$RUNNER_TEMP/ot"
+          cd "$RUNNER_TEMP/ot" && CGO_ENABLED=0 go build -o opentodo.exe ./cmd/opentodo
+          node -p "'OPENTODO_BIN=' + require('path').resolve('opentodo.exe')" >> "$GITHUB_ENV"
+      - name: Install 0.11.15
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          mkdir -p shots old
+          if [[ $RUNNER_OS == Windows ]]; then
+            gh release download v0.11.15 -p '*.exe' -D old
+            pwsh -c "Start-Process old/OpenDoist-Setup-0.11.15.exe /S -Wait"
+          else
+            gh release download v0.11.15 -p '*.dmg' -D old
+            hdiutil attach -quiet -mountpoint /tmp/od old/*.dmg && cp -R /tmp/od/OpenDoist.app /Applications/
+            xattr -dr com.apple.quarantine /Applications/OpenDoist.app || true
+            mkdir old-electron && for f in mac-update.cjs mac-update-install.sh; do git show 4a17941:electron/$f > old-electron/$f; done
+          fi
+      - run: node .github/upgrade-test/${{ runner.os == 'Windows' && 'windows' || 'macos' }}.mjs
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'shots-${{ runner.os }}', path: shots }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22', cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - name: Build 0.11.15 and this version, both with the runner's debug key
+        run: |
+          set -euo pipefail
+          mkdir -p shots
+          git worktree add -q ../old v0.11.15 2>/dev/null || { git fetch -q origin tag v0.11.15 && git worktree add -q ../old v0.11.15; }
+          (cd ../old && npm ci --silent && npx vite build >/dev/null && npx cap sync android >/dev/null && cd android && chmod +x gradlew && ./gradlew -q assembleDebug)
+          rustup target add x86_64-linux-android
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" npm run tauri -- android build --debug --apk --target x86_64 --ci
+          cp ../old/android/app/build/outputs/apk/debug/app-debug.apk old.apk
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk new.apk
+          git clone -q --depth 1 --branch "$(cat tests/contract/opentodo-version)" https://github.com/OpenTodoApp/OpenTodo "$RUNNER_TEMP/ot"
+          cd "$RUNNER_TEMP/ot" && CGO_ENABLED=0 go build -o opentodo ./cmd/opentodo
+          echo "OPENTODO_BIN=$PWD/opentodo" >> "$GITHUB_ENV"
+      - name: Emulator
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-34;google_apis;x86_64'
+          (yes || true) | sdkmanager --install emulator "$image" >/dev/null
+          echo no | avdmanager create avd -n t -k "$image" -d pixel_6 >/dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >emu.log 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
+      - run: node .github/upgrade-test/android.mjs old.apk new.apk
+        timeout-minutes: 12
+      - if: failure()
+        run: adb exec-out screencap -p > shots/fail.png; adb logcat -d > shots/logcat.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots-Android, path: shots }

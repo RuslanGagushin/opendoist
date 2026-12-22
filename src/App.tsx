@@ -1,7 +1,6 @@
 import { PanelGrip } from './components/PanelGrip';
 import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { confirmAsk, ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { PlanDialogsHost } from './components/PlanDialogs';
 import { Icon } from './components/Icon';
@@ -14,7 +13,7 @@ import { siblingTitle } from './components/TaskParts';
 import { t, tn } from './lib/i18n';
 import { deviceId, navDepth, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
-import { setSystemBars } from './lib/widget';
+import { onAppResume, setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
 import { CompletedView } from './views/Completed';
 import { InboxView } from './views/Inbox';
@@ -154,21 +153,11 @@ function useSync() {
     const vis = () => !document.hidden && resume();
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('online', resume);
-    // The Android WebView does not reliably fire visibilitychange when the app comes back.
-    let stopApp: (() => void) | null = null;
-    let gone = false;
-    if (Capacitor.isNativePlatform())
-      void import('@capacitor/app').then(({ App }) =>
-        App.addListener('appStateChange', (st) => st.isActive && resume()).then((h) => {
-          if (gone) void h.remove();
-          else stopApp = () => void h.remove();
-        }),
-      );
+    const stopResume = onAppResume(resume);
     const pop = () => useStore.setState({ view: viewFromHash(), detailTaskId:null, selected: new Set() });
     window.addEventListener('popstate', pop);
     return () => {
-      gone = true;
-      stopApp?.();
+      stopResume();
       stopLive?.();
       useStore.setState({ live: false });
       clearInterval(iv);

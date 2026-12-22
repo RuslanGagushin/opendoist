@@ -72,5 +72,5 @@ function csp(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), otProxy(), csp()],
-  server: { port: 5180, watch: { ignored: ['**/release/**', '**/android/**', '**/dist/**', '**/src-tauri/**'] } },
+  server: { port: 5180, watch: { ignored: ['**/dist/**', '**/src-tauri/**'] } },
 });

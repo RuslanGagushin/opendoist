@@ -390,7 +390,7 @@ const en = {
   updateAvailable: 'Version {version} is available.',
   updateDownload: 'Download update',
   updateDownloading: 'Downloading the update… {percent}%',
-  updateReady: 'Version {version} is ready. It installs when OpenDoist restarts.',
+  updateReady: 'Version {version} is ready. Restart OpenDoist to install it.',
   updateInstall: 'Restart and install',
   updateCurrent: 'OpenDoist is up to date.',
   updateError: 'Couldn’t check for updates: {msg}',

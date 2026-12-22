@@ -1,6 +1,7 @@
 // Link between the app and the Android home-screen widget (native code in
-// android/app/src/main/java/app/opendoist/client/widget). Does nothing elsewhere.
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+// src-tauri/gen/android/app/src/main/java/app/opendoist/client/widget). Does nothing elsewhere.
+import { onBackButtonPress } from '@tauri-apps/api/app';
+import { addPluginListener, invoke } from '@tauri-apps/api/core';
 import type { Task } from '../api/types';
 import { todayYmd } from './dates';
 import { fireAt, upcomingReminders } from './reminders';
@@ -25,11 +26,32 @@ interface WidgetPlugin {
   getLaunchAction(): Promise<LaunchAction>;
   setSystemBars(o: { dark: boolean; color: string }): Promise<void>;
   exitApp(): Promise<void>;
-  addListener(event: 'widgetAction', cb: (a: LaunchAction) => void): Promise<PluginListenerHandle>;
-  addListener(event: 'backButton', cb: () => void): Promise<PluginListenerHandle>;
 }
 
-const Widget = registerPlugin<WidgetPlugin>('OpenDoistWidget');
+/** A command of OpenDoistPlugin.java; its name there is in camel case. */
+const java = <T>(command: string) => (args?: object) => invoke<T>('plugin:opendoist|' + command, { ...args });
+
+const Widget: WidgetPlugin = {
+  setData: java('set_data'),
+  notificationStatus: java('notification_status'),
+  requestNotifications: java('request_notifications'),
+  openExactAlarmSettings: java('open_exact_alarm_settings'),
+  clear: java('clear'),
+  claimPendingCompletions: java('claim_pending_completions'),
+  finishCompletion: java('finish_completion'),
+  getLaunchAction: java('get_launch_action'),
+  setSystemBars: java('set_system_bars'),
+  exitApp: java('exit_app'),
+};
+
+const onAndroid = () => window.otNative?.platform === 'android';
+
+/** Android: the app is on screen again; its WebView does not reliably say so itself. Returns the way to stop. */
+export function onAppResume(cb: () => void): () => void {
+  if (!onAndroid()) return () => {};
+  const listener = addPluginListener('opendoist', 'resume', cb);
+  return () => void listener.then((l) => l.unregister()).catch(() => {});
+}
 
 /** Only what the widget shows, so the copy stays small. */
 function slim(t: Task) {
@@ -71,7 +93,7 @@ function handle(a: LaunchAction) {
 
 /** Status and navigation bar colours that match the app's theme (Android only). */
 export function setSystemBars(dark: boolean, color: string) {
-  if (Capacitor.getPlatform() !== 'android') return;
+  if (!onAndroid()) return;
   void Widget.setSystemBars({ dark, color }).catch(() => {});
 }
 
@@ -98,14 +120,14 @@ let askedPermission = false;
 
 /** For the Settings dialog on Android. */
 export const androidNotifications = {
-  available: () => Capacitor.getPlatform() === 'android',
+  available: onAndroid,
   status: () => Widget.notificationStatus(),
   request: () => Widget.requestNotifications(),
   openExactAlarmSettings: () => Widget.openExactAlarmSettings(),
 };
 
 export function initWidget() {
-  if (Capacitor.getPlatform() !== 'android') return;
+  if (!onAndroid()) return;
 
   // Keep the widget's copy current: after any change, at most once a second.
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -173,9 +195,9 @@ export function initWidget() {
       // the native side is missing (an old build): nothing to do
     }
   };
-  void Widget.addListener('widgetAction', handle);
+  void addPluginListener<LaunchAction>('opendoist', 'widgetAction', handle);
   // System Back closes what is open inside the app first; with nothing left, the app goes to the background.
-  void Widget.addListener('backButton', () => {
+  void onBackButtonPress(() => {
     if (!handleBack()) void Widget.exitApp().catch(() => {});
   });
   void check();

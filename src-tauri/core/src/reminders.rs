@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 const LATE_LIMIT: i64 = 6 * 3_600_000;
-const SNOOZE: i64 = 10 * 60_000;
+pub const SNOOZE: i64 = 10 * 60_000;
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +16,7 @@ pub struct Reminder {
     pub title: String,
     pub fire_at: i64,
     /// The date of the repeating task's occurrence this reminder is about.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub occurrence: Option<String>,
     /// `fire_at` as the page writes a time, in the user's own format.
     #[serde(default)]
@@ -84,7 +85,6 @@ mod tests {
         q.set(times.iter().map(|t| at(*t)).collect(), times.iter().map(|t| format!("r{t}")).collect(), now);
     }
 
-    // The same cases as for Electron in tests/contract/desktop.test.ts.
     #[test]
     fn due_between_two_checks_is_shown_once_even_when_the_list_changes_first() {
         let mut q = Queue::default();

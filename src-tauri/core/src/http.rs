@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 pub use reqwest::{Client, Result as BuildResult};
-use reqwest::{header, redirect, Method, RequestBuilder};
+use reqwest::{header, redirect, ClientBuilder, Method, RequestBuilder};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -41,13 +41,26 @@ pub enum StreamMessage {
 }
 
 pub fn client() -> reqwest::Result<Client> {
-    Client::builder()
+    tls(Client::builder())
         .user_agent("OpenDoist")
         .redirect(redirect::Policy::none())
         .connect_timeout(Duration::from_secs(30))
         // Between two pieces of a response, so it also ends a live channel gone silent.
         .read_timeout(Duration::from_secs(300))
         .build()
+}
+
+#[cfg(not(target_os = "android"))]
+fn tls(builder: ClientBuilder) -> ClientBuilder {
+    builder
+}
+
+#[cfg(target_os = "android")]
+fn tls(builder: ClientBuilder) -> ClientBuilder {
+    // An error means it is installed already.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let roots = webpki_root_certs::TLS_SERVER_ROOT_CERTS;
+    builder.tls_certs_only(roots.iter().filter_map(|der| reqwest::Certificate::from_der(der).ok()))
 }
 
 fn prepare(client: &Client, env: Request) -> Result<RequestBuilder, String> {

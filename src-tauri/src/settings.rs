@@ -17,7 +17,7 @@ pub struct Settings {
     background: AtomicBool,
 }
 
-fn path(app: &AppHandle) -> tauri::Result<PathBuf> {
+pub fn path(app: &AppHandle) -> tauri::Result<PathBuf> {
     Ok(app.path().app_config_dir()?.join("settings.json"))
 }
 

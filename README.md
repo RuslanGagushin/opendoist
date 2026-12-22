@@ -68,9 +68,7 @@ One React codebase runs in every environment.
 
 | Environment | Shell | HTTP transport |
 | --- | --- | --- |
-| Windows, macOS | Electron (`electron/`) | `net.fetch` in the main process, with no CORS restrictions or `Origin` header |
-| Windows, macOS (preview, replaces Electron later) | Tauri 2 (`src-tauri/`) | `reqwest` in Rust (`src-tauri/core`), with the same rules |
-| Android | Capacitor (`android/`) | Native `CapacitorHttp` |
+| Windows, macOS, Android | Tauri 2 (`src-tauri/`), with the Android widget and alarms in Java | `reqwest` in Rust (`src-tauri/core`), with no CORS restrictions or `Origin` header |
 | Browser (development) | Vite | Dev server proxy (`/__ot` in `vite.config.ts`) |
 
 The client follows OpenTodo's **REST-only** integration. It authenticates with a bearer token, sends an `Idempotency-Key` on create requests, and uses `POST /api/v1/quick-add/parse` to parse quick-add text. [OpenTodo client guide](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/build-a-client.md)
@@ -79,7 +77,7 @@ The client keeps a local copy of your data. Changes appear immediately and go in
 
 ### Syncing changes from other devices
 
-- **Live updates** use `GET /api/v1/sync/events`. The server signals when something changes, and OpenDoist fetches the changes. The stream works on Windows, macOS, and in the browser. Android polls because its native HTTP transport does not support streaming responses.
+- **Live updates** use `GET /api/v1/sync/events`. The server signals when something changes, and OpenDoist fetches the changes. The stream works on every platform.
 - **Incremental sync** uses `POST /api/v1/sync` with a saved cursor to fetch changes from the server's log. The client still writes changes through REST.
 - **Full refresh** fetches all lists through REST on launch, at sign-in, when you select **Refresh**, every 30 minutes as a consistency check, and when incremental sync cannot resume after a backup restore or an error.
 - **Fallback polling** runs every 30 seconds without a live stream and every 5 minutes with a live stream or when the window is hidden. The client also checks when the window regains focus or the device reconnects.
@@ -150,36 +148,34 @@ The contract tests exercise the real API client and state store against an OpenT
 npm run test:contract                                           # Version in tests/contract/opentodo-version
 $env:OPENTODO_VERSION="latest"; npm run test:contract            # Latest OpenTodo release
 $env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # Use an existing binary
-npm run test:contract:rust                                      # Through the Tauri app's HTTP (needs Rust)
 ```
 
-With no `OPENTODO_BIN` set, the runner uses Git and Go to build the server once per version and caches it in `.cache/opentodo/`. Each test run starts the server on a free port with an empty database in a temporary directory and cleans up afterward. Requests go through the desktop app's HTTP transport (`electron/http.cjs`).
+With no `OPENTODO_BIN` set, the runner uses Git and Go to build the server once per version and caches it in `.cache/opentodo/`. Each test run starts the server on a free port with an empty database in a temporary directory and cleans up afterward. Requests go through the installed app's own HTTP code in `src-tauri/core`, so the tests need Rust.
 
-The [contract workflow](.github/workflows/contract.yml) tests the pinned version and the latest OpenTodo release on every push and pull request, and on Mondays. It also runs the type check, build, component tests, and Android unit tests. Before upgrading your server, run the tests with `OPENTODO_VERSION=<new version>` and update `tests/contract/opentodo-version` if they pass.
+The [contract workflow](.github/workflows/contract.yml) tests the pinned version and the latest OpenTodo release on every push and pull request, and on Mondays. It also runs the type check, build, component tests, Rust tests, and Android unit tests. Before upgrading your server, run the tests with `OPENTODO_VERSION=<new version>` and update `tests/contract/opentodo-version` if they pass.
 
 ## Build from source
 
-```powershell
-npm run electron:dev   # Build and open the desktop app
-npm run dist:win       # Build the Windows installer in release/
-npm run dist:mac       # Build the Apple silicon DMG on macOS
-npm run android:sync   # Build and copy the web assets into android/
-npm run android:open   # Open Android Studio, then use Run or Build APK
-```
-
-Android builds require Android Studio and JDK 21. The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
-
-### Tauri preview
-
-The desktop app is being moved from Electron to [Tauri 2](https://v2.tauri.app/start/prerequisites/) (Rust). The page is the same: `src/lib/tauri.ts` gives it the `window.otNative` that Electron's preload does.
+You need [Rust and Tauri's other prerequisites](https://v2.tauri.app/start/prerequisites/) for your system. Android builds also need the Android SDK and NDK (`ANDROID_HOME`, `NDK_HOME`) and JDK 21.
 
 ```powershell
-npm run tauri dev                    # Run with live reload
-npm run tauri build                  # Installer or DMG in src-tauri/target/release/bundle/
-cd src-tauri; cargo test --workspace # Rust tests
+npm run desktop:dev     # Run the desktop app with live reload
+npm run desktop:build   # Installer or DMG in release/ (Windows and macOS each build their own)
+npm run android:dev     # Run on a connected phone or an emulator
+npm run android:build   # APK in src-tauri/gen/android/app/build/outputs/apk/
+npm run icons           # Draw the icons again
+cd src-tauri; cargo test --workspace
 ```
 
-Not there yet: in-app updates, opening the task from a notification on macOS and its **Done** and **Snooze** buttons, and moving the data over from the Electron app (sign in again). Until then releases are built with Electron. The [Tauri preview workflow](.github/workflows/tauri.yml) builds unsigned previews.
+- `src-tauri/src` is the app's own side: window, tray, reminders, updates, and the encrypted session. `src-tauri/core` holds what needs no window, such as HTTP. The page reaches them through `window.otNative` (`src/lib/tauri.ts`).
+- `src-tauri/gen/android` is the Android project. The widget, the reminder alarms, and the Keystore are Java code there.
+- After a build, `./gradlew testX86_64DebugUnitTest` in that folder runs the Android unit tests.
+
+The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
+
+### Moving from versions up to 0.11
+
+Those versions used Electron and Capacitor. The new version installs over them and, at its first start, brings over the session, unsent changes, and preferences (`src-tauri/src/legacy.rs`). It leaves the old data on the disk.
 
 ## GitHub Actions builds
 
@@ -187,11 +183,11 @@ Every push to `main` that changes the app runs three jobs in parallel in the [Bu
 
 | Job | Runner | Output |
 | --- | --- | --- |
-| Windows installer | `windows-latest` | `OpenDoist-Setup-<version>.exe` (x64), its `.blockmap`, and `latest.yml` |
-| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg`, `OpenDoist-<version>-arm64.zip`, their `.blockmap` files, and `latest-mac.yml` |
+| Windows installer | `windows-latest` | `OpenDoist-Setup-<version>.exe` (x64) and its update signature |
+| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg` and, for updates, `.app.tar.gz` with its signature, `.zip`, and `mac-update.json` |
 | Android APK | `ubuntu-latest` | `OpenDoist-<commit>.apk` |
 
-Downloads are available for 30 days under **Actions → Build apps → select a run → Artifacts**. Each commit's build runs to completion independently of later pushes. You can also run **Build apps** manually for `main`.
+Downloads are available for 30 days under **Actions → Build apps → select a run → Artifacts**. Each commit's build runs to completion independently of later pushes. You can also run **Build apps** manually. On other branches it makes previews without any of the keys below.
 
 ### App signing
 
@@ -210,21 +206,21 @@ Add the full set of secrets for each platform you want to sign under **GitHub �
 | `ANDROID_KEYSTORE_PASSWORD` | Password for both the keystore and the key |
 | `ANDROID_KEY_ALIAS` | Key alias in the keystore, such as `opendoist` |
 
-Keep certificates and keys outside the repository. The build verifies timestamped Authenticode signatures on Windows, DMG signing and app notarization on macOS, and APK signing on Android. Use the same permanent Android signing key to update an existing installation and keep a backup of the keystore and password. For a local Android release build, set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`, then run `./gradlew assembleRelease` from `android/`.
+Keep certificates and keys outside the repository. The build verifies timestamped Authenticode signatures on Windows, DMG signing and app notarization on macOS, and APK signing on Android. Use the same permanent Android signing key to update an existing installation and keep a backup of the keystore and password. For a local Android release build, set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEY_ALIAS`, then run `npm run android:build`.
 
 With no signing secrets for a platform, its Actions artifacts are marked `preview`. Windows builds are unsigned, macOS builds use no Developer ID or notarization, and Android builds use a debug key. Publishing requires a release-signed Android APK. Signing is optional for Windows and macOS. A partial set of secrets fails that platform's build.
 
-### Signed updates for macOS preview builds
+### Update key
 
-To enable in-app updates for macOS builds distributed without an Apple Developer ID, generate an Ed25519 key and save its base64-encoded PEM as the GitHub Actions secret `MACOS_UPDATE_PRIVATE_KEY`.
+In-app updates on Windows and macOS are signed with an Ed25519 key, separate from the certificates above. Save its base64-encoded PEM as the GitHub Actions secret `MACOS_UPDATE_PRIVATE_KEY`. The name is from the time when only macOS used it.
 
 ```sh
 umask 077
-openssl genpkey -algorithm ED25519 -out opendoist-mac-update.pem
-base64 < opendoist-mac-update.pem | tr -d '\n' | gh secret set MACOS_UPDATE_PRIVATE_KEY
+openssl genpkey -algorithm ED25519 -out opendoist-update.pem
+base64 < opendoist-update.pem | tr -d '\n' | gh secret set MACOS_UPDATE_PRIVATE_KEY
 ```
 
-Keep the private key backed up outside the repository. Use the same key for future releases so existing installations can verify updates. CI embeds the public key in preview builds and publishes a signed manifest for the macOS ZIP. Install the first build with the embedded key from its DMG. After that, use **Settings → Updates** to install new versions from the app.
+Keep the private key backed up outside the repository. Installed apps accept only updates signed with the same key, so a lost key means installing the next version by hand. `scripts/release.mjs` embeds the public key in the app and signs the installers. A build without the key works but does not update itself, and **Release** does not accept it.
 
 ### Releases
 
@@ -240,9 +236,9 @@ The [Release workflow](.github/workflows/release.yml) publishes artifacts from a
 
 Instead of pushing a tag, you can run **Release** by hand with the version tag, the commit, and the release notes. It creates the tag when the commit is on `main` and `package.json` there has the same version.
 
-**Release** takes the Windows installer, Apple silicon DMG and ZIP, Android APK, and update files (`latest.yml`, `latest-mac.yml`, and `.blockmap` files) from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
+**Release** takes the Windows installer, Apple silicon DMG, Android APK, and update files from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
 
-The app version, including Android's `versionName`, installer versions, and `latest.yml`, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.
+The app version, including Android's `versionName`, installer versions, and the update feeds, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.
 
 For an existing tag, select **Actions → Release → Run workflow**. If the artifacts have expired after 30 days, rerun **Build apps** for that commit from the Actions history first.
 
@@ -250,27 +246,25 @@ For an existing tag, select **Actions → Release → Run workflow**. If the art
 
 The installed desktop app checks GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version.
 
-- Automatic updates are available in installed Windows and macOS builds. The browser, Android, and `npm run electron:dev` show the current version only.
-- Windows and macOS builds signed with Developer ID use [electron-updater](https://www.electron.build/auto-update). A downloaded update also installs when you quit normally.
-- macOS preview builds with an embedded update key verify the signed manifest and archive before installing. Select **Restart and install** to apply the update.
-- **Release** publishes `latest.yml`, `latest-mac.yml`, and `.blockmap` files with the installers. The updater uses these files to find and download the new version.
-- Versions published before those files were introduced require a manual update.
+- Automatic updates are available in installed Windows and macOS builds made with the update key. The browser, Android, and `npm run desktop:dev` show the current version only.
+- The app checks the signature of the download before offering **Restart and install**. Quitting normally does not install it.
+- **Release** publishes `latest.json` for the app. Versions up to 0.11 update from `latest.yml` on Windows and from `mac-update.json` with the ZIP on macOS, so keep publishing those while such versions are in use.
 
 ## Android widget
 
-The home screen widget lives in `android/app/src/main/java/app/opendoist/client/widget`.
+The home screen widget lives in `src-tauri/gen/android/app/src/main/java/app/opendoist/client/widget`.
 
 - When adding a widget or tapping its gear icon, choose Today (including overdue tasks), Inbox, Upcoming, or a project. You can set the background opacity separately for each widget.
 - Tap the title to open the list in OpenDoist or **+** to add a task to that list. Refresh manually from the widget settings.
 - Tap the round, priority-colored checkbox to complete a task. Each row shows the due date and project. Tap the row to open the task.
 - The widget follows the system's light or dark theme and uses the system color palette on Android 12 and later.
-- The app shares account and task data with the widget through the `OpenDoistWidget` plugin. The widget fetches tasks from the server every 30 minutes and on manual refresh. Tasks completed offline stay in the widget's queue until its next refresh or until the app picks them up into its own outbox.
+- The app shares account and task data with the widget through `OpenDoistPlugin`. The widget fetches tasks from the server every 30 minutes and on manual refresh. Tasks completed offline stay in the widget's queue until its next refresh or until the app picks them up into its own outbox.
 
 ## Reminders and notifications
 
 - Use **Reminders** in Quick Add or task details to set a reminder when a task is due, 10 or 30 minutes before, 1 or 2 hours before, a day before, or at a specific date and time. The server syncs reminders across devices. Offline changes go into the outbox.
 - The client reports the device's time zone to the server and calculates relative reminders from the task's due date and time. It uses 09:00 local time for tasks with a date only.
-- **Windows and macOS.** The Electron main process shows system notifications even when the window is closed. The app stays in the Windows system tray or macOS Dock. Click a notification to open the task. On macOS, notifications also offer **Done** and **Snooze 10 min**. Settings include **Keep running in the background** and **Open at login**. If the computer slept through a reminder, it shows on wake if it is less than six hours late.
+- **Windows and macOS.** The app shows system notifications even when the window is closed. The app stays in the Windows system tray or macOS Dock. Click a notification to open the task. On macOS, notifications also offer **Done** and **Snooze 10 min**. Settings include **Keep running in the background** and **Open at login**. If the computer slept through a reminder, it shows on wake if it is less than six hours late.
 - **Android.** The phone schedules local alarms for the next seven days. Notifications offer **Done**, which completes the task directly, **Snooze 10 min**, and **Dismiss**. The app fetches reminders from other devices in the background once an hour and reschedules alarms after reboot. Android 13 and later ask for notification permission when you first set a reminder. On Android 14 and later, notifications may arrive a few minutes late without **Alarms & reminders** permission. App settings link to the relevant system page.
 
 ## Known limitations
@@ -278,5 +272,5 @@ The home screen widget lives in `android/app/src/main/java/app/opendoist/client/
 - The server's natural-language parser supports English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, and Turkish. Russian date phrases are currently unsupported.
 - Sending comments requires a network connection.
 - Fields from end-to-end encrypted accounts arrive as `enc:v1:…` and cannot currently be decrypted in OpenDoist.
-- The API token is encrypted with Electron `safeStorage` on Windows and Android Keystore on Android. On macOS and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
+- The API token is encrypted with DPAPI on Windows and Android Keystore on Android. On macOS and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
 - Manual drag-to-reorder within lists, query-based filters, and attachments are currently unsupported.

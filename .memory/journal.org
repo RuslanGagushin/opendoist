@@ -116,3 +116,12 @@
 - README, CALENDAR.md и скриншоты приведены к месячному календарю: [[id:dec-005]]
 - Тесты: npm run test:ui (jsdom), Android unit-тесты в CI; релиз ждёт Contract tests
 - Решено: [[id:dec-009]], [[id:dec-010]], [[id:dec-011]]; код: [[id:fact-010]]; задачи: [[id:task-006]], [[id:task-007]], [[id:task-008]], [[id:task-009]]
+
+* log-013 [2026-12-22] Ускорены тесты и CI
+:PROPERTIES:
+:ID: log-013
+:CREATED: [2026-12-22]
+:END:
+- Локально: test:ui 31 → 1 с, test:contract 15 → 4 с (--test-force-exit: процесс ждал таймеры стора)
+- CI: собранный OpenTodo в кэше, сборка пропускает правки без кода приложения, Gradle parallel, типы и Android-тесты только в contract.yml
+- Осталось: сравнить время после первого прогона на main ([[id:task-007]]); macOS упирается в очередь раннеров ([[id:fact-009]])

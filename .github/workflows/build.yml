@@ -6,8 +6,14 @@ name: Build apps
 on:
   push:
     branches: [main]
-    # The project's notes are not part of any app.
-    paths-ignore: ['.memory/**']
+    # None of these are part of any app.
+    paths-ignore:
+      - '.memory/**'
+      - 'docs/**'
+      - '*.md'
+      - 'tests/**'
+      - '.github/workflows/contract.yml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       platform:
@@ -37,7 +43,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npx vite build # types and tests: contract.yml, which a release waits for
       - name: Package and sign installer
         id: package
         env:
@@ -91,7 +97,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npx vite build # types and tests: contract.yml, which a release waits for
       - name: Package, sign and notarize
         id: package
         env:
@@ -167,7 +173,7 @@ jobs:
           cache: gradle
       - run: npm ci
       - name: Build web app and copy it into the Android project
-        run: npm run build && npx cap sync android
+        run: npx vite build && npx cap sync android
       - name: Package and sign APK
         id: package
         working-directory: android
@@ -190,14 +196,14 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
             keytool -list -storetype pkcs12 -keystore "$ANDROID_KEYSTORE_FILE" \
               -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null
-            ./gradlew testReleaseUnitTest assembleRelease --no-daemon
+            ./gradlew assembleRelease --no-daemon
             apk=app/build/outputs/apk/release/app-release.apk
             apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
             "$apksigner" verify "$apk"
             signing=signed
           else
             echo "::warning::Android signing secrets are missing; building a preview APK with a debug key."
-            ./gradlew testDebugUnitTest assembleDebug --no-daemon
+            ./gradlew assembleDebug --no-daemon
             apk=app/build/outputs/apk/debug/app-debug.apk
             signing=preview
           fi

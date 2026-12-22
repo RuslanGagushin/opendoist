@@ -8,6 +8,8 @@ name: Contract tests
 on:
   push:
     branches: [main]
+    # Notes and documents: nothing to test. Every commit build.yml builds must be tested here.
+    paths-ignore: ['.memory/**', 'docs/**', '*.md']
   pull_request:
   schedule:
     - cron: '0 5 * * 1' # Mondays: catches a new OpenTodo release
@@ -30,8 +32,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: npx tsc -p tests/tsconfig.json
+      - run: npx tsc -p tests/tsconfig.json # the app's own sources too
+      - run: npx vite build
       - run: npm run test:ui
 
   android:
@@ -51,8 +53,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+          # Its own cache: the tests need other libraries than the APK in build.yml.
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+            .github/workflows/contract.yml
       - run: npm ci
-      - run: npm run build && npx cap sync android
+      - run: npx vite build && npx cap sync android
       - run: chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon
         working-directory: android
 
@@ -73,9 +80,20 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      # The server is built from source with the Go preinstalled on the runner; its go.mod
-      # names the toolchain, which Go downloads by itself.
-      - run: npm run test:contract
+      - name: Find the server version
+        id: server
+        run: |
+          version=$(node scripts/contract.mjs --server-version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
         env:
           OPENTODO_VERSION: ${{ matrix.opentodo == 'latest' && 'latest' || '' }}
+      # The server is built from source once per version, with the Go preinstalled on the runner;
+      # its go.mod names the toolchain, which Go downloads by itself.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/opentodo
+          key: opentodo-${{ runner.os }}-${{ runner.arch }}-${{ steps.server.outputs.version }}
+      - run: npm run test:contract
+        env:
+          OPENTODO_VERSION: ${{ steps.server.outputs.version }}
           CONTRACT_SERVER_LOG: '1'

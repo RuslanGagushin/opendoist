@@ -27,7 +27,8 @@ try {
     logLevel: 'warning',
   });
   const tests = files.map((f) => join(out, f.replace(/\.tsx?$/, '.mjs')));
-  const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', ...tests], { stdio: 'inherit' });
+  // Force exit: the store's request timeouts would otherwise keep a finished test file alive for 30 s.
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', ...tests], { stdio: 'inherit' });
   process.exitCode = r.status ?? 1;
 } finally {
   rmSync(out, { recursive: true, force: true });

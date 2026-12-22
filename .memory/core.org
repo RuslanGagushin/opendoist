@@ -49,7 +49,7 @@
 - npm run electron:dev — собрать и открыть десктоп
 - npm run dist:mac / dist:win — установщики в release/
 - npm run android:sync, затем android:open — Android Studio
-- CI (.github/workflows/build.yml) на push в main собирает Windows, macOS и APK; коммиты только в .memory/ сборку не запускают
+- CI (.github/workflows/build.yml) на push в main собирает Windows, macOS и APK; правки только в .memory/, docs/, *.md и tests/ сборку не запускают
 
 * fact-005 Тесты: контрактные против реального OpenTodo
 :PROPERTIES:
@@ -64,7 +64,7 @@
 - npm run test:ui — компоненты React в jsdom (tests/ui), без сервера
 - Android: ./gradlew testDebugUnitTest в android/ (Robolectric), сначала npm run build && npx cap sync android
 - Проверка типов тестов: npx tsc -p tests/tsconfig.json; минимум для любой правки — npm run typecheck
-- contract.yml на push и PR гоняет всё это; job «OpenTodo latest» только предупреждает
+- contract.yml на push и PR гоняет всё это (в main — кроме правок только в .memory/, docs/ и *.md); job «OpenTodo latest» только предупреждает
 
 * fact-006 Как выпускать релиз
 :PROPERTIES:
@@ -77,7 +77,7 @@
 - Push main и тега: Build apps собирает Windows, macOS, APK; Release (по тегу и по workflow_run) публикует релиз из артефактов сборки
 - Версия в package.json обязана совпадать с тегом, иначе Release падает (electron-updater)
 - Android берёт versionName из package.json, versionCode — 10000 + номер прогона CI
-- Release ждёт и Build apps, и Contract tests на том же коммите; тег ставить на коммит со сборкой, не на коммит только с .memory/
+- Release ждёт и Build apps, и Contract tests на том же коммите; тег ставить на коммит со сборкой, не на коммит только с заметками
 
 * fact-007 Проверка UI вживую в Electron
 :PROPERTIES:

@@ -35,10 +35,14 @@ function latestRelease() {
   return tags.at(-1);
 }
 
+function wantedVersion() {
+  const version = process.env.OPENTODO_VERSION || readFileSync(join(here, 'opentodo-version'), 'utf8').trim();
+  return version === 'latest' ? latestRelease() : version;
+}
+
 function serverBinary() {
   if (process.env.OPENTODO_BIN) return { bin: resolve(process.env.OPENTODO_BIN), version: 'given binary' };
-  let version = process.env.OPENTODO_VERSION || readFileSync(join(here, 'opentodo-version'), 'utf8').trim();
-  if (version === 'latest') version = latestRelease();
+  const version = wantedVersion();
   const dir = join(root, '.cache/opentodo', version);
   const bin = join(dir, exe);
   if (!existsSync(bin)) {
@@ -104,8 +108,9 @@ async function main() {
       logLevel: 'warning',
     });
     const tests = files.map((f) => join(out, f.replace(/\.ts$/, '.mjs')));
+    // Force exit: the store's own timers would otherwise keep a finished test file alive for seconds.
     const code = await new Promise((done) => {
-      const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-concurrency=1', ...tests], {
+      const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', '--test-concurrency=1', ...tests], {
         stdio: 'inherit',
         env: { ...process.env, OT_SERVER: server, OT_EMAIL: account.email, OT_PASSWORD: account.password },
       });
@@ -119,7 +124,10 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+// --server-version only prints the version the tests would use: CI keeps the built server under it.
+if (process.argv.includes('--server-version')) console.log(wantedVersion());
+else
+  main().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

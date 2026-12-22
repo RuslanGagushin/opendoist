@@ -169,7 +169,7 @@ Android builds require Android Studio and JDK 21. The app supports Android 6.0 a
 
 ## GitHub Actions builds
 
-Every push to `main` that changes more than `.memory/` runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
+Every push to `main` that changes the app runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
 
 | Job | Runner | Output |
 | --- | --- | --- |

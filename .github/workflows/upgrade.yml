@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: upgrade
+  group: upgrade-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   desktop:
@@ -88,20 +88,23 @@ jobs:
           cd "$RUNNER_TEMP/ot" && CGO_ENABLED=0 go build -o opentodo ./cmd/opentodo
           echo "OPENTODO_BIN=$PWD/opentodo" >> "$GITHUB_ENV"
       - name: Emulator
+        timeout-minutes: 8
         run: |
           set -euo pipefail
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; df -h /
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           image='system-images;android-34;google_apis;x86_64'
           (yes || true) | sdkmanager --install emulator "$image" >/dev/null
           echo no | avdmanager create avd -n t -k "$image" -d pixel_6 >/dev/null
-          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >emu.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -partition-size 4096 -gpu swiftshader_indirect >emu.log 2>&1 &
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
       - run: node .github/upgrade-test/android.mjs old.apk new.apk
         timeout-minutes: 12
       - if: failure()
-        run: adb exec-out screencap -p > shots/fail.png; adb logcat -d > shots/logcat.txt
+        timeout-minutes: 1
+        run: cat emu.log; adb devices; adb exec-out screencap -p > shots/fail.png; adb logcat -d > shots/logcat.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: shots-Android, path: shots }

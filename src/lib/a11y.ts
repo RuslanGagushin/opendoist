@@ -12,6 +12,24 @@ export function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
 }
 
+const CLICKABLE = 'button, a[href], input[type=checkbox], input[type=radio]';
+
+/**
+ * WebKit (the macOS app) does not focus a button that is clicked, as the other engines do. What
+ * the click opens would then not know where to give focus back, and the keyboard would start
+ * from the top of the list again. Ahead of the app's own handlers, which read the focus.
+ */
+export function focusClickedControls() {
+  window.addEventListener(
+    'click',
+    (e) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>(CLICKABLE) : null;
+      if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    },
+    { capture: true },
+  );
+}
+
 /** Inline editors replace their trigger; restore focus when it is rendered again. */
 export function useInlineEditorTrigger(open: boolean) {
   const ref = useRef<HTMLButtonElement>(null);

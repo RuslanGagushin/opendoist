@@ -98,6 +98,7 @@ export async function installTauri(): Promise<void> {
       onNotifyAction,
       getSettings: () => call('get_settings'),
       setSettings: (patch) => call('set_settings', { patch }),
+      allowNotifications: () => call('allow_notifications'),
     };
   }
   await imported;

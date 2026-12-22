@@ -423,26 +423,57 @@ function AutomaticReminderSetting() {
 function NotificationSettings() {
   const native = window.otNative;
   const onAndroid = androidNotifications.available();
-  const [desk, setDesk] = useState<{ background: boolean; openAtLogin: boolean } | null>(null);
+  const [desk, setDesk] = useState<Awaited<ReturnType<NonNullable<NonNullable<typeof native>['getSettings']>>> | null>(null);
+  const [error, setError] = useState('');
   const [android, setAndroid] = useState<{ notifications: string; exactAlarms: boolean } | null>(null);
   const reload = () => {
-    native?.getSettings?.().then((s) => setDesk({ background: s.background, openAtLogin: s.openAtLogin }));
+    native?.getSettings?.().then(setDesk, (e) => setError(t('settingsLoadError', { msg: (e as Error).message })));
     if (onAndroid) androidNotifications.status().then(setAndroid).catch(() => {});
   };
   useEffect(() => {
     reload();
-    const again = () => !document.hidden && reload(); // back from Android's settings page
+    const again = () => !document.hidden && reload(); // back from the system's settings
     document.addEventListener('visibilitychange', again);
-    return () => document.removeEventListener('visibilitychange', again);
+    window.addEventListener('focus', again);
+    return () => {
+      document.removeEventListener('visibilitychange', again);
+      window.removeEventListener('focus', again);
+    };
   }, []);
 
-  if (desk && native?.setSettings) {
-    const change = async (patch: Partial<typeof desk>) => {
-      await native.setSettings!(patch);
-      setDesk({ ...desk, ...patch });
+  if (native?.getSettings) {
+    const failed = (
+      <p className="settings-error" role="alert" hidden={!error}>
+        {error}
+      </p>
+    );
+    if (!desk)
+      return (
+        <SettingsGroup title="notifications">
+          <AutomaticReminderSetting />
+          {failed}
+        </SettingsGroup>
+      );
+    // Shown as it is afterwards: what the system refused stays as it was, with the reason.
+    const attempt = async (run?: Promise<unknown>) => {
+      setError('');
+      try {
+        await run;
+      } catch (e) {
+        setError(t('settingsSaveError', { msg: (e as Error).message }));
+      }
+      reload();
     };
+    const change = (patch: { background?: boolean; openAtLogin?: boolean }) => attempt(native.setSettings?.(patch));
     return (
       <SettingsGroup title="notifications">
+        {desk.notifications !== 'granted' && (
+          <SettingsRow label={t('notifications')} hint={t(desk.notifications === 'denied' ? 'notificationsOffHint' : 'notificationsAskHint')}>
+            <button className="btn secondary" onClick={() => void attempt(native.allowNotifications?.())}>
+              <Icon name="bell" size={16} /> {t(desk.notifications === 'denied' ? 'openSystemSettings' : 'allowNotifications')}
+            </button>
+          </SettingsRow>
+        )}
         <AutomaticReminderSetting />
         <CheckRow
           label={t('backgroundRun')}
@@ -452,6 +483,7 @@ function NotificationSettings() {
           onChange={(v) => void change({ background: v })}
         />
         <CheckRow label={t('launchAtLogin')} checked={desk.openAtLogin} onChange={(v) => void change({ openAtLogin: v })} />
+        {failed}
       </SettingsGroup>
     );
   }

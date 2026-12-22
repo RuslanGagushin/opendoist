@@ -208,6 +208,10 @@ body {
   font-variant-ligatures: none;
   text-rendering: optimizeLegibility;
 }
+/* before the app is drawn: the page's grey, as the window behind it (src-tauri/src/window.rs) */
+body:has(> #root:empty) {
+  background: var(--lane);
+}
 ::placeholder {
   color: var(--text-3);
   opacity: 1;

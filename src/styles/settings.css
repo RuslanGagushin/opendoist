@@ -71,6 +71,16 @@
   align-items: flex-start;
   gap: var(--sp-3);
 }
+/* why a change was not kept, at the foot of its card */
+.settings-error {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+  color: var(--due-fg);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
 label.settings-row {
   cursor: pointer;
 }

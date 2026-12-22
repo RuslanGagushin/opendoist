@@ -1,7 +1,9 @@
 //! Notifications on macOS with a click and the buttons Done and Snooze, which the notification
 //! plugin does not have.
+use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
+use std::sync::{mpsc, OnceLock};
+use std::time::Duration;
 
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
@@ -11,9 +13,9 @@ use objc2_foundation::{
     ns_string, NSArray, NSDate, NSDateFormatter, NSDateFormatterStyle, NSDictionary, NSError, NSObjectProtocol, NSSet, NSString,
 };
 use objc2_user_notifications::{
-    UNAuthorizationOptions, UNMutableNotificationContent, UNNotification, UNNotificationAction, UNNotificationActionOptions,
+    UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent, UNNotification, UNNotificationAction, UNNotificationActionOptions,
     UNNotificationCategory, UNNotificationCategoryOptions, UNNotificationDefaultActionIdentifier,
-    UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse, UNNotificationSound,
+    UNNotificationPresentationOptions, UNNotificationRequest, UNNotificationResponse, UNNotificationSettings, UNNotificationSound,
     UNUserNotificationCenter, UNUserNotificationCenterDelegate,
 };
 use opendoist_core::reminders::{Reminder, SNOOZE};
@@ -141,4 +143,23 @@ pub fn show(r: &Reminder, body: &str) -> bool {
     let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&id, &content, None);
     UNUserNotificationCenter::currentNotificationCenter().addNotificationRequest_withCompletionHandler(&request, None);
     true
+}
+
+/// Whether macOS shows our notifications: "granted", "denied" or "prompt", not asked yet.
+/// Waits for its answer, so not for the main thread.
+pub fn status() -> &'static str {
+    if !in_bundle() {
+        return "granted"; // the plugin shows them
+    }
+    let (tell, answer) = mpsc::channel();
+    let answered = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+        // SAFETY: macOS hands over settings that live through this call.
+        let _ = tell.send(unsafe { settings.as_ref() }.authorizationStatus());
+    });
+    UNUserNotificationCenter::currentNotificationCenter().getNotificationSettingsWithCompletionHandler(&answered);
+    match answer.recv_timeout(Duration::from_secs(2)) {
+        Ok(UNAuthorizationStatus::Denied) => "denied",
+        Ok(UNAuthorizationStatus::NotDetermined) => "prompt",
+        _ => "granted", // no answer is no reason to alarm
+    }
 }

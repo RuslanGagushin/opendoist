@@ -36,8 +36,11 @@ declare global {
       saveSession?(value: string | null): Promise<void>;
       setReminders?(items: { id: string; taskId: string; title: string; fireAt: number; occurrence?: string }[], active: string[]): void;
       onNotifyAction?(cb: (a: { action: 'open' | 'done'; taskId: string; occurrence?: string }) => void): () => void;
-      getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: boolean; platform: string }>;
-      setSettings?(patch: { background?: boolean; openAtLogin?: boolean }): Promise<boolean>;
+      /** `notifications`: whether the system shows them; only macOS says, elsewhere always 'granted'. */
+      getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: 'granted' | 'denied' | 'prompt'; platform: string }>;
+      setSettings?(patch: { background?: boolean; openAtLogin?: boolean; theme?: 'system' | 'light' | 'dark' }): Promise<boolean>;
+      /** Asks to show notifications or, once refused, opens the system's settings for them. */
+      allowNotifications?(): Promise<void>;
       getUpdateState?(): Promise<UpdateState>;
       checkForUpdates?(): Promise<UpdateState>;
       downloadUpdate?(): Promise<void>;

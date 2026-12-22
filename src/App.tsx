@@ -37,6 +37,8 @@ function useTheme() {
       setSystemBars(dark, bg);
     };
     apply();
+    // The desktop window is painted before the page: it keeps the choice for its next start.
+    window.otNative?.setSettings?.({ theme }).catch((e) => console.error(e));
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [theme]);

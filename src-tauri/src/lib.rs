@@ -78,6 +78,7 @@ pub fn run() {
             session::save_session,
             settings::get_settings,
             settings::set_settings,
+            settings::allow_notifications,
             update::update_state,
             update::check_update,
             update::download_update,

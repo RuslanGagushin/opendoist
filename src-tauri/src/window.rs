@@ -55,7 +55,7 @@ pub fn create(app: &AppHandle, visible: bool) -> tauri::Result<()> {
 }
 
 #[cfg(not(target_os = "android"))]
-pub use desktop::{create_tray, show};
+pub use desktop::{create_tray, paint, show};
 
 #[cfg(not(target_os = "android"))]
 mod desktop {
@@ -66,7 +66,22 @@ mod desktop {
     use tauri::{AppHandle, Manager, WebviewWindowBuilder, WindowEvent, Wry};
 
     use super::MAIN;
-    use crate::settings::Settings;
+    use crate::settings::{Settings, Theme};
+
+    /// The page's grey (--lane in src/styles/tokens.css), behind it until it is drawn.
+    const LIGHT: Color = Color(0xf5, 0xf5, 0xf7, 0xff);
+    const DARK: Color = Color(0x0f, 0x0f, 0x12, 0xff);
+
+    /// Gives the window the background of the theme in use.
+    pub fn paint(app: &AppHandle) {
+        let Some(window) = app.get_webview_window(MAIN) else { return };
+        let dark = match app.state::<Settings>().theme() {
+            Theme::Dark => true,
+            Theme::Light => false,
+            Theme::System => matches!(window.theme(), Ok(tauri::Theme::Dark)),
+        };
+        let _ = window.set_background_color(Some(if dark { DARK } else { LIGHT }));
+    }
 
     pub fn build(builder: WebviewWindowBuilder<'_, Wry, AppHandle>, app: &AppHandle, visible: bool) -> tauri::Result<()> {
         let builder = builder
@@ -75,8 +90,8 @@ mod desktop {
             // The desktop layout starts at 768 px; under it the app is the phone layout, made for touch.
             .min_inner_size(768.0, 500.0)
             .center()
-            .visible(visible)
-            .background_color(Color(0xf5, 0xf5, 0xf7, 0xff))
+            .visible(false) // until it has its colour
+            .background_color(LIGHT)
             // Syncing goes on while the window is hidden in the tray.
             .background_throttling(BackgroundThrottlingPolicy::Disabled)
             // Tauri's own file drop would swallow the page's drag and drop on Windows.
@@ -87,6 +102,10 @@ mod desktop {
             "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-renderer-backgrounding",
         );
         let window = builder.build()?;
+        paint(app);
+        if visible {
+            show(app);
+        }
 
         let hidden = window.clone();
         window.on_window_event(move |event| {

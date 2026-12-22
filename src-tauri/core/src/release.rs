@@ -26,20 +26,25 @@ fn client() -> reqwest::Result<reqwest::Client> {
         .build()
 }
 
+/// For Settings: the address is long and says nothing to the user.
+fn plain(error: reqwest::Error) -> String {
+    error.without_url().to_string()
+}
+
 /// The release at `feed`, when it has an APK newer than `current`.
 pub async fn newer(feed: &str, current: &Version) -> Result<Option<Release>, String> {
     let text = async { client()?.get(feed).send().await?.error_for_status()?.text().await };
-    let release: Release = serde_json::from_str(&text.await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let release: Release = serde_json::from_str(&text.await.map_err(plain)?).map_err(|e| e.to_string())?;
     Ok(Some(release).filter(|r| r.android.is_some() && r.version > *current))
 }
 
 /// Saves `url` as `file`, which appears only when it is complete.
 pub async fn download(url: &str, file: &Path, mut progress: impl FnMut(usize, Option<u64>)) -> Result<(), String> {
-    let mut response = async { client()?.get(url).send().await?.error_for_status() }.await.map_err(|e| e.to_string())?;
+    let mut response = async { client()?.get(url).send().await?.error_for_status() }.await.map_err(plain)?;
     let part = file.with_extension("part");
     let mut out = File::create(&part).map_err(|e| e.to_string())?;
     let total = response.content_length();
-    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+    while let Some(chunk) = response.chunk().await.map_err(plain)? {
         out.write_all(&chunk).map_err(|e| e.to_string())?;
         progress(chunk.len(), total);
     }
@@ -84,7 +89,7 @@ mod tests {
         for _ in 0..3 {
             assert!(newer(&url, &current).await.unwrap().is_none());
         }
-        assert!(newer(&url, &current).await.is_err());
+        assert_eq!(newer(&url, &current).await.unwrap_err(), "HTTP status client error (404 Not Found)");
     }
 
     #[tokio::test]

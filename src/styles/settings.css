@@ -84,6 +84,7 @@ label.settings-row {
   font-size: var(--fs-base);
   line-height: var(--lh-snug);
   color: var(--text);
+  overflow-wrap: anywhere; /* an error may carry an address */
 }
 .settings-row .hint {
   display: block;

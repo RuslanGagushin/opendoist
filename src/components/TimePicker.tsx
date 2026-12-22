@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { addDays, cap, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { locale, t } from '../lib/i18n';
+import { addDays, cap, formatDay, parseYmd, startOfWeek, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { t } from '../lib/i18n';
 import { Icon } from './Icon';
 import { Popover, type Anchor } from './Popover';
 
@@ -26,7 +26,7 @@ export function MonthGrid({ selected, onPick }: { selected: string | null | unde
   return (
     <div className="cal">
       <div className="cal-h">
-        <span>{cap(month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }))}</span>
+        <span>{cap(formatDay(month, { month: 'long', year: 'numeric' }))}</span>
         <button className="icon-btn sm" aria-label={t('previousMonth')} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
           <Icon name="chevronLeft" size={16} />
         </button>
@@ -50,7 +50,7 @@ export function MonthGrid({ selected, onPick }: { selected: string | null | unde
               style={out ? { visibility: 'hidden' } : undefined}
               aria-hidden={out || undefined}
               tabIndex={out ? -1 : undefined}
-              aria-label={d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              aria-label={formatDay(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
               aria-pressed={s === selected}
               onClick={() => onPick(s)}
             >

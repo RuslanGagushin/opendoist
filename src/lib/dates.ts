@@ -41,12 +41,26 @@ export function nextWeekday(target: number): Date {
   return addDays(now, diff);
 }
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * A calendar day in words, as `toLocaleDateString` gives it, but with the formatter kept: building
+ * one for every row was a fifth of a long list's opening. The day is formatted in UTC, so a kept
+ * formatter stays right when the computer moves to another time zone.
+ */
+export function formatDay(d: Date, options: Intl.DateTimeFormatOptions): string {
+  const key = locale() + JSON.stringify(options);
+  let f = dayFormats.get(key);
+  if (!f) dayFormats.set(key, (f = new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' })));
+  return f.format(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+}
+
 export function weekdayName(d: Date, style: 'long' | 'short' = 'long'): string {
-  return d.toLocaleDateString(locale(), { weekday: style });
+  return formatDay(d, { weekday: style });
 }
 
 export function monthDay(d: Date): string {
-  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  return formatDay(d, { day: 'numeric', month: 'short' });
 }
 
 /** Relative label for a due date. */
@@ -60,7 +74,7 @@ export function dueLabel(due: Due | null | undefined): string {
   else if (diff === -1) s = t('yesterday');
   else if (diff > 1 && diff < 7) s = cap(weekdayName(d));
   else if (d.getFullYear() === new Date().getFullYear()) s = monthDay(d);
-  else s = d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  else s = formatDay(d, { day: 'numeric', month: 'short', year: 'numeric' });
   if (due.time) s += ' ' + due.time;
   return s;
 }
@@ -97,7 +111,7 @@ export function lastSyncedLabel(ts: number): string {
   const diff = dayDiff(todayYmd(), ymd(d));
   if (diff === 0) return t('lastSynced', { when: time });
   if (diff === 1) return t('lastSyncedYesterday', { time });
-  return t('lastSynced', { when: d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) });
+  return t('lastSynced', { when: formatDay(d, { day: 'numeric', month: 'short' }) });
 }
 
 /** The server's host and port, for showing which server an account lives on. */
@@ -113,7 +127,7 @@ export function serverHost(server: string | null): string {
 export function dayHeading(date: string): string {
   const d = parseYmd(date);
   const diff = dayDiff(date, todayYmd());
-  const base = d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  const base = formatDay(d, { day: 'numeric', month: 'short' });
   const wd = cap(weekdayName(d));
   if (diff === 0) return `${base} · ${t('today')} · ${wd}`;
   if (diff === 1) return `${base} · ${t('tomorrow')} · ${wd}`;

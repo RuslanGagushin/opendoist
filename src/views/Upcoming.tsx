@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Task } from '../api/types';
 import { Icon } from '../components/Icon';
 import { DatePicker } from '../components/Pickers';
 import { anchorOf, type Anchor } from '../components/Popover';
 import { TaskItem } from '../components/TaskItem';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup } from '../components/TaskList';
-import { addDays, cap, dayDiff, dayHeading, parseYmd, todayYmd, weekdayName, ymd } from '../lib/dates';
+import { addDays, cap, dayDiff, dayHeading, formatDay, parseYmd, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { copyOnDrop, dragIds, droppedTasks, moveBoardTasks, moveTasksToToday, startTaskDrag, taskDragOver } from '../lib/taskDrag';
 import { locale, t } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
@@ -13,6 +14,10 @@ import { sortTasks } from '../lib/sort';
 import { useChrome } from '../store/chrome';
 import { byPos, liveTasks, roots, useStore, useSlice } from '../store/store';
 import { DayTitle, Header, ViewMenu, SortNote, Planned } from './shared';
+
+/** A long list opens with its first rows; the rest follow in steps, without holding up the screen. */
+const FIRST_ROWS = 60;
+const MORE_ROWS = 90;
 
 const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
 
@@ -50,6 +55,8 @@ export function UpcomingView() {
   const pending = useRef<string | null>(null);
   // While the list scrolls to a picked day, the strip keeps that day instead of following.
   const lockUntil = useRef(0);
+  // How many rows the list has mounted so far; all of them (Infinity) a moment after it opens.
+  const [mounted, setMounted] = useState(FIRST_ROWS);
   const pref = store.sortOf('upcoming');
   const open = liveTasks(all, store.projects);
   const byDate = useMemo(() => {
@@ -103,8 +110,10 @@ export function UpcomingView() {
   const goTo = (d: string) => {
     setActive(d);
     setWeekStart(stripStart(d));
-    if (days.includes(d)) scrollToDay(d);
-    else {
+    if (days.includes(d)) {
+      flushSync(() => setMounted(Infinity)); // the day may not be mounted yet
+      scrollToDay(d);
+    } else {
       pending.current = d;
       setBase(d);
     }
@@ -162,10 +171,16 @@ export function UpcomingView() {
 
   useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveBoardTasks(dragIds(id), { date: col }), layout === 'board');
 
+  useEffect(() => {
+    if (layout === 'board' || mounted === Infinity) return;
+    const more = setTimeout(() => startTransition(() => setMounted(mounted + MORE_ROWS < open.length ? mounted + MORE_ROWS : Infinity)), 30);
+    return () => clearTimeout(more);
+  }, [layout, mounted]);
+
   // The month of the marked day, or of the week's first day still ahead.
   const thisWeek = week.map(ymd);
   const monthDay = thisWeek.includes(active) ? active : (thisWeek.find((d) => d >= today) ?? thisWeek[0]);
-  const month = cap(parseYmd(monthDay).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
+  const month = cap(formatDay(parseYmd(monthDay), { month: 'long', year: 'numeric' }));
   const firstStrip = today;
   // A week arrow scrolls a list to that week; a board starts at it.
   const toWeek = (first: Date) => {
@@ -271,6 +286,8 @@ export function UpcomingView() {
     );
   }
 
+  const lateRows = overdue.length > 0 && from === today ? overdue.slice(0, mounted) : [];
+  let room = mounted - lateRows.length;
   return (
     <div className="view">
       {header}
@@ -295,7 +312,7 @@ export function UpcomingView() {
           })}
         </div>
       </div>
-      {overdue.length > 0 && from === today && (
+      {lateRows.length > 0 && (
         <div className="section">
           {/* the same head as Today's: red, counted, and one way to move them all */}
           <div className="section-h">
@@ -310,7 +327,7 @@ export function UpcomingView() {
             </button>
           </div>
           <TaskGroup label={t('overdue')}>
-            {overdue.map((x) => (
+            {lateRows.map((x) => (
               <TaskItem key={x.id} task={x} showProject nested={false} />
             ))}
           </TaskGroup>
@@ -329,7 +346,10 @@ export function UpcomingView() {
         />
       )}
       {days.map((d) => {
+        if (room <= 0) return null;
         const list = dayList(d);
+        const rows = list.slice(0, room);
+        room -= rows.length;
         return (
           <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
@@ -337,7 +357,7 @@ export function UpcomingView() {
               <Planned tasks={list} />
             </div>
             <TaskGroup label={dayHeading(d)}>
-              {list.map((x) => (
+              {rows.map((x) => (
                 <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
               ))}
             </TaskGroup>
@@ -361,7 +381,7 @@ function ColumnHead({ date, open, dayTasks }: { date: string; open: number; dayT
   return (
     <div className="col-h">
       <h2 className={diff === 0 ? 'td' : ''}>{name}</h2>
-      <span className="dt">{d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
+      <span className="dt">{formatDay(d, { day: 'numeric', month: 'short' })}</span>
       <Planned tasks={dayTasks} />
       <span
         className="ring"

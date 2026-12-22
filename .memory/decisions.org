@@ -129,5 +129,7 @@
 :END:
 - Почему: просьба пользователя 22.12; страница связана с оболочкой только через window.otNative (src/lib/tauri.ts)
 - src-tauri/core — HTTP и напоминания без Tauri, его гоняют контракт-тесты; src-tauri/src — окно, трей, сессия, настройки
-- Electron и релизы не трогаем, пока Tauri не сравняется; Android пока на Capacitor
+- main и релизы остаются на Electron, пока ветка не слита
 - Отвергнуто: Tauri 3 — ещё alpha
+- 22.12, просьба пользователя: Android тоже на Tauri; виджет, будильник и Keystore остаются на Java (OpenDoistPlugin.java)
+- Electron и Capacitor удалены; старые версии обновляются через latest.yml (Windows) и mac-update.json с ZIP (macOS), данные переносит src-tauri/src/legacy.rs

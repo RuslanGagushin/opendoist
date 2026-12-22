@@ -263,6 +263,6 @@ Don't:
 - Don't add gradients, glass blur, glows or a second accent (masks for fades and progress rings are geometry, not decoration).
 - Don't copy another task app's look or name it as the model.
 - Don't give each row its own card, or put shadows on list cards at rest.
-- Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum).
+- Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum). A control drawn smaller keeps its size and gets a wider invisible tap area (`::before`/`::after` under `pointer: coarse`), which never reaches over a neighbouring control.
 - Don't enlarge type for phones or override a `--fs-*` size with a fixed one; pick the token for the element's kind.
 - Don't replace the app's line icons with filled, coloured or emoji icons.

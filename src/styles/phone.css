@@ -490,9 +490,6 @@
     width: 44px;
     height: 44px;
   }
-  .reorder-hint-got {
-    min-height: 44px;
-  }
   /* long press lifts a row to reorder it: no text selection or callout in the way */
   .dnd-row {
     -webkit-user-select: none;
@@ -502,6 +499,11 @@
   .nav-item,
   .menu-item,
   .add-task-row,
+  .detail .add-task-row,
+  .detail-due,
+  .detail-proj,
+  .dp .typed,
+  .sb-search,
   .prop .v,
   .prop .v.empty {
     min-height: 44px;
@@ -517,15 +519,24 @@
   .sb-group-h .fold {
     position: relative;
   }
-  /* keep the drawn size, widen the area that takes the tap */
-  .check::after,
+  /* keep the drawn size, widen the area that takes the tap; the checkbox uses ::before,
+     its ::after is the pie of done sub-tasks */
+  .check::before,
   .sb-group-h .fold::after,
   .collapser::after {
     content: '';
     position: absolute;
     inset: -13px;
   }
-  .check::after {
+  .section-h .link {
+    position: relative;
+  }
+  .section-h .link::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
+  .check::before {
     right: -6px; /* stop at the title, so tapping the title still opens the task */
   }
   .collapser {
@@ -533,5 +544,19 @@
   }
   .collapser.tree {
     position: absolute;
+  }
+}
+/* a tablet: menus use the screen's height, so the month isn't cut off under the taller rows, and
+   the date picker has the same 40px days as on a phone */
+@media (pointer: coarse) and (min-width: 768px) {
+  .pop {
+    max-height: calc(100dvh - 16px);
+  }
+  .dp {
+    width: 304px;
+  }
+  .pop .cal .grid button {
+    width: 40px;
+    height: 40px;
   }
 }

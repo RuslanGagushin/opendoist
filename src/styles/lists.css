@@ -98,6 +98,11 @@
   color: var(--accent-text);
   font-weight: 600;
 }
+@media (pointer: coarse) {
+  .reorder-hint-got {
+    min-height: 44px;
+  }
+}
 @media (max-width: 767px), (hover: none) {
   .task .drag-grip {
     display: grid;

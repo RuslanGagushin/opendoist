@@ -161,6 +161,23 @@
   padding-left: var(--sp-6);
   color: var(--text-3);
 }
+/* under a finger each sub-task is a 36px row of its own: the title takes the whole row, and a
+   checkbox's tap area ends where the next row starts, so a tap never ticks off a neighbour */
+@media (pointer: coarse) {
+  .task .subs {
+    gap: 0;
+  }
+  .task .subs li,
+  .task .subs .sub-title {
+    min-height: 36px;
+  }
+  .task .subs .sub-title {
+    flex: 1;
+  }
+  .task .subs .check.sm::before {
+    inset: -11px -6px -11px -13px;
+  }
+}
 
 /* quick add at the top of a list: a grey filled field, white and ringed in the accent while typing */
 .view > .quick-entry .add-task-row {

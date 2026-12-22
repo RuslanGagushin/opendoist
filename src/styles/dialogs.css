@@ -478,6 +478,7 @@
 }
 /* nothing set yet: the row reads as an offer, in the accent ("Add a deadline") */
 .prop .v .e.hint {
+  margin-top: 0; /* centred in its row */
   color: var(--accent-text);
   font-size: inherit;
 }

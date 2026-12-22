@@ -1,5 +1,5 @@
 # Builds the desktop and Android apps on every push to main. Run by hand on another branch it
-# makes previews: only main gets the keys, and for 0.12.0-b this one branch.
+# makes previews: only main gets the keys.
 # The installers and the APK are attached to the run as artifacts
 # (Actions → the run → Artifacts), kept for 30 days.
 name: Build apps
@@ -47,9 +47,9 @@ jobs:
       - name: Package and sign installer
         id: package
         env:
-          CERTIFICATE: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.WINDOWS_CERTIFICATE_BASE64 || '' }}
-          CERTIFICATE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
-          UPDATE_PRIVATE_KEY: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
+          CERTIFICATE: ${{ github.ref == 'refs/heads/main' && secrets.WINDOWS_CERTIFICATE_BASE64 || '' }}
+          CERTIFICATE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+          UPDATE_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
         run: |
           $signing = 'preview'
           if ($env:CERTIFICATE -or $env:CERTIFICATE_PASSWORD) {
@@ -102,12 +102,12 @@ jobs:
       - name: Package, sign and notarize
         id: package
         env:
-          APPLE_CERTIFICATE: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.MACOS_CERTIFICATE_BASE64 || '' }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
-          APPLE_ID: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.APPLE_ID || '' }}
-          APPLE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.APPLE_TEAM_ID || '' }}
-          UPDATE_PRIVATE_KEY: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
+          APPLE_CERTIFICATE: ${{ github.ref == 'refs/heads/main' && secrets.MACOS_CERTIFICATE_BASE64 || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_TEAM_ID || '' }}
+          UPDATE_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
         run: |
           set -euo pipefail
           signing=preview
@@ -162,9 +162,9 @@ jobs:
         id: package
         env:
           OPENDOIST_BUILD_NUMBER: ${{ github.run_number }}
-          KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/inspiring-einstein-kewee5') && secrets.ANDROID_KEY_ALIAS || '' }}
+          KEYSTORE_BASE64: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
         run: |
           set -euo pipefail
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"

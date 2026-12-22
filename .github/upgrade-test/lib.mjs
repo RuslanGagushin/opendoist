@@ -7,11 +7,12 @@ import { join } from 'node:path';
 export const root = join(import.meta.dirname, '../..');
 export const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 export async function until(what, seconds, check) {
+  let last;
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(1)) {
-    const value = await Promise.resolve().then(check).catch(() => null);
+    const value = await Promise.resolve().then(check).catch((e) => void (last = e));
     if (value) return console.log('ok:', what), value;
   }
-  throw new Error('Not within ' + seconds + ' s: ' + what);
+  throw new Error('Not within ' + seconds + ' s: ' + what, { cause: last });
 }
 
 /** A real OpenTodo with an account; the address is the one the app is given. */

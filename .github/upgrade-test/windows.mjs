@@ -20,9 +20,13 @@ await until('new version installed', 60, () => existsSync(app));
 await until('old version gone', 20, () => !existsSync(join(oldDir, 'OpenDoist.exe')) && !existsSync(oldDir));
 console.log(ps(`Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -like '*OpenDoist*' | select DisplayName,DisplayVersion,InstallLocation | fl | Out-String`));
 
+// Run by an administrator, WebView2 takes this from the policy only.
+ps(`New-Item 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments' -Force | New-ItemProperty -Name 'opendoist.exe' -Value '--remote-debugging-port=9222' | Out-Null`);
 process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222';
 spawn(app, [], { detached: true, stdio: 'ignore' }).unref();
 await until('signed in; the outbox was sent', 60, async () => (await server.tasks()).some((t) => t.title === 'From the outbox'));
+shot('0-first.png');
+console.log(ps(`(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'").CommandLine | select -First 1`));
 await until('dark theme kept', 10, () => evaluate(9222, `localStorage.getItem('ot.prefs').includes('dark')`));
 await until('the token left localStorage', 10, () => evaluate(9222, `localStorage.getItem('ot.session') === null`));
 console.log('settings', JSON.stringify(await evaluate(9222, 'window.otNative.getSettings()')));

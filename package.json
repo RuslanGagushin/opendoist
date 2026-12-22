@@ -1,7 +1,7 @@
 {
   "name": "opendoist",
   "productName": "OpenDoist",
-  "version": "0.11.14",
+  "version": "0.11.15",
   "private": true,
   "description": "Cross-platform desktop and Android client for an OpenTodo server",
   "main": "electron/main.cjs",

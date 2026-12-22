@@ -7,7 +7,7 @@ name: Contract tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/inspiring-einstein-kewee5]
     # Notes and documents: nothing to test. Every commit build.yml builds must be tested here.
     paths-ignore: ['.memory/**', 'docs/**', '*.md']
   pull_request:
@@ -39,7 +39,7 @@ jobs:
   android:
     name: Android unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,13 +55,27 @@ jobs:
           cache: gradle
           # Its own cache: the tests need other libraries than the APK in build.yml.
           cache-dependency-path: |
-            android/**/*.gradle*
-            android/gradle/wrapper/gradle-wrapper.properties
+            src-tauri/gen/android/**/*.gradle*
+            src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties
             .github/workflows/contract.yml
       - run: npm ci
-      - run: npx vite build && npx cap sync android
-      - run: chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon
-        working-directory: android
+      # Tauri writes a part of the Gradle project as it builds the app.
+      - run: |
+          rustup target add x86_64-linux-android
+          NDK_HOME="$ANDROID_NDK_LATEST_HOME" npm run tauri -- android build --debug --apk --target x86_64 --ci
+      - run: ./gradlew testX86_64DebugUnitTest --no-daemon
+        working-directory: src-tauri/gen/android
+
+  rust:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test -p opendoist-core --locked
+        working-directory: src-tauri
 
   contract:
     name: OpenTodo ${{ matrix.opentodo }}

@@ -1,0 +1,285 @@
+/* ---------- list details: one-line rows, quiet dates, notes, progress, sub-tasks in the card ---------- */
+/* On a wide screen a row is one line: the title takes the room, the meta sits on its right
+   (at most half the row), the time after it; notes and sub-tasks run full width below. */
+@media (min-width: 768px) {
+  .task-group .task .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
+    column-gap: var(--sp-3);
+  }
+  .task-group .task .body:not(:has(> .row-time)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .task-group .task .body > .title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .task-group .task .body > .meta {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    max-width: 50cqw;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .task-group .task .body > .meta > * {
+    flex-shrink: 0;
+  }
+  /* the list and labels first, the date last, at the row's right end */
+  .task-group .task .body > .meta > .m.when {
+    order: 9;
+  }
+  .task-group .task .body > .meta > :is(.proj, .task-label) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .task-group .task .body > .row-time {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .task-group .task .body > :is(.desc, .subs) {
+    grid-column: 1 / -1;
+  }
+  .task-group {
+    container-type: inline-size;
+  }
+  /* the hover actions float over the row's right end: the meta steps aside for them */
+  .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body {
+    padding-right: 128px;
+  }
+}
+/* a date the heading already gives: said only on hover */
+.task .meta.only-quiet,
+.task .m.when.quiet,
+.task .quiet-date {
+  display: none;
+}
+@media (hover: hover) and (min-width: 768px) {
+  .task:hover .meta.only-quiet {
+    display: flex;
+  }
+  .task:hover .m.when.quiet,
+  .task:hover .quiet-date {
+    display: inline-flex;
+  }
+  .task:hover .m.when.quiet {
+    color: var(--text-3) !important;
+    font-weight: 400;
+  }
+}
+.task .meta .m.deadline {
+  color: var(--text-2);
+}
+.task .meta .m.deadline.tone-overdue {
+  font-weight: 600;
+}
+.task .meta .m.est {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+/* the note: up to two lines, as written */
+.task .desc {
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+/* how much of the sub-tasks is done, along the row's foot */
+.task-bar {
+  position: absolute;
+  left: 44px;
+  right: 14px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: var(--r-3xs);
+  background: var(--line);
+  overflow: hidden;
+  pointer-events: none;
+}
+.task-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s var(--ease);
+}
+.task:has(> .task-bar) {
+  padding-bottom: var(--sp-3-5);
+}
+.card .task-bar {
+  left: 30px;
+  right: 0;
+  bottom: -6px;
+}
+/* a flat list's sub-tasks, inside the parent's card */
+.task .subs {
+  list-style: none;
+  margin: var(--sp-1-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-0-5);
+}
+.task .subs li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 24px;
+  font-size: var(--fs-sub);
+  color: var(--text);
+}
+.task .subs .check.sm {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-width: 1.5px;
+  border-radius: 50%;
+}
+.task .subs .check.sm svg {
+  width: 10px;
+  height: 10px;
+}
+.task .subs .sub-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+  color: inherit;
+  border-radius: var(--r-xs);
+}
+.task .subs .sub-title:hover {
+  color: var(--accent-text);
+}
+.task .subs .more {
+  padding-left: var(--sp-6);
+  color: var(--text-3);
+}
+
+/* quick add at the top of a list: a grey filled field, white and ringed in the accent while typing */
+.view > .quick-entry .add-task-row {
+  min-height: 54px;
+  padding: 0 var(--sp-4);
+  gap: var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
+  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
+  color: var(--text-3);
+  font-size: var(--fs-md);
+}
+.view > .quick-entry .add-task-row .plus {
+  color: var(--text-2);
+}
+.view > .quick-entry .add-task-row:hover {
+  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
+  border-color: var(--line-2);
+  color: var(--text-2);
+}
+.view > .quick-entry .editor {
+  margin: 0;
+}
+
+/* a heading's planned time: "3h 20m planned" */
+.planned {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.section-h .link + .planned,
+.section-h .planned:not(:first-child) {
+  margin-left: 0;
+}
+.section-h .title + .planned {
+  margin-left: auto;
+}
+.col-h .planned {
+  margin-left: 0;
+}
+/* completed tasks, folded at the list's foot under a small counted heading */
+.done-group .section-h .fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  padding: var(--sp-0-5) var(--sp-1-5) var(--sp-0-5) var(--sp-0-5);
+  margin-left: calc(-1 * var(--sp-0-5));
+  border-radius: var(--r-xs);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--ls-caps);
+}
+.done-group .section-h .fold:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.done-group .section-h .fold .title {
+  flex: none;
+}
+.done-group .section-h .fold .cnt {
+  margin-left: var(--sp-0-5);
+  letter-spacing: 0;
+}
+/* an empty list's card: shown only while a task is dragged, as the place to drop it */
+.drop-empty {
+  display: none;
+}
+body.task-drag .task-group:has(.drop-empty) {
+  display: block;
+}
+body.task-drag .drop-empty {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  border-radius: calc(var(--group-r) - 1px);
+}
+.drop-empty.on {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+/* the planning dialogs */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  min-height: 36px;
+  margin-bottom: var(--sp-1-5);
+  cursor: pointer;
+}
+.modal-b > .hint {
+  display: block;
+  margin: calc(-1 * var(--sp-1-5)) 0 var(--sp-3);
+}
+.several-preview {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2-5) var(--sp-3);
+  border-radius: var(--r-s);
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+.view-sub .planned {
+  margin-left: 0;
+  font-size: inherit;
+}

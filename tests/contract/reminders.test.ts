@@ -47,3 +47,10 @@ test('a reminder tied to a date that was removed does not fire at its old time',
   assert.equal(fireAt({ ...stale, kind: 'deadline' }, task), null);
   assert.equal(fireAt({ ...stale, kind: 'absolute' }, task), atTen);
 });
+
+test('a reminder just due stays on the list while it can still be shown', () => {
+  const ago = (min: number) => ({ id: 'r' + min, task_id: task.id, kind: 'absolute', fire_at: Date.now() - min * 60_000 }) as Reminder;
+  const past = [ago(1), ago(400)];
+  assert.deepEqual(upcomingReminders(past, [task], 7, -1), []);
+  assert.deepEqual(upcomingReminders(past, [task], 7, -1, 6 * 3600_000).map((r) => r.id), ['r1']);
+});

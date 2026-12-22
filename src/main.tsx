@@ -1,18 +1,7 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App';
-import { initWidget } from './lib/widget';
-import { initDesktopNotifications } from './lib/notify';
-import { initUpdates } from './lib/updates';
 import '@fontsource-variable/inter';
 import './styles.css';
+import { openSession } from './lib/session';
+import { openCache } from './store/cache';
 
-initWidget();
-initDesktopNotifications();
-initUpdates();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The store reads the session and the saved lists as it loads, so they are opened first.
+void Promise.all([openCache(), openSession()]).then(() => import('./start'));

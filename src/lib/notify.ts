@@ -5,6 +5,9 @@ import { upcomingReminders } from './reminders';
 import { useLayout } from '../store/layout';
 import { useStore } from '../store/store';
 
+/** How late the main process still shows a reminder (LATE_LIMIT in electron/main.cjs). */
+const LATE_LIMIT = 6 * 3600_000;
+
 export function initDesktopNotifications() {
   const native = window.otNative;
   if (!native?.setReminders) return;
@@ -15,7 +18,8 @@ export function initDesktopNotifications() {
     timer = null;
     const s = useStore.getState();
     const minutes = useLayout.getState().autoReminder;
-    const items = s.token ? upcomingReminders(s.reminders, s.tasks, 7, minutes) : [];
+    // Those just due stay on the list: the main process may not have shown them yet.
+    const items = s.token ? upcomingReminders(s.reminders, s.tasks, 7, minutes, LATE_LIMIT) : [];
     // Snoozed reminders are no longer upcoming, but stay valid while their task is open.
     const open = new Set(s.tasks.filter((task) => !task.completed_at && !task.deleted_at).map((task) => task.id));
     const active = s.token ? s.reminders.filter((r) => open.has(r.task_id) && !r.deleted_at && !r.dismissed_at).map((r) => r.id) : [];

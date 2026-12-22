@@ -1,0 +1,537 @@
+/* ---------- fab ---------- */
+.fab {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-xl);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-3);
+  z-index: 30;
+  place-items: center;
+  transition: transform 0.18s var(--ease);
+}
+.fab:active {
+  transform: scale(0.92);
+}
+
+/* ---------- bottom tab bar (phones) ---------- */
+.tabbar {
+  display: none;
+}
+.send-btn {
+  display: none;
+}
+
+/* ---------- small screens (phones) ---------- */
+@media (max-width: 767px) {
+  :root {
+    --tabbar-h: 56px;
+  }
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 0 var(--sp-1) env(safe-area-inset-bottom);
+    background: var(--lane); /* the page's grey, as the system's navigation bar below it */
+    border-top: 1px solid var(--line);
+  }
+  .tabbar button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-0-5);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-2);
+    position: relative;
+    transition: color 0.15s;
+  }
+  .tabbar button svg {
+    transition: transform 0.2s var(--ease);
+  }
+  .tabbar button:active svg {
+    transform: scale(0.88);
+  }
+  .tabbar button.on {
+    color: var(--accent-text);
+  }
+  .tabbar .tb-badge {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 6px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 var(--sp-1);
+    border-radius: var(--r-s);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+    font-size: var(--fs-3xs);
+    font-weight: 600;
+    line-height: var(--lh-xs);
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+  .content {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    min-height: 48px;
+    padding: 0 var(--sp-1-5);
+  }
+  .topbar .ttl {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: calc(100% - 120px);
+    transform: translate(-50%, calc(-50% + 6px));
+    font-size: var(--fs-md);
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.25s var(--ease);
+  }
+  .topbar.condensed .ttl {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  /* nothing but the condensed title: no room taken, the list scrolls under it */
+  .topbar.float {
+    z-index: 3;
+    margin-bottom: -49px;
+    background: transparent;
+    border-bottom-color: transparent;
+    pointer-events: none;
+    transition: background-color 0.18s, border-color 0.18s;
+  }
+  .topbar.float.condensed {
+    background: var(--bg);
+    border-bottom-color: var(--line);
+  }
+  /* under the floating top bar's condensed title; a bar with a back button takes its own room */
+  .topbar.float + .content .week-strip {
+    top: 48px;
+  }
+  /* the stuck strip's own back reaches the bar, so the list never shows between them */
+  .week-strip::before {
+    height: 0;
+  }
+  /* no hover "Add task" waits under a day here, so days keep Today's rhythm between blocks;
+     a day with nothing on it is a heading alone */
+  .section[id^='day-'] {
+    margin-bottom: var(--sp-6);
+  }
+  .section[id^='day-']:not(:has(.task, .editor)) {
+    margin-bottom: var(--sp-1);
+  }
+  .view-h h1 {
+    font-size: var(--fs-3xl) !important;
+    letter-spacing: var(--ls-title);
+  }
+  .task {
+    padding: var(--sp-3) var(--sp-3-5);
+    gap: var(--sp-3);
+  }
+  .task:active {
+    background: var(--bg-hover);
+  }
+  .check {
+    width: 20px;
+    height: 20px;
+  }
+  /* the plus button is the one way to add a task on a phone; inline rows only inside a task */
+  .content .add-task-row {
+    display: none;
+  }
+  /* without its "Add task", an empty day's card goes, and the last task takes the lower corners */
+  .content .task-group:not(:has(.task, .editor)) {
+    display: none;
+  }
+  .content .task-group > .task-wrap:nth-last-child(1 of .task-wrap) > .task:last-child,
+  .content .task-group > .dnd-list:last-of-type > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
+    border-bottom-left-radius: var(--row-r);
+    border-bottom-right-radius: var(--row-r);
+  }
+  .task .title {
+    font-size: var(--fs-md);
+    line-height: var(--lh-m);
+  }
+  .task .desc {
+    font-size: var(--fs-sm);
+    line-height: var(--lh-snug);
+  }
+  .section-h {
+    font-size: var(--fs-md);
+  }
+  .add-task-row {
+    font-size: var(--fs-md);
+    gap: var(--sp-3);
+    min-height: 52px;
+  }
+  .add-task-row .plus {
+    width: 20px;
+    height: 20px;
+  }
+  /* popovers and menus become bottom sheets */
+  .pop-layer {
+    background: var(--scrim);
+    animation: fade-in 0.18s ease;
+  }
+  .pop {
+    left: 0 !important;
+    right: 0;
+    top: auto !important;
+    bottom: 0;
+    width: auto !important;
+    max-width: none;
+    max-height: 82vh;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: var(--sp-6) var(--sp-2) calc(var(--sp-2-5) + env(safe-area-inset-bottom));
+    animation: sheet-in 0.32s var(--ease-sheet);
+  }
+  .pop::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: var(--r-3xs);
+    background: var(--line-2);
+  }
+  .pop .menu-item {
+    min-height: 48px;
+    gap: var(--sp-3-5);
+    padding: var(--sp-1-5) var(--sp-3);
+  }
+  .pop .menu-sep {
+    margin: var(--sp-1-5) calc(-1 * var(--sp-2));
+  }
+  .dp,
+  .tp {
+    width: auto;
+  }
+  .dp-foot {
+    bottom: calc(-10px - env(safe-area-inset-bottom));
+    margin: 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2-5) - env(safe-area-inset-bottom));
+    padding: var(--sp-1) var(--sp-2) calc(var(--sp-2-5) + env(safe-area-inset-bottom));
+  }
+  .pop .btn {
+    min-height: 40px;
+    padding: 0 var(--sp-4);
+  }
+  .pop .cal .grid button {
+    width: 40px;
+    height: 40px;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(320px, 86vw);
+    box-shadow: var(--shadow);
+  }
+  .sidebar.closed {
+    margin-left: calc(-1 * min(320px, 86vw) - var(--sp-5));
+  }
+  .sb-scrim.on {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 45;
+  }
+  .view {
+    padding: var(--sp-5) var(--sp-4) 120px var(--sp-4);
+  }
+  .view.wide {
+    --view-pad-r: 16px;
+  }
+  .view-h > :not(h1) {
+    margin-top: 0; /* the phone's var(--sp-10) line and var(--sp-10) buttons already match */
+  }
+  /* the date fills the title's whole line, so its text sits at the title's middle */
+  .view-h > .view-aside {
+    line-height: calc(min(2rem, 48px) * var(--lh-title));
+  }
+  .section-h {
+    margin-left: 0;
+  }
+  .task .tree {
+    display: none;
+  }
+  /* Touch has no hover: keep one persistent, thumb-sized action instead of hiding them all. */
+  .task .hover-acts {
+    opacity: 1;
+    pointer-events: auto;
+    top: 50%;
+    transform: translateY(-50%) /* the 44px button at the row's vertical middle */;
+    right: 2px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .task .hover-acts .icon-btn:not(.row-more) {
+    display: none;
+  }
+  .task .hover-acts .row-more {
+    width: 44px;
+    height: 44px;
+  }
+  .card .task .hover-acts {
+    top: 50%;
+    right: 2px;
+  }
+  .task:not(.done) .body {
+    padding-right: 44px;
+  }
+  /* A touch phone has no ⋯ on the row: a swipe completes or reschedules, a long press
+     reorders, and a tap opens the task, whose panel holds every other action. */
+  @media (hover: none) and (pointer: coarse) {
+    .task .hover-acts {
+      display: none;
+    }
+    .task:not(.done) .body {
+      padding-right: 0;
+    }
+  }
+  .fab {
+    display: grid;
+  }
+  .toasts {
+    left: 12px;
+    right: 84px;
+  }
+  .scrim.sheet {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .scrim.sheet .modal {
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    max-width: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-in 0.34s var(--ease-sheet);
+  }
+  .scrim.sheet .editor .fields {
+    padding: var(--sp-4) var(--sp-4) 0;
+  }
+  /* one row that scrolls: its right edge fades, so the cut chip reads as "more this way";
+     the spacer at the end lets the last chip clear the fade */
+  .scrim.sheet .editor .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--sp-4));
+    padding: var(--sp-3) var(--sp-4);
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
+    mask-image: linear-gradient(to left, transparent, #000 32px);
+  }
+  .scrim.sheet .editor .chips::after {
+    content: '';
+    flex: 0 0 16px;
+  }
+  .scrim.sheet .editor .chips::-webkit-scrollbar {
+    display: none;
+  }
+  .scrim.sheet .chip {
+    position: relative;
+    min-height: 36px;
+    padding: 0 var(--sp-3);
+    flex: none;
+  }
+  /* drawn at 36px, taken at 44px: the row's 12px padding has room for the rest */
+  .scrim.sheet .chip::before {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .scrim.sheet .chip.has-x {
+    padding-right: var(--sp-10);
+  }
+  .scrim.sheet .chip-x {
+    right: 6px;
+    z-index: 1;
+  }
+  .scrim.sheet .chip-x::after {
+    inset: -12px;
+  }
+  .scrim.sheet .editor .foot {
+    padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+    border-top: 0;
+  }
+  .scrim.sheet .editor .foot .btn.primary {
+    display: none;
+  }
+  .scrim.sheet .editor .foot .btn.secondary,
+  .scrim.sheet .editor .foot .proj-pick {
+    min-height: 44px;
+  }
+  .scrim.sheet .send-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    border-radius: var(--r-m);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+    transition: opacity 0.15s, transform 0.15s var(--ease);
+  }
+  .scrim.sheet .send-btn:disabled {
+    opacity: 0.35;
+  }
+  .scrim.sheet .send-btn:active {
+    transform: scale(0.9);
+  }
+  .detail {
+    height: calc(100% - 12px - env(safe-area-inset-top));
+    max-height: none;
+    border-radius: var(--r-xl) var(--r-xl) 0 0 !important;
+    animation: sheet-in 0.36s var(--ease-sheet);
+  }
+  .scrim.full {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .detail .cols {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .detail .left {
+    flex: none /* the column is as tall as what it holds: no gap before When */;
+    overflow: visible;
+    padding: var(--sp-4) var(--sp-4) 0;
+  }
+  .detail .right {
+    width: auto;
+    border-left: 0;
+    padding: 0 var(--sp-4) var(--sp-5);
+    overflow: visible;
+  }
+  .detail .blk {
+    margin-left: 0;
+  }
+  /* one column: WHEN keeps the blocks' rhythm after the sub-tasks */
+  .detail .right > .blk:first-child {
+    margin-top: var(--sp-6);
+  }
+  .detail .ttitle {
+    font-size: var(--fs-2xl);
+  }
+  .detail .tline .check {
+    margin-top: var(--sp-3);
+  }
+  .swatches {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-s);
+  background: var(--p2);
+  color: var(--on-accent);
+  font-size: var(--fs-3xs);
+  font-weight: 600;
+  line-height: var(--lh-xs);
+}
+
+/* ---------- touch screens: no hover, bigger targets ---------- */
+.touch-only {
+  display: none;
+}
+@media (hover: none) {
+  .touch-only {
+    display: block;
+  }
+  /* actions that otherwise appear on hover are always visible */
+  .nav-item .more {
+    display: grid;
+  }
+  .nav-item:hover .cnt.hide-on-hover {
+    display: inline;
+  }
+  .section-h .acts,
+  .sb-group-h .acts,
+  .lrow .acts,
+  .comment .del {
+    opacity: 1;
+  }
+  /* the section's ⋯ lines up with the rows' ⋯ below it */
+  .section-h {
+    padding-right: var(--sp-0-5);
+  }
+  /* the in-between "Add section" lines need hover; the touch-only button replaces them */
+  .section-adder {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .icon-btn.sm {
+    width: 44px;
+    height: 44px;
+  }
+  .reorder-hint-got {
+    min-height: 44px;
+  }
+  /* long press lifts a row to reorder it: no text selection or callout in the way */
+  .dnd-row {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .nav-item,
+  .menu-item,
+  .add-task-row,
+  .prop .v,
+  .prop .v.empty {
+    min-height: 44px;
+  }
+  .btn {
+    min-height: 40px;
+  }
+  /* a touch screen has no history buttons or key hints: the system's back gesture and no keyboard */
+  .sb-brand .nav-hist,
+  .sb-search kbd {
+    display: none;
+  }
+  .sb-group-h .fold {
+    position: relative;
+  }
+  /* keep the drawn size, widen the area that takes the tap */
+  .check::after,
+  .sb-group-h .fold::after,
+  .collapser::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
+  }
+  .check::after {
+    right: -6px; /* stop at the title, so tapping the title still opens the task */
+  }
+  .collapser {
+    position: relative;
+  }
+  .collapser.tree {
+    position: absolute;
+  }
+}

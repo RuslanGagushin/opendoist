@@ -4,7 +4,9 @@ import type { Task } from "../api/types";
 import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
 import { PanelGrip } from "../components/PanelGrip";
-import { Checkbox, QuickEntry, TaskGroup, TaskItem } from "../components/TaskItem";
+import { TaskItem } from "../components/TaskItem";
+import { QuickEntry, TaskGroup } from "../components/TaskList";
+import { Checkbox } from "../components/TaskParts";
 import {
   addDays,
   cap,
@@ -20,7 +22,7 @@ import { useDetailLayout } from "../store/layout";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
 import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
-import { Header } from "./Views";
+import { Header } from "./shared";
 
 /** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
 const byTime = (a: Task, b: Task) =>

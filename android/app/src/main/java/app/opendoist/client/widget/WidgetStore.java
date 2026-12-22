@@ -59,15 +59,31 @@ public final class WidgetStore {
 
     public static synchronized void setAccount(Context c, String server, String token, boolean keepOpen) {
         if (token(c) != null && (!token.equals(token(c)) || !server.equals(server(c)))) clear(c);
-        prefs(c).edit().putString(K_SERVER, server).putString(K_TOKEN, token).putBoolean(K_KEEP_OPEN, keepOpen).apply();
+        SharedPreferences.Editor edit = prefs(c).edit().putString(K_SERVER, server).putBoolean(K_KEEP_OPEN, keepOpen);
+        // Encrypted once: a new token, or one an earlier version left as it was.
+        if (!token.equals(token(c)) || !TokenVault.sealed(prefs(c).getString(K_TOKEN, null))) {
+            String sealed = TokenVault.seal(token);
+            edit.putString(K_TOKEN, sealed != null ? sealed : token);
+        }
+        edit.apply();
     }
 
     public static String server(Context c) {
         return prefs(c).getString(K_SERVER, null);
     }
 
-    public static String token(Context c) {
-        return prefs(c).getString(K_TOKEN, null);
+    // The last token decrypted, beside its saved form: every request and redraw asks for it.
+    private static String openedFrom;
+    private static String opened;
+
+    public static synchronized String token(Context c) {
+        String saved = prefs(c).getString(K_TOKEN, null);
+        if (saved == null) return null;
+        if (!saved.equals(openedFrom) || opened == null) {
+            opened = TokenVault.open(saved);
+            openedFrom = saved;
+        }
+        return opened;
     }
 
     static int autoMinutes(Context c) {
@@ -253,6 +269,19 @@ public final class WidgetStore {
         return out;
     }
 
+    private static Set<String> archivedProjects(Context c) {
+        Set<String> out = new HashSet<>();
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString(K_PROJECTS, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject p = a.getJSONObject(i);
+                if (p.optBoolean("archived", false)) out.add(p.optString("id"));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
     public static Project project(Context c, String id) {
         if (id == null) return null;
         for (Project p : projects(c)) if (p.id.equals(id)) return p;
@@ -304,10 +333,13 @@ public final class WidgetStore {
         }
 
         String today = ymd(Calendar.getInstance());
+        Set<String> archived = archivedProjects(c);
         List<Task> out = new ArrayList<>();
         for (Task t : all) {
             String parent = parents.get(t.id);
             if (parent != null && open.contains(parent)) continue; // sub-tasks show under their parent in the app
+            // Tasks of archived projects stay out of the dated lists, as in the app.
+            if (t.projectId != null && archived.contains(t.projectId)) continue;
             boolean keep;
             if (LIST_INBOX.equals(list)) keep = t.projectId == null;
             else if (LIST_UPCOMING.equals(list)) keep = t.dueDate != null;

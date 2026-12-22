@@ -2,7 +2,7 @@ import { PanelGrip } from './components/PanelGrip';
 import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
+import { confirmAsk, ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { PlanDialogsHost } from './components/PlanDialogs';
 import { Icon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
@@ -10,13 +10,19 @@ import { lastSyncedLabel } from './lib/dates';
 import { useChrome } from './store/chrome';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
-import { siblingTitle } from './components/TaskItem';
+import { siblingTitle } from './components/TaskParts';
 import { t, tn } from './lib/i18n';
 import { deviceId, navDepth, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
 import { setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
-import { CompletedView, FiltersView, InboxView, LabelView, ProjectView, SearchView, TodayView, UpcomingView } from './views/Views';
+import { CompletedView } from './views/Completed';
+import { InboxView } from './views/Inbox';
+import { FiltersView, LabelView } from './views/Labels';
+import { ProjectView } from './views/Project';
+import { SearchView } from './views/Search';
+import { TodayView } from './views/Today';
+import { UpcomingView } from './views/Upcoming';
 import { CalendarView } from './views/Calendar';
 
 function useTheme() {
@@ -316,12 +322,13 @@ function TopBar() {
 }
 
 /** While the server can't be reached: what that means for your changes, how fresh the data is, and a way to retry now. */
-function OfflineBanner() {
+export function OfflineBanner() {
   const offline = useStore((s) => s.offline);
   const pending = useStore((s) => s.pending);
   const syncedAt = useStore((s) => s.syncedAt);
   const refresh = useStore((s) => s.refresh);
   const [expanded, expand] = useState(false);
+  const stuck = useStore((s) => s.stuck);
   const phone = usePhone();
   const [trying, setTrying] = useState(false);
   const retry = async () => {
@@ -332,6 +339,22 @@ function OfflineBanner() {
       setTrying(false);
     }
   };
+  if (stuck)
+    return (
+      <div className="banner">
+        <span className="msg" role="status">
+          {tn('stuckChange', pending, { name: stuck.text })}
+        </span>
+        <button
+          className="retry"
+          onClick={async () => {
+            if (await confirmAsk(t('stuckSkipQ', { name: stuck.text }), t('stuckSkip'))) await useStore.getState().skipStuck();
+          }}
+        >
+          {t('stuckSkip')}
+        </button>
+      </div>
+    );
   // The status text stays mounted so screen readers hear it when it changes.
   return (
     <div className="banner" hidden={!offline}>

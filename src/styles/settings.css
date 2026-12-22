@@ -1,0 +1,418 @@
+/* ---------- settings ---------- */
+.settings-pane:not(.on) {
+  display: none;
+}
+.settings-pane-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0 calc(-1 * var(--sp-1-5)) var(--sp-4) 0;
+}
+.settings-pane-h h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+.settings-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+/* the pane's title already names its first group */
+.settings-groups > .settings-group:first-child > .settings-h {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.settings-h {
+  margin: 0 0 0 var(--sp-0-5);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+/* the rows of a group on one card, lined apart */
+.settings-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-f);
+  background: var(--lane);
+}
+.settings-note {
+  margin: 0 var(--sp-0-5);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+.settings-card > .settings-row + .settings-row {
+  border-top: 1px solid var(--line);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-7);
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-4);
+  width: 100%;
+  text-align: left;
+}
+.settings-row.block {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+label.settings-row {
+  cursor: pointer;
+}
+.settings-row .txt {
+  flex: 1;
+  min-width: 0;
+}
+.settings-row .lbl {
+  display: block;
+  font-weight: 400;
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  color: var(--text);
+}
+.settings-row .hint {
+  display: block;
+  margin-top: var(--sp-1);
+  max-width: 62ch;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+.settings-row .ctl {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.settings-value {
+  font-size: var(--fs-base);
+  color: var(--text-2);
+  text-align: right;
+}
+.settings-value.wrap {
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.settings-value.muted {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.settings-row.settings-account {
+  gap: var(--sp-3);
+}
+.settings-account .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: var(--fs-base);
+}
+.settings-account .n {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: var(--lh-tight);
+}
+.settings-account .n b,
+.settings-account .n small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-account .n b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.settings-account .n small {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+/* a secondary control's edge is a control boundary: Field Edge keeps it above 3:1 */
+.settings .btn.secondary {
+  box-shadow: inset 0 0 0 1px var(--line-input);
+}
+.settings .btn.secondary:hover {
+  box-shadow: inset 0 0 0 1px var(--line-input);
+}
+.settings-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.settings-status.ok {
+  color: var(--d-today);
+}
+.settings-status.ok svg {
+  flex: none;
+}
+
+/* the theme choice: a segmented track, the selected segment a raised white plate */
+.seg {
+  display: inline-flex;
+  gap: var(--sp-0-5);
+  padding: var(--sp-0-5);
+  border-radius: var(--r-s);
+  background: var(--panel);
+}
+.seg label {
+  position: relative;
+  display: block;
+}
+.seg input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1-5);
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.seg input:checked + span {
+  background: var(--bg-elev);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.seg input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:root[data-theme='dark'] .seg input:checked + span {
+  background: var(--panel-strong);
+}
+
+/* a checkbox-like control: 16px square, visible edge, filled accent when on */
+.settings-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-input);
+  border-radius: var(--r-2xs);
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.settings-check:checked {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+/* the dark theme's fill is deep blue and close to the page: the lighter accent edge
+   draws the 16px boundary, while the white tick keeps 5.9:1 on the fill */
+:root[data-theme='dark'] .settings-check:checked {
+  border-color: var(--accent);
+}
+.settings-check:checked::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.settings-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sheet-handle {
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: var(--sp-2) auto 0;
+    border-radius: var(--r-pill);
+    background: var(--line-2);
+  }
+  .scrim.sheet .settings .settings-row {
+    min-height: 48px;
+  }
+  /* With large system text a label and its control no longer share a line on a phone:
+     the label takes the full width and the control sits under it. Checkbox rows keep
+     the box beside the label, which already wraps. */
+  .scrim.sheet .settings .settings-row:not(label) {
+    flex-wrap: wrap;
+  }
+  .scrim.sheet .settings .settings-row:not(label) {
+    row-gap: var(--sp-2);
+    column-gap: var(--sp-4);
+  }
+  /* a short control stays beside its label; a long one (large text) moves under it */
+  .scrim.sheet .settings .settings-row:not(label) .txt {
+    flex: 1 1 140px;
+  }
+  .scrim.sheet .settings .settings-row:not(label) .ctl {
+    flex: 0 1 auto;
+  }
+  .scrim.sheet .settings .settings-row .btn {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+  .scrim.sheet .settings .seg {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .scrim.sheet .settings .seg label {
+    flex: 1 1 auto;
+  }
+  .scrim.sheet .settings .seg span {
+    width: 100%;
+    min-height: 44px;
+  }
+  .settings-value.wrap {
+    max-width: 50vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg span,
+  .settings-check {
+    transition: none;
+  }
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 400;
+  min-height: 32px;
+}
+.field .check-row input {
+  width: auto;
+  margin: 0;
+}
+
+/* ---------- search field ---------- */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-3-5);
+  margin: 0 0 var(--sp-5);
+  border-radius: var(--r-m);
+  background: var(--bg);
+  color: var(--text-3);
+  border: 1px solid var(--line-input);
+  box-shadow: var(--shadow-1);
+  transition: border-color 0.15s, background 0.15s;
+}
+.search-hint {
+  margin: calc(-1 * var(--sp-2)) var(--sp-0-5) 0;
+  color: var(--text-3);
+  font-size: var(--fs-base);
+}
+.search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+  outline: 2px solid transparent;
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+/* ---------- browse (phones) ---------- */
+.browse-group {
+  background: var(--bg);
+  border-radius: var(--r-m);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
+  padding: var(--sp-1);
+  margin-bottom: var(--sp-4);
+}
+.browse-group .nav-item {
+  min-height: 48px;
+  font-size: var(--fs-base);
+  color: var(--text);
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2-5);
+}
+.browse-group .sb-group {
+  margin-top: 0;
+}
+/* a project's row as tall as the 48px rows above it */
+.browse-group .sb-group .nav-item {
+  padding-block: var(--sp-0-5);
+}
+.browse-user {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-0-5) var(--sp-4);
+}
+.browse-user .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: var(--fs-base);
+}
+.browse-user .n {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browse-user .n small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.browse-group .nav-item .chev {
+  color: var(--text-3);
+}
+.browse-group .sb-group-h {
+  min-height: 44px;
+  padding: 0 var(--sp-1) 0 var(--sp-2-5);
+}

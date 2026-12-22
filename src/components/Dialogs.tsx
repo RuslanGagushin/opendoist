@@ -36,11 +36,18 @@ export async function clearTaskDate(task: Task) {
   });
 }
 
-/** Log out, after a warning when changes made here have not reached the server yet. */
+/** Log out and revoke this device's token, after a warning when changes made here have not reached the server yet. */
 export async function askSignOut() {
   const s = useStore.getState();
   if (s.pending > 0 && !(await confirmAsk(tn('signOutPendingQ', s.pending), t('signOut')))) return;
+  try {
+    await s.client().revokeOwnToken();
+  } catch {
+    if (!(await confirmAsk(t('signOutTokenQ'), t('signOut')))) return;
+  }
+  // The wait may have outlived the session: a revoked token signs the app out by itself.
   useStore.getState().set({ settingsOpen: false });
+  if (useStore.getState().token !== s.token) return;
   useStore.getState().signOut();
 }
 

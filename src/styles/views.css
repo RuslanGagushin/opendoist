@@ -1,0 +1,141 @@
+/* ---------- today: the day strip, the summary and the Inbox beside them ---------- */
+.today-wrap {
+  display: flex;
+  min-height: 100%;
+}
+.today-wrap > .view {
+  flex: 1;
+  min-width: 0;
+}
+.btn.pill {
+  border-radius: var(--r-pill);
+  padding: 0 var(--sp-3-5);
+}
+.rail-h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-3-5) var(--sp-4) var(--sp-2);
+}
+.rail-h h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  letter-spacing: var(--ls-title);
+  color: var(--ink);
+}
+.rail-h h2 button:hover {
+  color: var(--accent-text);
+}
+.rail-h .cnt {
+  color: var(--text-2);
+  font-size: var(--fs-base);
+}
+
+@media (max-width: 767px) {
+  .hide-phone {
+    display: none !important;
+  }
+}
+
+/* ---------- upcoming ---------- */
+.week-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--lane);
+  padding: var(--sp-1) 0 var(--sp-2);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-2);
+}
+.week-nav .m {
+  font-weight: 600;
+  color: var(--ink);
+  flex: 1;
+  padding-left: var(--sp-1-5);
+}
+/* fills the gap above the stuck strip, so the list does not show through it */
+.week-strip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 8px;
+  background: var(--lane);
+}
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.week-days button {
+  padding: var(--sp-1) 0 var(--sp-0-5);
+  border-radius: var(--r-s);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+/* the number sits on a disc, as Calendar's week: the chosen day's filled in the accent */
+.week-days button b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.week-days button:hover b {
+  background: var(--bg-hover);
+}
+.week-days button.sel {
+  color: var(--accent-text);
+}
+.week-days button.sel b {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.week-days button.past {
+  opacity: 0.45;
+}
+.week-days .dots {
+  display: flex;
+  gap: var(--sp-0-5);
+  height: 5px;
+}
+.week-days .dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.week-nav .today-pill {
+  margin-left: var(--sp-1);
+}
+@media (min-width: 768px) {
+  .week-nav .today-pill {
+    /* as .btn.secondary, Calendar's Today */
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-s);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-weight: 500;
+  }
+  .week-nav .today-pill:hover {
+    background: var(--bg-hover);
+  }
+}

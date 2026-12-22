@@ -2,6 +2,7 @@
 # (scripts/contract.mjs). "pinned" is the version in tests/contract/opentodo-version, the
 # one the app is known to work with; "latest" is the newest OpenTodo release, so an
 # upstream change that would break the app shows up here before the server is upgraded.
+# A release waits for every job here but "latest" (release.yml).
 name: Contract tests
 
 on:
@@ -16,6 +17,45 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    name: Types, components and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsc -p tests/tsconfig.json
+      - run: npm run test:ui
+
+  android:
+    name: Android unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - run: chmod +x gradlew && ./gradlew testDebugUnitTest --no-daemon
+        working-directory: android
+
   contract:
     name: OpenTodo ${{ matrix.opentodo }}
     runs-on: ubuntu-latest

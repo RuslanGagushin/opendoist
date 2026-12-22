@@ -1,0 +1,552 @@
+/* ---------- shell ---------- */
+.app {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+/* the sidebar: white and flush with the window, a hairline on its right, with the places, the
+   projects and the account; search and "add" live in the top bar */
+.sidebar {
+  width: 248px;
+  flex: none;
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.28s var(--ease);
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+}
+@media (min-width: 768px) {
+  .sidebar {
+    width: var(--sidebar-width);
+    border-right: 1px solid var(--side-line);
+  }
+  .sidebar.closed {
+    margin-left: calc(-1 * var(--sidebar-width));
+  }
+}
+.sb-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: 0 var(--sp-2) 0 var(--sp-4);
+  flex: none;
+}
+.sb-brand .icon-btn {
+  color: var(--text-3);
+}
+.sb-brand img {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-2xs);
+  flex: none;
+}
+.sb-brand .name {
+  flex: 1;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: var(--ls-title);
+  color: var(--ink);
+}
+.sb-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0-5);
+  padding: var(--sp-0-5) var(--sp-3) var(--sp-2);
+  flex: none;
+}
+kbd,
+.kbd {
+  font: 500 var(--fs-xs)/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
+  color: var(--text-2);
+  background: var(--panel);
+  border-radius: var(--r-xs);
+  padding: var(--sp-1) var(--sp-1-5);
+  min-width: 20px;
+  text-align: center;
+}
+/* search: a grey field under the app's name */
+.sb-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--sp-2) 0 var(--sp-2-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-f);
+  background: var(--lane);
+  color: var(--text-3);
+  text-align: left;
+  transition: border-color 0.12s;
+}
+.sb-search .lbl {
+  flex: 1;
+}
+.sb-search kbd {
+  background: var(--bg);
+}
+.sb-search:hover {
+  border-color: var(--line-2);
+}
+.sb-search.active {
+  border-color: var(--accent);
+}
+.sb-foot {
+  flex: none;
+  padding: var(--sp-1-5) var(--sp-2) var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.sb-user {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  width: 100%;
+  padding: var(--sp-1-5) var(--sp-2);
+  border-radius: var(--r-s);
+  text-align: left;
+  min-width: 0;
+}
+.sb-user:hover {
+  background: var(--bg-hover);
+}
+.sb-user .n {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: var(--lh-tight);
+}
+.sb-user .n b,
+.sb-user .n small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-user .n b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.sb-user .n small {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+.sb-user .n small .st {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-user .n small.host {
+  display: block;
+}
+.sb-user .chev {
+  color: var(--text-3);
+  flex: none;
+}
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--d-today);
+  flex: none;
+}
+.sync-dot.pending {
+  background: var(--p2);
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  flex: none;
+}
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-s);
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  flex: none;
+  transition: background 0.12s, color 0.12s;
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.icon-btn.sm {
+  width: 28px;
+  height: 28px;
+}
+.sb-scroll {
+  overflow-y: auto;
+  flex: 1;
+  padding: 0 var(--sp-2) var(--sp-4);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 36px;
+  margin: 1px 0;
+  padding: var(--sp-1) var(--sp-2-5);
+  border-radius: var(--r-s);
+  transition: background 0.12s, color 0.12s;
+  text-align: left;
+  color: var(--ink);
+  position: relative;
+}
+.nav-item:hover {
+  background: var(--bg-hover);
+}
+.nav-item.active {
+  background: var(--sel-nav);
+  color: var(--accent-text);
+}
+/* a task dragged over a project (or the Inbox): the row takes it, in the accent */
+.nav-item.drop-on,
+.nav-item.drop-on:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-text);
+}
+.nav-item.drop-on * {
+  pointer-events: none; /* the row's own buttons must not end the hover mid-row */
+}
+.nav-item .ico {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text-2);
+}
+.nav-item.active .ico {
+  color: var(--accent-text);
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: inherit; /* the row's own gap, so a project's name lines up with Inbox and Today */
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--r-xs);
+}
+.nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.nav-item.archived .lbl {
+  color: var(--text-3);
+}
+.archived-toggle {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.archived-note {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-2-5) var(--sp-3);
+  border-radius: var(--r-m);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+.archived-note b {
+  color: var(--text);
+  font-weight: 600;
+}
+.archived-note svg {
+  flex: none;
+  margin-top: var(--sp-0-5);
+}
+.nav-item .lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-item .cnt {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.nav-item.active .cnt {
+  color: var(--accent-text);
+}
+.nav-item .more {
+  display: none;
+}
+.nav-item:hover .more {
+  display: grid;
+}
+.nav-item:hover .cnt.hide-on-hover {
+  display: none;
+}
+.sb-group {
+  margin-top: var(--sp-5);
+}
+/* a group's heading: a small label in sentence case, quieter than the rows */
+/* a group's heading, "Lists ˅": the name, its fold chevron, the actions on the right */
+.sb-group-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0-5);
+  padding: 0 0 0 var(--sp-2-5);
+  border-radius: var(--r-s);
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: var(--fs-meta);
+  min-height: 28px;
+}
+.sb-group-h .acts {
+  order: 2;
+  margin-left: auto;
+  display: flex;
+}
+.sb-group-h .acts .icon-btn {
+  color: var(--text-3);
+}
+.sb-group-h .fold {
+  order: 1;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  color: var(--text-3);
+}
+.sb-group-h .fold:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.proj-dot {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+}
+.proj-dot::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.collapser {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  color: var(--text-3);
+  flex: none;
+}
+.collapser:hover {
+  background: var(--bg-hover);
+}
+.sb-scrim {
+  display: none;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--lane);
+  padding-top: env(safe-area-inset-top);
+  position: relative; /* the bulk bar centres on the list, not the window */
+}
+/* the top bar: 48px, white, a hairline under it; a breadcrumb of where the list is */
+.topbar {
+  min-height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  position: relative;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.topbar .ttl {
+  color: var(--ink);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar .sp {
+  flex: 1;
+}
+.content {
+  flex: 1;
+  overflow-y: auto;
+  /* room for the scrollbar kept always, so a centred list doesn't shift when one appears */
+  scrollbar-gutter: stable;
+  position: relative; /* keep off-screen status regions inside the list's scrollport */
+}
+/* A list is a column of up to 860px, centred in the room it has (beside the sidebar, and
+   beside the task panel when it is docked), so a wide window has no empty band on one side.
+   Calendar and boards take the full width. A view appears at once: no fade or slide on a
+   switch, which read as the page jerking. */
+.view {
+  max-width: 860px;
+  margin: 0;
+  padding: var(--sp-5) var(--sp-7) 120px;
+}
+.view:not(.wide):not(.calendar) {
+  margin-inline: auto;
+}
+.view.wide {
+  --view-pad-r: 24px;
+  max-width: none;
+  padding-right: var(--view-pad-r);
+}
+/* the list's head: the title at 24px bold, then a line of facts (date, counts, the way up) */
+.view-h {
+  display: flex;
+  /* actions sit on the title's first line, also when a long title wraps */
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+}
+.view-h > :not(h1) {
+  /* centred on the title's first line: (line height − the 32px button) / 2 */
+  margin-top: calc((var(--fs-3xl) * 1.4 - 2rem) / 2);
+}
+.view-h h1 {
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  letter-spacing: var(--ls-title);
+  line-height: var(--lh-title);
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+/* Today's date on the title's line, quiet, before the actions */
+.view-aside {
+  flex: none;
+  line-height: var(--lh-xl);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .view-h .sb-open {
+    display: none;
+  }
+}
+.view-sub {
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  flex-wrap: wrap;
+  margin: 0 0 var(--sp-5);
+  font-size: var(--fs-base);
+}
+.view-sub .sep {
+  color: var(--text-3);
+}
+.view-sub .up {
+  color: var(--text-2);
+  border-radius: var(--r-xs);
+}
+.view-sub .up:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.view-h + :not(.view-sub) {
+  margin-top: var(--sp-5);
+}
+.banner {
+  background: var(--bg);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  text-align: center;
+}
+.banner::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--p2);
+}
+.banner .when {
+  color: var(--text-2);
+}
+.banner .when::before {
+  content: '·';
+  margin-right: var(--sp-2);
+  color: var(--text-3);
+}
+@media (max-width: 640px) {
+  /* on a phone the text wraps: flow it as one paragraph, the dot leading the first line */
+  .banner {
+    display: block;
+    text-wrap: balance;
+  }
+  .banner::before {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 var(--sp-1-5) var(--sp-0-5) 0;
+  }
+  .banner .msg::after {
+    content: '\A';
+    white-space: pre;
+  }
+  .banner .when::before {
+    content: none;
+  }
+  .banner .when {
+    margin-right: var(--sp-1);
+  }
+}
+.banner .retry {
+  color: var(--accent);
+  font-weight: 500;
+  padding: var(--sp-0-5) var(--sp-1-5);
+  margin: calc(-1 * var(--sp-0-5)) 0;
+  border-radius: var(--r-xs);
+}
+.banner .retry:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.banner .retry:disabled {
+  color: var(--text-2);
+}

@@ -12,12 +12,14 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 import app.opendoist.client.widget.OpenDoistWidgetPlugin;
+import app.opendoist.client.widget.SessionPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // App-local plugins are registered before the bridge starts.
         registerPlugin(OpenDoistWidgetPlugin.class);
+        registerPlugin(SessionPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Text sizes are fixed in the app's own type scale: the system font size does not

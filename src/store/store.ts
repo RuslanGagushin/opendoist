@@ -1,21 +1,17 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { ApiError, OpenDoistClient, newKey } from '../api/client';
-import type { Label, Project, Reminder, Section, SyncOp, SyncPage, Task, User } from '../api/types';
+import type { Label, Project, Reminder, Section, Task, User } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { DEFAULT_SORT, type SortPref } from '../lib/sort';
+import { readSession, writeSession } from '../lib/session';
+import { clearCache, readCache, saveCache } from './cache';
+import { applyOps, fieldClock, isTmp, mergePulled, resolveIds, uniqueById, withoutDeadRefs, type Coll, type Item, type Lists, type Op } from './ops';
+import { hashOf, navDepth, viewFromHash, type View } from './view';
 
-export type View =
-  | { kind: 'inbox' }
-  | { kind: 'today' }
-  | { kind: 'upcoming' }
-  | { kind: 'calendar' }
-  | { kind: 'filters' }
-  | { kind: 'completed' }
-  | { kind: 'browse' }
-  | { kind: 'search'; q: string }
-  | { kind: 'project'; id: string }
-  | { kind: 'label'; id: string };
+export { byPos, type Op } from './ops';
+export * from './selectors';
+export { navDepth, viewFromHash, type View } from './view';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -52,22 +48,12 @@ export interface NewTask {
 // never makes a second row. New items get a local "tmp:" id until the server
 // answers; the answer maps it to the real id everywhere.
 
-type Coll = 'tasks' | 'projects' | 'sections' | 'labels' | 'reminders';
-type Item = Task | Project | Section | Label | Reminder;
-
-export type Op =
-  | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
-  | { id: string; kind: 'patch'; occurrence?: string; undo?: { at: number; record?: string }; coll: Coll; target: string; body: Record<string, unknown> }
-  | { id: string; kind: 'delete'; coll: Coll; target: string };
-
 interface Outbox {
   server: string | null;
   userId: string | null;
   ops: Op[];
   idMap: Record<string, string>;
 }
-
-type Lists = Pick<State, Coll>;
 
 interface State {
   server: string | null;
@@ -84,6 +70,7 @@ interface State {
   offline: boolean;
   pending: number; // ops waiting in the outbox
   pendingTasks: Set<string>; // tasks with a change still on this device
+  stuck: { id: string; text: string } | null; // the change the server keeps failing on, holding up the rest
   syncedAt: number | null; // when the server last confirmed a change or sent its data
   live: boolean; // the server's live channel is open: changes elsewhere arrive at once
   view: View;
@@ -113,6 +100,8 @@ interface State {
   /** Only what changed since the last sync, read from the server's op log; a full reload when there is no cursor yet. */
   pull(options?: { onStartup?: boolean }): Promise<void>;
   flush(): Promise<void>;
+  /** Give up on the change in `stuck`, so the ones behind it can go. */
+  skipStuck(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
   setCharacterShortcuts(enabled: boolean): void;
@@ -165,8 +154,8 @@ function save(key: string, v: unknown) {
   }
 }
 
-const session = load<{ server: string; token: string } | null>('ot.session', null);
-const cache = load<{
+const session = readSession();
+let cache = readCache<{
   tasks: Task[];
   projects: Project[];
   sections: Section[];
@@ -178,7 +167,7 @@ const cache = load<{
   cursor?: number; // the op log position the lists above reflect
   generation?: string;
   fullAt?: number; // when the lists last came from a full reload
-} | null>('ot.cache', null);
+}>();
 const prefs = load<{
   theme?: Theme;
   characterShortcuts?: boolean;
@@ -196,43 +185,11 @@ function queued(): { pending: number; pendingTasks: Set<string> } {
   return { pending: outbox.ops.length, pendingTasks: ids };
 }
 
-export function viewFromHash(): View {
-  const h = location.hash.replace(/^#\/?/, '');
-  const [kind, ...rest] = h.split('/');
-  let arg: string;
-  try {
-    arg = decodeURIComponent(rest.join('/'));
-  } catch {
-    return { kind: 'today' };
-  }
-  switch (kind) {
-    case 'inbox':
-    case 'today':
-    case 'upcoming':
-    case 'calendar':
-    case 'filters':
-    case 'completed':
-    case 'browse':
-      return { kind };
-    case 'project':
-    case 'label':
-      if (arg) return { kind, id: arg };
-      break;
-    case 'search':
-      return { kind: 'search', q: arg };
-  }
-  return { kind: 'today' };
-}
-
-function hashOf(v: View): string {
-  if (v.kind === 'project' || v.kind === 'label') return `#/${v.kind}/${encodeURIComponent(v.id)}`;
-  if (v.kind === 'search') return `#/search/${encodeURIComponent(v.q)}`;
-  return `#/${v.kind}`;
-}
-
 let toastSeq = 1;
 /** A full reload at least this often, even while pulls keep the lists up to date. */
 const FULL_EVERY = 30 * 60_000;
+/** 5xx answers to one change before the user is offered to skip it. */
+const STUCK_AFTER = 3;
 let lastFull = cache?.fullAt ?? 0;
 
 /** This installation's device id for the sync API; made once, never shared between installs. */
@@ -246,149 +203,28 @@ export function deviceId(): string {
 }
 let clientCache: OpenDoistClient | null = null;
 
-const byPos = <T extends { position: number; id: string }>(a: T, b: T) =>
-  a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-
-const isTmp = (id: unknown): id is string => typeof id === 'string' && id.startsWith('tmp:');
-
 export function currentId(id: string): string {
   return outbox.idMap[id] ?? id;
-}
-
-const ID_KEYS = /^(id|target|labels|parentId|.*_id)$/;
-
-/** Replace every tmp id that has a server id, in id fields at any depth (items, op bodies, local copies). */
-function resolveIds<T>(v: T, map: Record<string, string>, idField = true): T {
-  if (typeof v === 'string') return (idField ? (map[v] ?? v) : v) as T;
-  if (Array.isArray(v)) return v.map((x) => resolveIds(x, map, idField)) as T;
-  if (v && typeof v === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) out[k] = resolveIds(x, map, ID_KEYS.test(k));
-    return out as T;
-  }
-  return v;
 }
 
 // All queued references are rewritten on creation. Only live Undo callbacks need old IDs.
 outbox.ops = outbox.ops.map((op) => resolveIds(op, outbox.idMap));
 outbox.idMap = {};
 
-// Index each affected list once for a bulk change or offline replay.
-function applyOps(lists: Lists, ops: Op[]): Lists {
-  const next = { ...lists };
-  for (const coll of new Set(ops.map((op) => op.coll))) {
-    const items = new Map<string, Item>(lists[coll].map((item) => [item.id, item]));
-    for (const op of ops) {
-      if (op.coll !== coll) continue;
-      if (op.kind === 'create') {
-        if (!items.has(op.local.id)) items.set(op.local.id, op.local);
-      } else if (op.kind === 'delete') items.delete(op.target);
-      else {
-        const item = items.get(op.target);
-        if (item) items.set(op.target, { ...item, ...op.body });
-      }
-    }
-    Object.assign(next, { [coll]: [...items.values()] });
-  }
-  return next;
-}
-
-// ---- incremental pull ------------------------------------------------------
-//
-// Changes made elsewhere are read from the server's op log (POST /api/v1/sync) after the
-// cursor saved with the cache: one op per changed field. They are laid on the local lists,
-// and then the outbox is laid on top again, exactly as after a full reload. Writes still go
-// through REST; the log only replaces downloading every list again.
-
-/** Where this client keeps each op entity; entities it does not show are skipped. */
-const ENTITY: Record<string, Coll> = { task: 'tasks', project: 'projects', section: 'sections', label: 'labels', reminder: 'reminders' };
-
-/** A field's value before any op sets it (the server's op schema), for items first seen in the log. */
-const DEFAULTS: Record<Coll, Record<string, unknown>> = {
-  tasks: {
-    title: '',
-    description: '',
-    project_id: null,
-    section_id: null,
-    parent_id: null,
-    priority: 4,
-    due: null,
-    deadline: null,
-    labels: [],
-    recurrence: null,
-    position: 0,
-    completed_at: null,
-    deleted_at: null,
-    created_at: 0,
-  },
-  projects: { name: '', color: '#64748b', position: 0, archived: false, parent_id: null, description: '', icon: null, deleted_at: null, created_at: 0 },
-  sections: { name: '', project_id: '', position: 0, color: null, deleted_at: null, created_at: 0 },
-  labels: { name: '', color: '#64748b', position: 0, deleted_at: null, created_at: 0 },
-  reminders: { task_id: '', kind: 'relative', offset_minutes: null, fire_at: null, dismissed_at: null, deleted_at: null, created_at: 0 },
-};
-
-/**
- * The clock of the last value taken for each field since the last full reload. The log is in
- * arrival order, so an op that reached the server late and lost there must not win here either.
- */
-const fieldClock = new Map<string, [number, string]>();
-
-/** Lay pulled ops on the lists. Returns the items to fetch whole: known to the log but not here (restored from the Trash). */
-function mergePulled(l: Lists, ops: SyncOp[], purged: SyncPage['purged'], pending: Op[]): { lists: Lists; missing: { coll: Coll; id: string }[] } {
-  const changes = new Map<string, { coll: Coll; id: string; fields: Record<string, unknown> }>();
-  for (const op of ops) {
-    const coll = ENTITY[op.entity];
-    // Dotted fields (custom fields, note appends) are not part of the REST shapes this client keeps.
-    if (!coll || op.field.includes('.')) continue;
-    const k = `${op.entity}:${op.entityId}:${op.field}`;
-    const prev = fieldClock.get(k);
-    if (prev && (op.ts < prev[0] || (op.ts === prev[0] && op.device <= prev[1]))) continue;
-    fieldClock.set(k, [op.ts, op.device]);
-    const key = coll + ':' + op.entityId;
-    const c = changes.get(key) ?? { coll, id: op.entityId, fields: {} };
-    c.fields[op.field] = op.value;
-    changes.set(key, c);
-  }
-  const missing: { coll: Coll; id: string }[] = [];
-  const out = { ...l } as Record<Coll, Item[]>;
-  const indexes = new Map<Coll, Map<string, Item>>();
-  const itemsFor = (coll: Coll) => {
-    let items = indexes.get(coll);
-    if (!items) {
-      items = new Map(out[coll].map((item) => [item.id, item]));
-      indexes.set(coll, items);
-    }
-    return items;
-  };
-  const touched = new Set<string>();
-  for (const { coll, id, fields } of changes.values()) {
-    const items = itemsFor(coll);
-    const existing = items.get(id);
-    if (!existing && !('created_at' in fields)) {
-      if (!fields.deleted_at) missing.push({ coll, id });
-      continue;
-    }
-    const item = { ...(existing ?? DEFAULTS[coll]), ...fields, id } as Item;
-    if (item.deleted_at) items.delete(id);
-    else items.set(id, item);
-    touched.add(coll + ':' + id);
-  }
-  for (const p of purged ?? []) {
-    const coll = ENTITY[p.entity];
-    if (!coll) continue;
-    itemsFor(coll).delete(p.entityId);
-    touched.add(coll + ':' + p.entityId);
-  }
-  for (const [coll, items] of indexes) out[coll] = [...items.values()];
-  // Changes still waiting on this device stay on top of what arrived.
-  const waiting = pending.filter((op) => op.kind !== 'create' && touched.has(op.coll + ':' + op.target));
-  return { lists: applyOps(out as Lists, waiting), missing };
-}
-
-/** Keep the first item of each id (a pull can bring in a new item before its create's answer maps the tmp id). */
-function uniqueById<T extends { id: string }>(xs: T[]): T[] {
-  const seen = new Set<string>();
-  return xs.filter((x) => !seen.has(x.id) && (seen.add(x.id), true));
+// The saved copy may be another account's (a sign-in cut short) or a moment older than the outbox.
+if (cache && (!session || (outbox.userId && cache.user && cache.user.id !== outbox.userId))) cache = null;
+const start: Lists = { tasks: [], projects: [], sections: [], labels: [], reminders: [] };
+if (cache) {
+  // A new item whose create has already been answered comes back from the log under its own id.
+  const made = new Set(outbox.ops.map((op) => op.kind === 'create' && op.tmpId));
+  const kept = <T extends Item>(xs: T[] | undefined) => (xs ?? []).filter((x) => !isTmp(x.id) || made.has(x.id));
+  Object.assign(
+    start,
+    applyOps(
+      { tasks: kept(cache.tasks), projects: kept(cache.projects), sections: kept(cache.sections), labels: kept(cache.labels), reminders: kept(cache.reminders) },
+      outbox.ops,
+    ),
+  );
 }
 
 function retryable(e: unknown): boolean {
@@ -416,10 +252,10 @@ export const useStore = create<State>((set, get) => {
     return ok;
   };
 
-  const persist = () => {
-    if (unsaved) return;
+  const snapshot = () => {
+    if (unsaved) return null;
     const s = get();
-    save('ot.cache', {
+    return {
       tasks: s.tasks,
       projects: s.projects,
       sections: s.sections,
@@ -431,8 +267,9 @@ export const useStore = create<State>((set, get) => {
       cursor: cursor ?? undefined,
       generation: generation ?? undefined,
       fullAt: lastFull || undefined,
-    });
+    };
   };
+  const persist = () => saveCache(snapshot);
 
   // The op log position the lists reflect; null until a full reload has fixed one.
   let cursor: number | null = cache?.cursor ?? null;
@@ -510,11 +347,23 @@ export const useStore = create<State>((set, get) => {
   let flushing: Promise<void> | null = null;
   let backoff = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let failing = { id: '', times: 0 }; // the op the server last answered with a 5xx
+
+  /** After a few 5xx for the same op from a server that is otherwise well, let the user skip it. */
+  const noteFailure = async (op: Op, session: number) => {
+    failing = { id: op.id, times: failing.id === op.id ? failing.times + 1 : 1 };
+    if (failing.times < STUCK_AFTER || get().stuck) return;
+    const well = await get().client().health().then(() => true, () => false);
+    if (!well || session !== epoch || outbox.ops[0]?.id !== op.id) return;
+    const item = op.kind === 'create' ? op.local : (lists()[op.coll] as Item[]).find((x) => x.id === op.target);
+    set({ stuck: { id: op.id, text: String((item as { title?: string })?.title ?? (item as { name?: string })?.name ?? '') } });
+  };
 
   const send = async (op: Op, session: number) => {
     const c = get().client();
     if (op.kind === 'create') {
-      const body = resolveIds(op.body, outbox.idMap);
+      const body = withoutDeadRefs(resolveIds(op, outbox.idMap));
+      if (!body) return void refusals++; // it belonged to something refused: a full reload drops it here
       const item = await c.create<Item>(op.coll, body, op.key);
       if (session !== epoch) return;
       mapId(op.tmpId, item.id);
@@ -551,7 +400,9 @@ export const useStore = create<State>((set, get) => {
             set({ tasks: get().tasks.filter((x) => x.id !== record) });
           }
         }
-        const item = await c.patch<Item>(op.coll, target, resolveIds(op.body, outbox.idMap));
+        const body = withoutDeadRefs(resolveIds(op, outbox.idMap));
+        if (!body) return void refusals++;
+        const item = await c.patch<Item>(op.coll, target, body);
         if (session === epoch) reconcile(op.coll, item, op.id);
       } catch (e) {
         if (op.undo?.record && session === epoch && !retryable(e) && e instanceof ApiError && e.status !== 401) {
@@ -680,7 +531,7 @@ export const useStore = create<State>((set, get) => {
     backoff = 0;
     set({
       selected: new Set(), toasts: [], detailTaskId: null, quickAdd: { open: false },
-      projectDialog: null, labelDialog: null, bulkPop: null, serverVersion: null,
+      projectDialog: null, labelDialog: null, bulkPop: null, serverVersion: null, stuck: null,
     });
   };
 
@@ -700,6 +551,8 @@ export const useStore = create<State>((set, get) => {
           // Unreachable or failing (5xx, 429, 408): either way changes wait on this device.
           set({ offline: true });
           persist();
+          if (e instanceof ApiError && e.status >= 500) await noteFailure(op, session);
+          if (session !== epoch) return;
           backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
           retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
           return;
@@ -712,7 +565,7 @@ export const useStore = create<State>((set, get) => {
       outbox.ops.shift();
       saveOutbox();
       backoff = 0;
-      set({ ...queued(), offline: false, syncedAt: Date.now() });
+      set({ ...queued(), offline: false, stuck: null, syncedAt: Date.now() });
       // Batched edits are already cached. Checkpoint new IDs and server-generated dates immediately.
       if (!outbox.ops.length || op.kind === 'create' || (op.kind === 'patch' && op.occurrence)) persist();
     }
@@ -763,14 +616,15 @@ export const useStore = create<State>((set, get) => {
     user: cache?.user ?? null,
     keepOpenSubtasks: cache?.keepOpenSubtasks ?? false,
     serverVersion: null,
-    tasks: cache?.tasks ?? [],
-    projects: cache?.projects ?? [],
-    sections: cache?.sections ?? [],
-    labels: cache?.labels ?? [],
-    reminders: cache?.reminders ?? [],
+    tasks: start.tasks,
+    projects: start.projects,
+    sections: start.sections,
+    labels: start.labels,
+    reminders: start.reminders,
     loaded: !!cache,
     offline: false,
     ...queued(),
+    stuck: null,
     syncedAt: cache?.syncedAt ?? null,
     live: false,
     view: viewFromHash(),
@@ -813,7 +667,7 @@ export const useStore = create<State>((set, get) => {
       const me = await c.me();
       if (session !== epoch) return;
       resetSession();
-      save('ot.cache', null);
+      void clearCache();
       // Changes made before a sign-out are kept only for the same account on the same server.
       if (outbox.server !== server || outbox.userId !== me.user.id) {
         outbox.server = server;
@@ -821,18 +675,18 @@ export const useStore = create<State>((set, get) => {
         outbox.ops = [];
         outbox.idMap = {};
         if (!saveOutbox()) {
-          save('ot.session', null);
+          writeSession(null);
           throw new Error(t('storageFull'));
         }
       }
-      if (!save('ot.session', { server, token })) throw new Error(t('storageFull'));
+      if (!writeSession({ server, token })) throw new Error(t('storageFull'));
       set({ server, token, user: me.user, keepOpenSubtasks: !!me.keep_open_subtasks, loaded: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], ...queued() });
       await get().refresh();
     },
 
     signOut() {
-      save('ot.session', null);
-      save('ot.cache', null);
+      writeSession(null);
+      void clearCache();
       resetSession();
       set({ server: null, token: null, user: null, keepOpenSubtasks: false, tasks: [], projects: [], sections: [], labels: [], reminders: [], loaded: false, syncedAt: null });
     },
@@ -845,6 +699,19 @@ export const useStore = create<State>((set, get) => {
         if (session === epoch) flushing = null;
       });
       return flushing;
+    },
+
+    async skipStuck() {
+      const { stuck } = get();
+      if (!stuck) return;
+      await flushing; // it may be on its way right now, and may get through
+      if (get().stuck?.id !== stuck.id || outbox.ops[0]?.id !== stuck.id) return;
+      outbox.ops.shift();
+      refusals++;
+      backoff = 0;
+      saveOutbox();
+      set({ ...queued(), stuck: null });
+      await get().refresh(); // sends the rest, then takes the server's state
     },
 
     refresh() {
@@ -1106,79 +973,6 @@ export const useStore = create<State>((set, get) => {
     },
   };
 });
-
-export { byPos };
-
-/** How many in-app screens can be gone back through (entries this app pushed). */
-export function navDepth(): number {
-  const d = (history.state as { otDepth?: number } | null)?.otDepth;
-  return typeof d === 'number' ? d : 0;
-}
-
-// ---- selectors -----------------------------------------------------------
-
-export function openTasks(tasks: Task[]): Task[] {
-  return tasks.filter((x) => !x.completed_at && !x.deleted_at && !x.skipped);
-}
-
-/** Open tasks that lists show: those of archived projects stay out of Today, Upcoming and labels. */
-export function liveTasks(tasks: Task[], projects: Project[]): Task[] {
-  const archived = new Set(projects.filter((p) => p.archived).map((p) => p.id));
-  const open = openTasks(tasks);
-  return archived.size ? open.filter((x) => !x.project_id || !archived.has(x.project_id)) : open;
-}
-
-/** Away applies to each scheduled task independently of its parent's dates. */
-export function awayTasks(tasks: Task[], projects: Project[], from: string, until: string) {
-  return liveTasks(tasks, projects).filter((x) => x.due && x.due.date >= from && x.due.date <= until);
-}
-
-/** The tasks the Today view lists (overdue and today, top level): its count everywhere. */
-export function todayCount(tasks: Task[], projects: Project[], today: string): number {
-  return roots(liveTasks(tasks, projects).filter((x) => x.due && x.due.date <= today), tasks).length;
-}
-
-/** Top-level tasks of a list: those whose parent is not itself in the visible set. */
-export function roots(list: Task[], all: Task[]): Task[] {
-  const open = new Set(openTasks(all).map((x) => x.id));
-  return list.filter((x) => !x.parent_id || !open.has(x.parent_id));
-}
-
-// Sub-tasks by parent, built once per tasks array (the store replaces the array on every change)
-// instead of filtering every task for every row: that was O(rows × tasks) per render.
-const childCache = new WeakMap<Task[], Map<string, Task[]>>();
-const NO_TASKS: Task[] = [];
-
-function childIndex(all: Task[]): Map<string, Task[]> {
-  let m = childCache.get(all);
-  if (!m) {
-    m = new Map();
-    for (const x of all) {
-      if (!x.parent_id || x.deleted_at) continue;
-      const list = m.get(x.parent_id);
-      if (list) list.push(x);
-      else m.set(x.parent_id, [x]);
-    }
-    for (const list of m.values()) list.sort(byPos);
-    childCache.set(all, m);
-  }
-  return m;
-}
-
-/** Sub-tasks of a task in manual order. The array is shared: do not mutate it. */
-export function childrenOf(id: string, all: Task[]): Task[] {
-  return childIndex(all).get(id) ?? NO_TASKS;
-}
-
-export function projectPath(projects: Project[], id: string | null): Project[] {
-  const out: Project[] = [];
-  let cur = projects.find((p) => p.id === id);
-  while (cur && out.length < 20) {
-    out.unshift(cur);
-    cur = cur.parent_id ? projects.find((p) => p.id === cur!.parent_id) : undefined;
-  }
-  return out;
-}
 
 if (import.meta.env.DEV) (window as unknown as { __ot: typeof useStore }).__ot = useStore;
 

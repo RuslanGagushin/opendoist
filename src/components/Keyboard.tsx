@@ -6,7 +6,7 @@ import { useStore } from '../store/store';
 import { Modal } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityPicker, ProjectPicker } from './Pickers';
-import { askDelete } from './TaskItem';
+import { askDelete } from './TaskParts';
 
 /** Shown while tasks are selected (Shift-click, X, Shift+↑/↓): one action for all of them. */
 export function BulkBar() {

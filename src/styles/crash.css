@@ -1,0 +1,23 @@
+/* ---------- crash: shown when a screen fails to draw ---------- */
+.crash {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  text-align: center;
+}
+.crash h1 {
+  font-size: var(--fs-lg);
+}
+.crash p {
+  color: var(--text-2);
+}
+.crash-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}

@@ -1,0 +1,395 @@
+/* ---------- phone shell: four tabs, round heads, Lists, the month ---------- */
+@media (min-width: 768px) {
+  .phone-only {
+    display: none !important;
+  }
+}
+/* a title with its quiet line under it ("Monday 21 December", "Dec 2026") */
+.view-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.view-h > .view-title {
+  margin-top: 0;
+}
+.view-caption {
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+}
+.view-caption:empty,
+.view-caption:has(> .phone-only:only-child) {
+  display: contents;
+}
+
+@media (max-width: 767px) {
+  .view-caption:has(> .phone-only:only-child) {
+    display: block;
+  }
+  /* the head: round buttons on the page, a hairline each, beside a large title */
+  .view-h {
+    align-items: center;
+    gap: var(--sp-2-5);
+  }
+  .view-h > .icon-btn,
+  .view-h > .icon-btn.round {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .view-h > .icon-btn.round + .view-title,
+  .view-h > .icon-btn.round + h1 {
+    margin-left: var(--sp-1);
+  }
+
+  /* the tab bar: four places, the current one's icon on a soft accent pill */
+  :root {
+    --tabbar-h: 64px;
+  }
+  .tabbar {
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--line);
+    padding: 0 var(--sp-2) env(safe-area-inset-bottom);
+  }
+  .tabbar button {
+    gap: var(--sp-1);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .tabbar .tb-pill {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    transition: background-color 0.18s;
+  }
+  .tabbar button.on {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .tabbar button.on .tb-pill {
+    background: var(--accent-soft);
+  }
+  .tabbar button:active .tb-pill svg {
+    transform: scale(0.88);
+  }
+
+  /* the add button: a round one in the light accent */
+  .fab {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+  }
+  :root[data-theme='dark'] .fab {
+    color: #fff;
+  }
+}
+
+/* Inbox's facts under the head: pills on the page, sideways if they overflow */
+.day-chips {
+  display: flex;
+  gap: var(--sp-2);
+  margin: var(--sp-4) calc(-1 * var(--sp-4)) var(--sp-2);
+  padding: 0 var(--sp-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.day-chips::-webkit-scrollbar {
+  display: none;
+}
+.day-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.day-chip svg {
+  color: var(--text-2);
+}
+.day-chip.late,
+.day-chip.late svg {
+  color: var(--d-overdue);
+}
+
+/* Lists: every list on its own card, then "New list" in the accent */
+.view.lists .view-h {
+  margin-bottom: var(--sp-5);
+}
+.list-cards {
+  display: grid;
+  gap: var(--sp-2);
+}
+.list-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3-5);
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-m);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-align: start;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+.list-card:active {
+  background: var(--bg-hover);
+}
+.list-card .ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--accent-text);
+}
+.list-card .ico .proj-dot::before {
+  width: 12px;
+  height: 12px;
+}
+.list-card .lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list-card .cnt {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.list-card.new,
+.list-card.new .ico {
+  color: var(--accent-text);
+}
+.list-card.archived {
+  color: var(--text-2);
+}
+.list-card.archived .ico {
+  color: var(--text-3);
+}
+.list-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: 44px;
+  margin-top: var(--sp-2);
+  padding: 0 var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+}
+@media (hover: hover) {
+  .list-card:hover {
+    background: var(--bg-hover);
+  }
+}
+.view.lists {
+  max-width: 720px;
+}
+
+/* Calendar: the phone's ‹ › and Today */
+.cal-phone-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 var(--sp-2-5) calc(-1 * var(--sp-1-5));
+}
+.cal-phone-nav .icon-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--text-2);
+}
+.today-pill {
+  min-height: 32px;
+  margin-left: var(--sp-2);
+  padding: 0 var(--sp-3-5);
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+/* the lists under the grid: each day under a caps label, "TODAY, 21 DEC" */
+.cal-agenda {
+  margin-top: var(--sp-6);
+}
+.cal-agenda-day + .cal-agenda-day {
+  margin-top: var(--sp-5);
+}
+.cal-agenda-day {
+  scroll-margin-top: 12px;
+}
+.cal-agenda-h {
+  margin: 0;
+  padding: 0 var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.cal-agenda-h .is-today {
+  color: var(--text-2);
+}
+.cal-agenda-h .n {
+  letter-spacing: 0;
+}
+@container (max-width: 720px) {
+  /* the month card: weekday caps, large numbers, the past quiet, the chosen day a filled disc */
+  .cal-month {
+    padding: var(--sp-3-5) var(--sp-2) var(--sp-2-5);
+  }
+  .cal-weekdays {
+    padding: 0 0 var(--sp-1-5);
+    text-align: center;
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--ls-caps);
+  }
+  .cal-weekdays > span {
+    padding: 0;
+  }
+  .cal-weekdays .wd-s {
+    display: inline;
+  }
+  .cal-weekdays .wd-n {
+    display: none;
+  }
+  .cal-day-number {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  .cal-cell.past:not(.today) .cal-day-number {
+    color: var(--text-2);
+    font-weight: 500;
+  }
+  /* muted, but still readable: the grey, no fading (4.5:1 and more) */
+  .cal-cell.out .cal-day-number {
+    color: var(--text-3);
+    font-weight: 500;
+  }
+  .cal-cell.sel .cal-day-number {
+    box-shadow: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+/* "To plan": a sheet over the tab bar holding the dateless tasks (phones) */
+.cal-sheet {
+  display: none;
+}
+@media (max-width: 767px) {
+  .cal-sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    z-index: 35;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+    box-shadow: var(--shadow-3);
+  }
+  .cal-sheet-h {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    width: 100%;
+    min-height: 52px;
+    padding: var(--sp-4) var(--sp-5) var(--sp-2);
+    position: relative;
+    text-align: start;
+  }
+  .cal-sheet-h .grab {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: var(--r-3xs);
+    background: var(--panel-strong);
+  }
+  .cal-sheet-h .t {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .cal-sheet-h .n {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .cal-sheet-list {
+    max-height: 50dvh;
+    overflow-y: auto;
+    padding: 0 var(--sp-3) var(--sp-4);
+  }
+  .cal-sheet-list p {
+    margin: 0 var(--sp-3) var(--sp-2);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .cal-sheet-list .cal-agenda-row .icon-btn {
+    width: 44px;
+    height: 44px;
+    color: var(--accent-text);
+  }
+  /* the list and the add button keep clear of the sheet */
+  .content:has(.cal-sheet) {
+    padding-bottom: calc(var(--tabbar-h) + var(--sp-16) + env(safe-area-inset-bottom));
+  }
+  .app:has(.cal-sheet) .fab {
+    bottom: calc(16px + 52px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+  .app:has(.cal-sheet.open) .fab {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* the day's empty state, "Nothing on this day" */
+.cal-empty {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: center;
+  padding: var(--sp-10) var(--sp-6);
+  text-align: center;
+  color: var(--text-2);
+  font-size: var(--fs-base);
+}
+.cal-empty b {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+/* an empty icon place in a menu whose other entries have icons */
+.menu-icon-slot {
+  width: 18px;
+  flex: none;
+}

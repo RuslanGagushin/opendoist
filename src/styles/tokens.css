@@ -1,0 +1,242 @@
+/* ---------- design tokens ----------
+   OpenDoist's own look (see DESIGN.md): a soft grey page, a white sidebar and side panel split
+   off by hairlines, lists as white cards with hairline rows, round checkboxes in the
+   priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
+:root {
+  /* type scale: fixed sizes on every screen */
+  --fs-3xs: 10px;
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-meta: 12.5px;
+  --fs-sm: 13px;
+  --fs-sub: 13.5px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 22px;
+  --fs-3xl: 24px;
+  /* tracking: titles drawn in, section heads a touch, caps labels opened out */
+  --ls-title: -0.02em;
+  --ls-head: -0.01em;
+  --ls-caps: 0.06em;
+  /* leading: ratios for text that wraps (tight for names and numbers, snug for card titles and
+     meta, body for prose), the title's own, and fixed lines where a row must keep its height */
+  --lh-tight: 1.25;
+  --lh-snug: 1.35;
+  --lh-body: 1.45;
+  --lh-title: 1.4;
+  --lh-xs: 1rem;
+  --lh-s: 1.25rem;
+  --lh-m: 1.375rem;
+  --lh-l: 1.5rem;
+  --lh-xl: 2rem;
+  /* spacing: one 4px grid with half steps, for every padding, margin and gap (--sp-N is N×4px) */
+  --sp-0-5: 2px;
+  --sp-1: 4px;
+  --sp-1-5: 6px;
+  --sp-2: 8px;
+  --sp-2-5: 10px;
+  --sp-3: 12px;
+  --sp-3-5: 14px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --shade: #141428; /* shadows and dims; black in the dark theme */
+  --sh-k: 1;
+  /* surfaces */
+  --bg: #ffffff; /* surfaces: cards, menus, dialogs, the sidebar */
+  --bg-sidebar: #ffffff; /* the sidebar, the task panel's side */
+  --lane: #f5f5f7; /* the page: the main column, a soft grey the white list cards stand off */
+  /* the sidebar: white and flush with the window, a hairline on its right */
+  --side-line: #e4e4ea;
+  --card-grey: #f1f1f4; /* board cards: grey plates without a shadow */
+  --panel: #f1f1f4; /* plates: chips, segment tracks, the quick-add field */
+  --panel-strong: #e4e4ea;
+  --bg-hover: #f1f1f4;
+  --bg-card: #ffffff; /* a list's card */
+  --sel-nav: #dbeafe; /* the sidebar's current place: the accent's soft tint */
+  --bg-elev: #ffffff;
+  --bg-input: #ffffff;
+  --bg-chrome: rgba(255, 255, 255, 0.92);
+  /* text: --text, --text-2 (readable on every plate), --text-3 (only on white and the page) */
+  --ink: #16161c;
+  --text: #16161c;
+  --text-2: #5c5c66;
+  --text-3: #6e6e78;
+  --tag: #3d3d47;
+  /* lines */
+  --line: #e4e4ea;
+  --line-2: #d9d9e0;
+  --line-input: #8a8a95; /* visible control edges, distinct from decorative separators */
+  --line-hover: color-mix(in srgb, var(--text-3) 55%, var(--line));
+  /* the accent: links, focus, the chosen item; --cta for filled buttons */
+  --accent: #2563eb;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8; /* accent words on white and on the soft tint: 5.5:1 or more */
+  --danger-strong: #dc2626;
+  --toast-action: #93c5fd;
+  --due-bg: #fde8e9;
+  --due-fg: #b91c1c;
+  --on-accent: #ffffff;
+  --scroll-thumb: color-mix(in srgb, var(--text) 14%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--text) 28%, transparent);
+  /* elevation: soft and wide menus and dialogs; whatever floats keeps a hairline */
+  --shadow-1: 0 1px 2px color-mix(in srgb, var(--shade) calc(6% * var(--sh-k)), transparent);
+  --shadow-2: 0 4px 12px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent);
+  --shadow-3: 0 8px 30px color-mix(in srgb, var(--shade) calc(12% * var(--sh-k)), transparent);
+  --shadow-4: 0 16px 40px color-mix(in srgb, var(--shade) calc(16% * var(--sh-k)), transparent);
+  --shadow-sm: var(--shadow-1);
+  --shadow: 0 0 0 1px var(--line), var(--shadow-3);
+  --shadow-lg: 0 0 0 1px var(--line), var(--shadow-4);
+  --ring: 0 0 0 3px var(--accent-soft);
+  /* corners: 3xs grab bars, 2xs marks and tiny icons, xs chips and keys, s buttons and rows,
+     f fields, menus and toasts, m cards, xl dialogs, 2xl sheets, pill and 50% for round things */
+  --r-3xs: 2px;
+  --r-2xs: 4px;
+  --r-xs: 6px;
+  --r-s: 8px;
+  --r-f: 10px;
+  --r-m: 12px;
+  --r-xl: 14px;
+  --r-2xl: 24px;
+  --r-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --tabbar-h: 0px;
+  /* content colours: priorities and dates.
+     Priorities: high red, medium amber, low blue; none is the muted grey.
+     Dates: overdue is red, today is the accent's blue; tomorrow, this week and later stay grey. */
+  --p1: #ef4444;
+  --p2: #f59e0b;
+  --p3: #3b82f6;
+  --p4: #9a9aa5;
+  --d-overdue: #dc2626;
+  --d-today: #2563eb;
+  --on-today: #ffffff;
+  --d-tomorrow: var(--d-later);
+  --d-week: var(--d-later);
+  --d-later: #5c5c66;
+  --scrim: rgba(17, 17, 20, 0.45);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --shade: #000000;
+  --sh-k: 3.5;
+  --bg: #1b1b21;
+  --bg-sidebar: #1b1b21;
+  --lane: #0f0f12;
+  --side-line: #2b2b34;
+  --card-grey: #26262e;
+  --panel: #26262e;
+  --panel-strong: #33333d;
+  --bg-hover: #26262e;
+  --bg-card: #1b1b21;
+  --sel-nav: #1e2f57;
+  --bg-elev: #1b1b21;
+  --bg-input: #1b1b21;
+  --bg-chrome: rgba(27, 27, 33, 0.92);
+  --ink: #f3f3f6;
+  --text: #f3f3f6;
+  --text-2: #a9a9b5;
+  --text-3: #8d8d99;
+  --tag: #d4d4dd;
+  --line: #2b2b34;
+  --line-2: #363640;
+  --line-input: #6f6f7c;
+  --accent: #60a5fa;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #1e2f57;
+  --accent-text: #60a5fa;
+  --danger-strong: #dc2626;
+  --toast-action: #2563eb;
+  --due-bg: #3b1d1d;
+  --due-fg: #ff6369;
+  --p1: #ff6369;
+  --p2: #fbbf24;
+  --p3: #60a5fa;
+  --p4: #6f6f7c;
+  --d-overdue: #ff6369;
+  --d-today: #60a5fa;
+  --on-today: #0f0f12;
+  --d-tomorrow: var(--d-later);
+  --d-week: var(--d-later);
+  --d-later: #a9a9b5;
+  --scrim: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+/* live regions stay in the DOM while empty; their display rules must not show them */
+[hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--fs-base)/var(--lh-body) -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'cv11', 'calt';
+  font-variant-ligatures: none;
+  text-rendering: optimizeLegibility;
+}
+::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: var(--r-xs);
+}

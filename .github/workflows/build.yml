@@ -6,6 +6,8 @@ name: Build apps
 on:
   push:
     branches: [main]
+    # The project's notes are not part of any app.
+    paths-ignore: ['.memory/**']
   workflow_dispatch:
     inputs:
       platform:
@@ -188,14 +190,14 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
             keytool -list -storetype pkcs12 -keystore "$ANDROID_KEYSTORE_FILE" \
               -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" > /dev/null
-            ./gradlew assembleRelease --no-daemon
+            ./gradlew testReleaseUnitTest assembleRelease --no-daemon
             apk=app/build/outputs/apk/release/app-release.apk
             apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
             "$apksigner" verify "$apk"
             signing=signed
           else
             echo "::warning::Android signing secrets are missing; building a preview APK with a debug key."
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew testDebugUnitTest assembleDebug --no-daemon
             apk=app/build/outputs/apk/debug/app-debug.apk
             signing=preview
           fi

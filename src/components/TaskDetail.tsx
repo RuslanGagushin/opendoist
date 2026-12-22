@@ -6,12 +6,14 @@ import { dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
 import { useChrome } from '../store/chrome';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
-import { byPos, childrenOf, projectPath, useStore, useSlice } from '../store/store';
+import { byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
 import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
-import { AddTaskRow, Checkbox, TaskItem } from './TaskItem';
+import { TaskItem } from './TaskItem';
+import { AddTaskRow } from './TaskList';
+import { Checkbox } from './TaskParts';
 import { TaskReminders } from './Reminders';
 import { TaskEditor } from './TaskEditor';
 
@@ -77,9 +79,16 @@ export function TaskDetail() {
     return () => ro.disconnect();
   }, [id]);
 
+  // Take the task's text, but never over what is being typed: a sync can bring a change to
+  // either field while the other, or the same one, is being edited here.
+  const shown = useRef({ id: '', title: '', desc: '' });
   useEffect(() => {
-    setTitle(task?.title ?? '');
-    setDesc(task?.description ?? '');
+    const was = shown.current;
+    const now = { id: task?.id ?? '', title: task?.title ?? '', desc: task?.description ?? '' };
+    shown.current = now;
+    const same = currentId(was.id) === now.id; // a new task's own id replaces its temporary one
+    if (!same || title === was.title) setTitle(now.title);
+    if (!same || desc === was.desc) setDesc(now.desc);
   }, [task?.id, task?.title, task?.description]);
 
   useEffect(() => {
@@ -150,7 +159,12 @@ export function TaskDetail() {
   const siblings = store.tasks.filter((x) => x.project_id === task.project_id && x.parent_id === task.parent_id && !x.completed_at).sort(byPos);
   const idx = siblings.findIndex((x) => x.id === task.id);
 
-  const saveTitle = () => title.trim() && title !== task.title && store.updateTask(task.id, { title: title.trim() });
+  const saveTitle = () => {
+    const next = title.trim();
+    if (!next) return;
+    setTitle(next);
+    if (next !== task.title) void store.updateTask(task.id, { title: next });
+  };
   const saveDesc = () => desc !== task.description && store.updateTask(task.id, { description: desc });
 
   const sendComment = async () => {

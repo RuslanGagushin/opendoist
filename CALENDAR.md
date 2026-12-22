@@ -2,11 +2,11 @@
 
 **Draft feature specification**
 
-Calendar is a standalone destination for seeing which tasks are due across a month. It has three layouts, switched by a **Month · Week · Day** control: the month grid, one week (a tall row of days on desktop, a strip of dates on phones) and one day's list. Users browse months, open tasks and add dated tasks directly from the grid.
+Calendar is a standalone destination for seeing which tasks are due across a month. It has one layout, the month grid. Users browse months, open tasks and add dated tasks directly from the grid.
 
 ## Entry and navigation
 
-- Add **Calendar** below Upcoming in the desktop sidebar and as the second of the three phone tabs (**Today · Calendar · Lists**). Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current week with today selected; the chosen layout (Month, Week or Day) is remembered.
+- Add **Calendar** below Upcoming in the desktop sidebar and as the third of the four phone tabs (**Today · Upcoming · Calendar · Lists**). Give it the route `#/calendar` and the page title **Calendar**. A fresh visit opens the current month with today selected.
 - Display the month and year above the grid with **Previous month**, **Next month** and **Today** controls. Previous and Next move one month, retaining the selected day number where possible and clamping to the last valid day. Today returns to the current month and selects today.
 - Show Monday through Sunday in seven columns. Use as many complete weeks as the month needs. Subdue dates from adjoining months and let users select them to navigate there. Past months are browsable.
 
@@ -32,7 +32,7 @@ Read from the local task store when browsing months. Creating, rescheduling or c
 
 ## Integration
 
-Add a `calendar` view kind and hash handling in `src/store/store.ts`, render a dedicated Calendar view from `src/App.tsx`, and add the sidebar entry and phone tab in `src/components/Sidebar.tsx`. Keep the displayed month and selected date in Calendar. Wire its selection into the quick-add defaults in `src/components/TaskDetail.tsx`. Reuse the Monday-first date helpers, UI strings, theme tokens and task mutations. The feature fits the existing OpenTodo REST contract.
+Add a `calendar` view kind and hash handling in `src/store/view.ts`, render a dedicated Calendar view from `src/App.tsx`, and add the sidebar entry and phone tab in `src/components/Sidebar.tsx`. Keep the displayed month and selected date in Calendar. Wire its selection into the quick-add defaults in `src/components/TaskDetail.tsx`. Reuse the Monday-first date helpers, UI strings, theme tokens and task mutations. The feature fits the existing OpenTodo REST contract.
 
 ## Acceptance checks
 

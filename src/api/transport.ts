@@ -33,6 +33,9 @@ declare global {
     otNative?: {
       platform: string;
       request(env: RawRequest): Promise<RawResponse>;
+      /** The session kept with the system's own encryption: null when there is none; saving answers false where that is not available. */
+      loadSession?(): string | null;
+      saveSession?(value: string | null): boolean;
       setReminders?(items: { id: string; taskId: string; title: string; fireAt: number; occurrence?: string }[], active: string[]): void;
       onNotifyAction?(cb: (a: { action: 'open' | 'done'; taskId: string; occurrence?: string }) => void): () => void;
       getSettings?(): Promise<{ background: boolean; openAtLogin: boolean; notifications: boolean; platform: string }>;

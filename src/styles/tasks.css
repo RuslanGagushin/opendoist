@@ -1,0 +1,675 @@
+/* ---------- sections ---------- */
+.section {
+  margin-bottom: var(--sp-6);
+}
+/* a section's head: a quiet label over its cards */
+.section-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: 32px;
+  padding: 0 var(--sp-1);
+  margin-bottom: var(--sp-1);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  letter-spacing: var(--ls-head);
+  color: var(--ink);
+}
+.section-h .title {
+  flex: 1;
+  cursor: default;
+  /* the title is an h2; it keeps the header's own size and rhythm */
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+/* Keep the focus location visible on section headings. */
+.section-h .title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+.section-h .cnt {
+  color: var(--text-2);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  margin-left: var(--sp-0-5);
+}
+/* "Overdue": the heading in the ink, as every other; only its count is red */
+.section-h .title .tone-overdue,
+.section-h .title.tone-overdue {
+  color: var(--ink) !important;
+}
+.section-h .title:has(.tone-overdue) .cnt,
+.section-h .title.tone-overdue .cnt {
+  color: var(--d-overdue);
+}
+.section-h .cnt:empty {
+  display: none;
+}
+/* a day's heading: the date leads, "Today · Sunday" follows quietly */
+.section-h .title .day-rest {
+  font-weight: 400;
+  color: var(--text-2);
+}
+/* Upcoming: each day's "Add task" waits for the pointer (or the keyboard); the field at the
+   top and the + button already add, so the line doesn't repeat under every day */
+.section[id^='day-'] {
+  position: relative;
+  margin-bottom: var(--sp-8);
+}
+/* it lies in the gap under the day's card, so showing it moves nothing */
+.section[id^='day-'] > .add-task-row {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  min-height: 32px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.section[id^='day-']:hover > .add-task-row,
+.section[id^='day-'] > .add-task-row:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .section[id^='day-'] > .add-task-row {
+    display: none;
+  }
+}
+/* a heading's actions: in the accent, but lighter than the heading they serve */
+.section-h .link {
+  color: var(--accent-text);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-s);
+}
+.section-h .link:hover {
+  background: var(--accent-soft);
+}
+.section-h .acts {
+  opacity: 0;
+}
+.section-h:hover .acts {
+  opacity: 1;
+}
+.section-adder {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--accent-text);
+  opacity: 0;
+  min-height: 28px;
+  margin: calc(-1 * var(--sp-4)) 0 var(--sp-1); /* sits in the section gap above, not below it */
+  width: 100%;
+  font-weight: 600;
+  font-size: var(--fs-xs);
+}
+.section-adder:hover,
+.section-adder:focus-visible {
+  opacity: 1;
+}
+.section-adder::before,
+.section-adder::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* ---------- task row: flat on the white page, a soft plate on hover ---------- */
+.task-wrap {
+  position: relative;
+}
+.task {
+  display: flex;
+  align-items: center /* the checkbox and the row's actions sit at the row's vertical middle */;
+  gap: var(--sp-3-5);
+  padding: var(--sp-2) var(--sp-2); /* compact: about 9 tasks on a laptop screen */
+  background: transparent;
+  border-radius: var(--r-s);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.task::before {
+  display: none;
+}
+@media (hover: hover) {
+  .task:hover {
+    background: var(--bg-hover);
+  }
+}
+.task:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* open in the side panel: the accent's soft tint, held */
+.task.open,
+.task-group .task.open {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+/* picked for a bulk action: the accent's soft tint */
+.task.selected {
+  background: var(--accent-soft);
+}
+.task.selected:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* ---------- bulk bar: a floating toolbar while tasks are selected ---------- */
+.bulkbar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0-5);
+  max-width: calc(100% - 32px);
+  overflow-x: auto;
+  padding: var(--sp-1-5);
+  border-radius: var(--r-m);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-lg);
+  animation: bulk-in 0.2s var(--ease);
+}
+/* in the dark theme the cards are the page colour: lift the bar a step so it reads as floating */
+:root[data-theme='dark'] .bulkbar {
+  background: var(--panel-strong);
+}
+:root[data-theme='dark'] .bulkbar .btn.ghost:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+@keyframes bulk-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.bulkbar .n {
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0 var(--sp-2-5) 0 var(--sp-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bulkbar .btn.del:hover {
+  color: var(--danger-strong);
+  background: var(--due-bg);
+}
+.bulkbar .icon-btn {
+  margin-left: var(--sp-1);
+}
+
+/* ---------- the "?" sheet ---------- */
+.shortcuts {
+  display: grid;
+  gap: var(--sp-5);
+}
+.shortcuts h3 {
+  margin: 0 0 var(--sp-1-5);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.shortcuts dl {
+  margin: 0;
+}
+.shortcuts dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts dl > div:last-child {
+  border-bottom: 0;
+}
+.shortcuts dt {
+  color: var(--text);
+}
+.shortcuts dd {
+  margin: 0;
+  display: flex;
+  gap: var(--sp-1);
+  flex: none;
+}
+.task.leaving {
+  /* the tick lands first (check-pop), then the row leaves; TaskItem then closes the gap */
+  animation: task-leave 0.18s cubic-bezier(0.4, 0, 1, 1) 0.16s forwards;
+}
+.task.leaving .title {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-3);
+}
+@keyframes task-leave {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.task .tree {
+  position: absolute;
+  left: -26px;
+  top: 10px;
+}
+.task .body {
+  flex: 1;
+  min-width: 0;
+}
+.task .title {
+  display: block;
+  width: 100%;
+  text-align: start; /* follows dir="auto", so RTL titles align right */
+  overflow-wrap: anywhere;
+  font-size: var(--fs-md);
+  line-height: var(--lh-m);
+  font-weight: 400;
+  color: var(--ink);
+  position: relative;
+}
+.task .title:focus-visible {
+  outline: none;
+}
+.task.done .title {
+  text-decoration: line-through;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.task .desc {
+  position: relative;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: var(--sp-0-5);
+}
+.task .meta {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2-5);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  margin-top: var(--sp-1);
+}
+/* the date and the sub-task count are plain text: only the date's colour speaks */
+.task .meta .m {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 20px;
+  white-space: nowrap;
+}
+.task .meta .m.when {
+  font-weight: 500;
+}
+/* plates: a priority, a label, the project; each a soft tint of its own colour, the text in a
+   deep shade of it so it stays readable (mixed with the ink, or with white in the dark theme) */
+.day-item .m.prio {
+  --c: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 20px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--c) 14%, var(--bg));
+  color: color-mix(in srgb, var(--c) 45%, var(--ink));
+  font-weight: 500;
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+:root[data-theme='dark'] .day-item .m.prio {
+  background: color-mix(in srgb, var(--c) 22%, var(--bg));
+  color: color-mix(in srgb, var(--c) 55%, #ffffff);
+}
+.day-item .m.prio.p1 {
+  --c: var(--p1);
+}
+.day-item .m.prio.p2 {
+  --c: var(--p2);
+}
+.day-item .m.prio.p3 {
+  --c: var(--p3);
+}
+/* still on this device only: the amber of the sync dot, no plate */
+.task .meta .m.unsynced {
+  background: none;
+  padding: 0;
+  color: var(--p2);
+}
+.task .proj {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 20px;
+  min-width: 0;
+}
+/* a long project or section name shortens instead of pushing out of the card */
+.task .proj bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task .hover-acts {
+  position: absolute;
+  right: 8px;
+  top: 5px;
+  display: flex;
+  gap: 0;
+  padding: var(--sp-0-5);
+  border-radius: var(--r-s);
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.task:hover .hover-acts,
+.task:has(:focus-visible) .hover-acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+.task .hover-acts .icon-btn {
+  border-radius: var(--r-xs);
+}
+.task .hover-acts .icon-btn:hover {
+  background: var(--bg-hover);
+}
+.card .task .hover-acts {
+  top: -4px;
+  right: -6px;
+}
+.tone-overdue {
+  color: var(--d-overdue) !important;
+}
+.tone-today {
+  color: var(--d-today) !important;
+}
+.tone-past {
+  color: var(--text-2) !important;
+}
+.tone-tomorrow {
+  color: var(--d-tomorrow) !important;
+}
+.tone-week {
+  color: var(--d-week) !important;
+}
+.tone-later {
+  color: var(--d-later) !important;
+}
+
+/* the checkbox: a circle, its edge in the priority's colour; done is a filled disc with a tick */
+.check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--p4);
+  --ring: var(--p4);
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  position: relative;
+  transition: background 0.15s, color 0.15s, transform 0.15s var(--ease);
+}
+.check:active {
+  transform: scale(0.88);
+}
+.check.ticked {
+  animation: check-pop 0.2s var(--ease);
+}
+@keyframes check-pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+.check svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+.check:hover {
+  color: var(--p4);
+  background: color-mix(in srgb, var(--ring) 15%, transparent);
+}
+.check.p1 {
+  border: 1.5px solid var(--p1);
+  --ring: var(--p1);
+}
+.check.p2 {
+  border: 1.5px solid var(--p2);
+  --ring: var(--p2);
+}
+.check.p3 {
+  border: 1.5px solid var(--p3);
+  --ring: var(--p3);
+}
+/* some sub-tasks done: the ring fills in by that share, as a pie */
+.check.part:not(.on)::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) var(--part), transparent 0);
+  pointer-events: none;
+}
+.check.part:not(.on):hover::after {
+  display: none;
+}
+.check.p1:hover {
+  color: var(--p1);
+}
+.check.p2:hover {
+  color: var(--p2);
+}
+.check.p3:hover {
+  color: var(--p3);
+}
+/* done: a white tick on a fill in the priority colour (the accent for no priority), ring included */
+.check.on,
+.check.on:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.check.on.p1 {
+  background: var(--p1);
+  border-color: var(--p1);
+}
+.check.on.p2 {
+  background: var(--p2);
+  border-color: var(--p2);
+}
+.check.on.p3 {
+  background: var(--p3);
+  border-color: var(--p3);
+}
+/* finished tasks (Completed, "show completed"): a quiet grey disc whatever the priority, so a done
+   P1 reads as done rather than as an alarm; the pop at the moment of completion keeps its colour */
+.task.done .check.on:not(.ticked) {
+  background: var(--p4);
+  border-color: var(--p4);
+}
+.check.big {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+/* inside the task's card, sub-tasks are rows with hairlines, not cards */
+.detail .task-wrap {
+  margin: 0;
+}
+.detail .task {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: var(--sp-2-5) 0;
+}
+.detail .task:hover {
+  box-shadow: none;
+  background: transparent;
+}
+/* "Add sub-task" reads as the panel's other offers ("Add a deadline", "Add label"): in the accent */
+.detail .add-task-row {
+  box-shadow: none;
+  background: transparent;
+  /* the same start, gap and height as the .prop .v.empty offers */
+  padding: var(--sp-1) var(--sp-0-5);
+  gap: var(--sp-2);
+  min-height: 32px;
+  color: var(--accent-text);
+}
+.detail .add-task-row .plus {
+  width: 16px;
+  height: 16px;
+}
+.detail .add-task-row:hover {
+  box-shadow: none;
+  color: var(--accent-text);
+}
+
+/* "Add task": a white field that starts with a + */
+.add-task-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  min-height: 36px;
+  padding: 0 var(--sp-2);
+  width: 100%;
+  color: var(--text-2);
+  text-align: left;
+  background: transparent;
+  border-radius: var(--r-f);
+  transition: background 0.12s, color 0.12s;
+}
+.add-task-row .plus {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.add-task-row:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+.add-task-row:hover .plus {
+  color: var(--accent);
+}
+
+/* ---------- task group: one card per list (a day, a section), its rows split by hairlines ---------- */
+.task-group {
+  --group-r: var(--r-m);
+  --row-r: calc(var(--group-r) - 1px); /* the rows' corners, inside the card's 1px edge */
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--group-r);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.task-group:not(:has(.task, .editor, .add-task-row)) {
+  display: none;
+}
+.task-group .task-wrap {
+  margin: 0;
+}
+.task-group .task {
+  padding: var(--sp-3) var(--sp-3);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* a hairline above every row but the card's first */
+.task-group .task::before {
+  display: block;
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.75;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .task-group .task:hover {
+    background: var(--bg-hover);
+    box-shadow: none;
+  }
+}
+.task-group .task.selected {
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.task-group .task:has(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.task-group > .task-wrap:first-child > .task,
+.task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task {
+  border-top-left-radius: var(--row-r);
+  border-top-right-radius: var(--row-r);
+}
+.task-group > .task-wrap:first-child > .task::before,
+.task-group > .dnd-list:first-child > .dnd-row:first-child > .task-wrap > .task::before {
+  display: none;
+}
+/* the last row takes the card's lower corners */
+.task-group > .task-wrap:last-child > .task:last-child,
+.task-group > .task-wrap:last-child > .task-wrap:last-child > .task,
+.task-group > .dnd-list:last-child > .dnd-row:nth-last-child(1 of .dnd-row) > .task-wrap > .task:last-child {
+  border-bottom-left-radius: var(--row-r);
+  border-bottom-right-radius: var(--row-r);
+}
+.task-group .editor {
+  margin: var(--sp-1-5);
+}
+/* dragging a task: the target card takes the accent, the drop line sits on the hairline */
+.task-group:has(.dnd-row.drop-before, .drop-end.on) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.task-group .dnd-row.drop-before::before,
+.task-group .drop-end.on::before {
+  left: 14px;
+  right: 10px;
+  top: -0.5px;
+}
+.task-group .dnd-row.drop-before::after,
+.task-group .drop-end.on::after {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  left: 4px;
+  top: -4.5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  z-index: 2;
+}
+.task-group .drop-end {
+  height: 0;
+}
+/* while a task is dragged, the end zone lies over the top of "Add task" so it can be dropped last */
+body.task-dragging .task-group .drop-end {
+  height: 12px;
+  margin-bottom: calc(-1 * var(--sp-3));
+  z-index: 2;
+}

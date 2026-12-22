@@ -17,6 +17,9 @@ export function normalizeServer(input: string): string {
   return s.replace(/\/+$/, '');
 }
 
+/** The names tokenFromSession gives. */
+const OWN_TOKEN = /^OpenDoist (electron|android|ios|web) \d{4}-\d{2}-\d{2}$/;
+
 interface CallOpts {
   method?: string;
   body?: unknown;
@@ -127,6 +130,20 @@ export class OpenDoistClient {
 
   me() {
     return this.get<{ user: User; keep_open_subtasks?: boolean }>('/me');
+  }
+
+  /**
+   * Revokes the token in use when this app made it at sign-in. A token the user pasted may serve
+   * other programs too, so it is left alone. Throws when the server can't be reached.
+   */
+  async revokeOwnToken(): Promise<void> {
+    try {
+      const { data } = await this.call<{ auth?: { token_id?: string; token_name?: string } }>('/me', { timeoutMs: 8_000 });
+      if (!data.auth?.token_id || !OWN_TOKEN.test(data.auth.token_name ?? '')) return;
+      await this.call(`/tokens/${encodeURIComponent(data.auth.token_id)}`, { method: 'DELETE', timeoutMs: 8_000 });
+    } catch (e) {
+      if (!(e instanceof ApiError && (e.status === 401 || e.status === 404))) throw e; // else already revoked
+    }
   }
 
   // ---- collections -------------------------------------------------------

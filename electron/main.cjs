@@ -1,11 +1,16 @@
-const { app, BrowserWindow, ipcMain, shell, Notification, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Notification, Tray, Menu, nativeImage, safeStorage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const http = require('./http.cjs');
 
 const APP_ID = 'app.opendoist.client';
 const APP_NAME = app.getName();
 const ICON = path.join(__dirname, 'icon.png');
+const PAGE = path.join(__dirname, '..', 'dist', 'index.html');
+
+/** The app's own page, at any of its places (#/…). */
+const isOwnPage = (url) => typeof url === 'string' && url.split(/[?#]/)[0] === pathToFileURL(PAGE).href;
 
 let win = null;
 let tray = null;
@@ -50,11 +55,18 @@ function createWindow(show = true) {
       backgroundThrottling: false,
     },
   });
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  win.loadFile(PAGE);
   // Links open in the system browser, never inside the app window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  // Nor does the window itself go anywhere else (a dropped link or file): the page there would
+  // get the bridge in preload.cjs.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (isOwnPage(url)) return;
+    e.preventDefault();
+    if (/^https?:/i.test(url)) shell.openExternal(url);
   });
   // Closing hides to the tray (when allowed), so reminders still arrive.
   win.on('close', (e) => {
@@ -96,11 +108,16 @@ function createTray() {
 
 // ---- HTTP for the renderer --------------------------------------------------
 
-ipcMain.handle('ot:request', (_e, env) => http.request(env));
+// Only for the app's own page, whatever else the window might come to show.
+ipcMain.handle('ot:request', (e, env) => {
+  if (!isOwnPage(e.senderFrame?.url)) throw new Error('forbidden');
+  return http.request(env);
+});
 
 // A response that keeps coming (the server's live channel), passed on as it arrives.
 const streams = new Map();
 ipcMain.on('ot:stream:open', (e, id, env) => {
+  if (!isOwnPage(e.senderFrame?.url)) return;
   streams.set(
     id,
     http.stream(env, (m) => {
@@ -112,6 +129,36 @@ ipcMain.on('ot:stream:open', (e, id, env) => {
 ipcMain.on('ot:stream:close', (_e, id) => {
   streams.get(id)?.();
   streams.delete(id);
+});
+
+// ---- the signed-in session ---------------------------------------------------
+//
+// Kept in a file encrypted for this Windows account. Not on macOS: the Keychain ties its key to
+// the app's signature, and the preview builds, signed ad hoc, would lose it or ask for a
+// password after every update. There the renderer keeps using localStorage.
+
+const sessionFile = () => path.join(app.getPath('userData'), 'session.bin');
+const canEncrypt = () => process.platform === 'win32' && safeStorage.isEncryptionAvailable();
+
+ipcMain.on('ot:session:load', (e) => {
+  e.returnValue = null;
+  if (!isOwnPage(e.senderFrame?.url) || !canEncrypt()) return;
+  try {
+    e.returnValue = safeStorage.decryptString(fs.readFileSync(sessionFile()));
+  } catch {} // none, or from another account or computer: sign in again
+});
+ipcMain.on('ot:session:save', (e, value) => {
+  e.returnValue = false;
+  if (!isOwnPage(e.senderFrame?.url)) return;
+  try {
+    if (value === null) fs.rmSync(sessionFile(), { force: true });
+    else if (typeof value === 'string' && canEncrypt()) {
+      const next = sessionFile() + '.new';
+      fs.writeFileSync(next, safeStorage.encryptString(value));
+      fs.renameSync(next, sessionFile());
+    } else return;
+    e.returnValue = true;
+  } catch {}
 });
 
 // ---- settings for the renderer ----------------------------------------------
@@ -142,6 +189,7 @@ ipcMain.handle('ot:settings:set', (_e, patch) => {
 // wake if it is less than six hours late.
 
 const LATE_LIMIT = 6 * 3600_000;
+const keyOf = (r) => r.id + '@' + r.fireAt;
 let reminders = [];
 let active = new Set();
 const snoozed = new Map();
@@ -151,7 +199,12 @@ const live = new Set(); // notifications on screen, kept so they are not garbage
 ipcMain.on('ot:reminders', (_e, items, ids) => {
   active = new Set(ids);
   for (const id of snoozed.keys()) if (!active.has(id)) snoozed.delete(id);
-  reminders = Array.isArray(items) ? items : [];
+  // A reminder already due counts only if it was on the list before its time: one that comes due
+  // between two checks is still shown, one that was past when first seen (at start, or set for
+  // an earlier time) is not.
+  const now = Date.now();
+  const known = new Set(reminders.map(keyOf));
+  reminders = (Array.isArray(items) ? items : []).filter((r) => r.fireAt >= now || known.has(keyOf(r)));
   debug('reminders', reminders.length, reminders.map((r) => r.title + ' @ ' + new Date(r.fireAt).toLocaleTimeString()).join('; '));
   checkReminders();
 });
@@ -204,7 +257,7 @@ function checkReminders() {
     if (now - r.fireAt < LATE_LIMIT) notify(r);
   }
   for (const r of reminders) {
-    const key = r.id + '@' + r.fireAt;
+    const key = keyOf(r);
     if (shown.has(key) || r.fireAt > now) continue;
     if (now - r.fireAt >= LATE_LIMIT) continue;
     shown.set(key, r.fireAt);

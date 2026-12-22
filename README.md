@@ -25,7 +25,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 
 ## Features
 
-- **Plan your day.** Use Inbox, Today, Upcoming, and a calendar with month, week, and day views. Organize projects into sections and switch between list and board views.
+- **Plan your day.** Use Inbox, Today, Upcoming, and a month calendar. Organize projects into sections and switch between list and board views.
 - **Add tasks quickly.** Press `Q` and type something like `Review draft tomorrow 5pm p1 @focus`. OpenDoist highlights the date, priority, and label it recognizes.
 - **Work offline.** New tasks and edits appear immediately on your device. The client sends them in order when you reconnect.
 - **Set reminders.** Get notifications on Windows, macOS, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
@@ -36,19 +36,19 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/today-dark.png" alt="Today's task list in dark mode"><br><sub><b>Dark mode.</b> Today's plan with overdue tasks on top.</sub></td>
-    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar week with a full-height column per day and tasks as cards"><br><sub><b>Calendar.</b> A week of full-height days, or switch to month and day. Plan dateless tasks from the side.</sub></td>
+    <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar month with each day's tasks in its cell"><br><sub><b>Calendar.</b> The whole month at a glance. Plan dateless tasks from the side.</sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
     <td width="33%"><img src="docs/screenshots/phone-today.png" alt="Mobile Today view with due-today, overdue and this-week chips"></td>
-    <td width="33%"><img src="docs/screenshots/phone-calendar.png" alt="Mobile calendar in week view with the selected day's tasks below the week strip"></td>
+    <td width="33%"><img src="docs/screenshots/phone-calendar.png" alt="Mobile month calendar with the selected day's tasks below the grid"></td>
     <td width="33%"><img src="docs/screenshots/phone-lists.png" alt="Mobile Lists tab with Inbox and projects as cards"></td>
   </tr>
 </table>
 
-<p align="center"><sub><b>On mobile.</b> Three tabs: Today, Calendar (month, week, or day, with dateless tasks in the “To plan” sheet), and Lists with Inbox and every project.</sub></p>
+<p align="center"><sub><b>On mobile.</b> Four tabs: Today, Upcoming, Calendar (the month, with dateless tasks in the “To plan” sheet), and Lists with Inbox and every project.</sub></p>
 
 ## Install
 
@@ -89,6 +89,8 @@ The client keeps a local copy of your data. Changes appear immediately and go in
 - New tasks, projects, sections, and labels get temporary `tmp:…` IDs. Once the server creates an item, the client replaces its temporary ID in the local data, queued operations, and the open view.
 - An `Idempotency-Key` lets the client retry create requests after a dropped connection without creating duplicates.
 - The outbox retries network failures and HTTP 5xx, 408, and 429 responses with increasing delays of up to 60 seconds. On a permanent 4xx failure, the client drops the change, shows the reason, and reloads the server data.
+- If the server works but keeps failing on one change, the banner names that change and offers to skip it, so the ones behind it can go.
+- When the server refuses a new project, its tasks go to the Inbox.
 - The client reapplies pending changes on top of the data it fetches from the server, so they stay visible until sent.
 - The outbox belongs to a server and account. It survives signing out and back in to the same account. Signing in to another account clears it.
 - If two devices edit the same field, the last change to reach the server wins.
@@ -135,6 +137,10 @@ curl.exe -X POST http://127.0.0.1:8787/api/v1/auth/register -H "content-type: ap
 
 In OpenDoist, use `http://127.0.0.1:8787` as the server address and sign in with `dev@example.test` and `devpass-12345-local`.
 
+### Component tests
+
+`npm run test:ui` draws the React components in jsdom and checks them without a server.
+
 ### Contract tests
 
 The contract tests exercise the real API client and state store against an OpenTodo server. They cover sign-in, CRUD, response fields the app reads, recurring tasks, reminders, Quick Add, the `/sync` log and live stream, and how the store syncs changes from another device.
@@ -147,7 +153,7 @@ $env:OPENTODO_BIN="C:\path\opentodo.exe"; npm run test:contract   # Use an exist
 
 With no `OPENTODO_BIN` set, the runner uses Git and Go to build the server once per version and caches it in `.cache/opentodo/`. Each test run starts the server on a free port with an empty database in a temporary directory and cleans up afterward. Requests go through the desktop app's HTTP transport (`electron/http.cjs`).
 
-The [contract workflow](.github/workflows/contract.yml) tests the pinned version and the latest OpenTodo release on every push and pull request, and on Mondays. Before upgrading your server, run the tests with `OPENTODO_VERSION=<new version>` and update `tests/contract/opentodo-version` if they pass.
+The [contract workflow](.github/workflows/contract.yml) tests the pinned version and the latest OpenTodo release on every push and pull request, and on Mondays. It also runs the type check, build, component tests, and Android unit tests. Before upgrading your server, run the tests with `OPENTODO_VERSION=<new version>` and update `tests/contract/opentodo-version` if they pass.
 
 ## Build from source
 
@@ -163,7 +169,7 @@ Android builds require Android Studio and JDK 21. The app supports Android 6.0 a
 
 ## GitHub Actions builds
 
-Every push to `main` runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
+Every push to `main` that changes more than `.memory/` runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
 
 | Job | Runner | Output |
 | --- | --- | --- |
@@ -218,7 +224,7 @@ The [Release workflow](.github/workflows/release.yml) publishes artifacts from a
    git push origin v0.5.0
    ```
 
-**Release** takes the Windows installer, Apple silicon DMG and ZIP, Android APK, and update files (`latest.yml`, `latest-mac.yml`, and `.blockmap` files) from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. If you push the tag while the build is running, the release publishes once the build succeeds.
+**Release** takes the Windows installer, Apple silicon DMG and ZIP, Android APK, and update files (`latest.yml`, `latest-mac.yml`, and `.blockmap` files) from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
 
 The app version, including Android's `versionName`, installer versions, and `latest.yml`, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.
 
@@ -256,5 +262,5 @@ The home screen widget lives in `android/app/src/main/java/app/opendoist/client/
 - The server's natural-language parser supports English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, and Turkish. Russian date phrases are currently unsupported.
 - Sending comments requires a network connection.
 - Fields from end-to-end encrypted accounts arrive as `enc:v1:…` and cannot currently be decrypted in OpenDoist.
-- The app stores the API token in `localStorage`. System-backed storage with Electron `safeStorage` and Android Keystore is planned.
+- The API token is encrypted with Electron `safeStorage` on Windows and Android Keystore on Android. On macOS and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
 - Manual drag-to-reorder within lists, query-based filters, and attachments are currently unsupported.

@@ -79,9 +79,10 @@ export interface Upcoming {
   occurrence?: string;
 }
 
-/** Reminders of open tasks that fire in the coming days, soonest first. */
-export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7, autoMinutes = 0): Upcoming[] {
+/** Reminders of open tasks that fire in the coming days, soonest first; with `late`, also those due up to that many ms ago. */
+export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7, autoMinutes = 0, late = 0): Upcoming[] {
   const now = Date.now();
+  const since = now - late;
   const until = now + days * 86_400_000;
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const out: Upcoming[] = [];
@@ -90,7 +91,7 @@ export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7
     const task = byId.get(r.task_id);
     if (!task || task.completed_at || task.deleted_at) continue;
     const when = fireAt(r, task);
-    if (when === null || when <= now || when > until) continue;
+    if (when === null || when <= since || when > until) continue;
     out.push({ id: r.id, taskId: task.id, title: task.title, fireAt: when, occurrence: task.recurrence ? task.due?.date : undefined });
   }
   if (autoMinutes >= 0) {
@@ -98,7 +99,7 @@ export function upcomingReminders(reminders: Reminder[], tasks: Task[], days = 7
     for (const task of tasks) {
       if (!task.due?.time || task.completed_at || task.deleted_at || task.skipped) continue;
       const when = at(task.due.date, task.due.time, task.due.tz) - autoMinutes * 60_000;
-      if (!(when > now && when <= until) || manual.has(task.id + '@' + Math.floor(when / 60_000))) continue;
+      if (!(when > since && when <= until) || manual.has(task.id + '@' + Math.floor(when / 60_000))) continue;
       out.push({ id: 'auto:' + task.id, taskId: task.id, title: task.title, fireAt: when, occurrence: task.recurrence ? task.due?.date : undefined });
     }
   }

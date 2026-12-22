@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
-import { newKey } from '../../src/api/client';
+import { newKey, OpenDoistClient } from '../../src/api/client';
 import type { Project, Reminder, Section, Task } from '../../src/api/types';
 import { copyOnDrop, dragIds, laterChoices, moveBoardTasks, moveTasksToProject, moveTasksToToday, taskDragOver, TASK_TYPE, toSomeday } from '../../src/lib/taskDrag';
 import { adoptWidgetCompletions } from '../../src/lib/widget';
 import { awayTasks, useStore, viewFromHash } from '../../src/store/store';
-import { SERVER, signedIn, until, ymd } from './helpers';
+import { EMAIL, PASSWORD, SERVER, signedIn, until, ymd } from './helpers';
 
 const state = useStore.getState;
 const task = (id: string) => state().tasks.find((x) => x.id === id);
@@ -389,6 +389,70 @@ test('a refused write is refreshed even when the next write has to wait for the 
   assert.equal(state().pending, 0);
   assert.ok(await until(() => task(a.id)?.title === 'Refused'));
   assert.equal(task(b.id)?.title, 'Saved later');
+});
+
+test('tasks and sections of a refused project are not filed under an id the server does not know', async (t) => {
+  const moved = await create('Moved into the refused project');
+  await state().refresh();
+  const native = window.otNative!;
+  const request = native.request;
+  let refused = 0;
+  const mock = t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
+    if (env.method === 'POST' && env.url.endsWith('/projects') && !refused++) return { status: 422, headers: {}, body: '{"error":{"code":"x","message":"refused"}}' };
+    if (!refused) throw new Error('offline');
+    return request(env);
+  });
+  const project = await state().addProject({ name: 'Refused', color: '#64748b', parent_id: null });
+  await state().addSection(project!.id, 'Refused section');
+  const section = state().sections.find((x) => x.name === 'Refused section')!;
+  await state().addTask({ title: 'Kept in the Inbox', project_id: project!.id, section_id: section.id });
+  await state().updateTask(moved.id, { project_id: project!.id, section_id: null, parent_id: null });
+  assert.ok(await until(() => state().pending === 0));
+  await state().refresh();
+  mock.mock.restore();
+  const all = await state().client().tasks();
+  assert.equal(all.find((x) => x.title === 'Kept in the Inbox')?.project_id ?? null, null);
+  assert.equal(all.find((x) => x.title === 'Kept in the Inbox')?.section_id ?? null, null);
+  assert.equal(all.find((x) => x.id === moved.id)?.project_id ?? null, moved.project_id ?? null);
+  assert.ok(!JSON.stringify([all, state().tasks, state().sections, state().projects]).includes('tmp:'));
+});
+
+test('a change the server keeps failing on can be skipped, and the ones behind it go', async (t) => {
+  const native = window.otNative!;
+  const request = native.request;
+  let healthy = false;
+  t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
+    if (env.body?.includes('Poison')) return { status: 500, headers: {}, body: '' };
+    if (env.url.endsWith('/health') && !healthy) return { status: 502, headers: {}, body: '' };
+    return request(env);
+  });
+  await state().addTask({ title: 'Poison' });
+  await state().addTask({ title: 'Behind it' });
+  for (let i = 0; i < 4; i++) await state().flush();
+  assert.equal(state().stuck, null); // the whole server is down: nothing to blame the change for
+  healthy = true;
+  await state().flush();
+  assert.equal(state().stuck?.text, 'Poison');
+  assert.equal(state().pending, 2);
+  await state().skipStuck();
+  assert.equal(state().stuck, null);
+  assert.equal(state().pending, 0);
+  assert.ok(!state().tasks.some((x) => x.title === 'Poison'));
+  assert.ok((await state().client().tasks()).some((x) => x.title === 'Behind it'));
+});
+
+test('logging out revokes the token this app made, and leaves a pasted one alone', async () => {
+  const client = await signedIn();
+  await client.revokeOwnToken();
+  await assert.rejects(client.me(), { status: 401 });
+  await client.revokeOwnToken(); // already gone: nothing to do
+
+  const login = await client.call('/auth/login', { method: 'POST', body: { email: EMAIL, password: PASSWORD }, token: null });
+  const cookie = login.headers['set-cookie'].split('\n').map((c) => c.split(';')[0]).join('; ');
+  const made = await client.call<{ secret: string }>('/tokens', { method: 'POST', body: { name: 'my script', scope: 'full' }, token: null, cookie });
+  const pasted = new OpenDoistClient(SERVER, made.data.secret);
+  await pasted.revokeOwnToken();
+  assert.ok((await pasted.me()).user);
 });
 
 test('a failed reminder download keeps the cached reminders and is retried', async (t) => {

@@ -34,7 +34,7 @@
 - 20–21.12 (5e16435, 433c22c, 83cbb27); описано в DESIGN.md
 - Минимальная зона касания — 32px (573f65e)
 
-* dec-005 Телефон: вкладки Today, Inbox, Calendar, Lists; календарь Month/Week/Day
+* dec-005 Телефон: вкладки Today, Upcoming, Calendar, Lists; календарь — только месяц
 :PROPERTIES:
 :ID: dec-005
 :CREATED: [2026-12-21]

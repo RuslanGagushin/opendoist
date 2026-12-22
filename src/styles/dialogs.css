@@ -1,0 +1,606 @@
+/* ---------- modals ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 55;
+  animation: fade-in 0.18s ease;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh var(--sp-4) var(--sp-4);
+}
+.scrim.center {
+  align-items: center;
+  padding-top: var(--sp-4);
+}
+.modal {
+  background: var(--bg-elev);
+  border-radius: var(--r-xl);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-4);
+  width: 100%;
+  max-width: 550px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modal-in 0.22s var(--ease);
+}
+.modal.dialog {
+  max-width: 460px;
+}
+.modal.settings-modal {
+  max-width: 540px;
+}
+/* the settings window: the sections on the left on the page's grey, one open on the right */
+@media (min-width: 768px) {
+  .modal.settings-modal {
+    max-width: none;
+    width: min(1000px, calc(100vw - 32px));
+    height: min(740px, calc(100vh - 48px));
+    border-radius: var(--r-xl);
+  }
+  /* the window has no title bar: "Settings" heads the list, each section's pane has its close */
+  .settings-modal > .modal-h {
+    display: none;
+  }
+  .settings-modal .modal-b {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    height: 100%;
+  }
+  .settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-0-5);
+    padding: var(--sp-4) var(--sp-3) var(--sp-3-5);
+    background: var(--lane);
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+  }
+  .settings-layout > .settings {
+    padding: var(--sp-4) var(--sp-6) var(--sp-6);
+    overflow-y: auto;
+  }
+}
+.settings-nav-title {
+  margin: 0 var(--sp-2) var(--sp-3);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: var(--ls-title);
+  color: var(--ink);
+}
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0-5);
+}
+.settings-nav-group + .settings-nav-group {
+  margin-top: var(--sp-3-5);
+}
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: var(--sp-2) var(--sp-2-5);
+  border-radius: var(--r-s);
+  font-size: var(--fs-base);
+  color: var(--text);
+  text-align: left;
+}
+.settings-nav-item svg {
+  flex: none;
+  color: var(--text-2);
+}
+@media (hover: hover) {
+  .settings-nav-item:hover {
+    background: var(--panel);
+  }
+}
+.settings-nav-item.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.settings-nav-item.on svg {
+  color: var(--accent-text);
+}
+.settings-nav-foot {
+  margin-top: auto;
+  padding: var(--sp-3) var(--sp-2) 0;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+/* a phone: no section list, every section in one scroll, each named over its cards */
+@media (max-width: 767px) {
+  .settings-nav,
+  .settings-pane-h {
+    display: none !important;
+  }
+  .settings .settings-pane:not(.on) {
+    display: block;
+  }
+  .settings .settings-pane:not(:has(.settings-group)) {
+    display: none;
+  }
+  /* a touch screen has no keyboard to set up */
+  @media (hover: none) and (pointer: coarse) {
+    .settings .settings-pane:has(#settings-keyboard) {
+      display: none;
+    }
+  }
+  .settings-pane:has(.settings-group) ~ .settings-pane:has(.settings-group) {
+    margin-top: var(--sp-7);
+  }
+  .settings-groups > .settings-group:first-child > .settings-h {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+  }
+  .settings-modal .modal-b {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+  }
+  /* one height for every section, so the sheet stays put while the chips switch them */
+  .scrim.sheet .modal.settings-modal {
+    height: min(88dvh, 760px);
+  }
+  .settings-layout > .settings {
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  }
+}
+.modal.alert {
+  max-width: 420px;
+}
+.modal.alert .modal-b {
+  font-size: var(--fs-md);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.modal .editor {
+  margin: 0;
+  border: 0;
+}
+.scrim.sheet .modal {
+  overflow-y: auto;
+}
+.modal-h {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-5);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  color: var(--ink);
+  gap: var(--sp-2);
+}
+.modal-h .t {
+  flex: 1;
+}
+.modal-b {
+  padding: var(--sp-5);
+  overflow-y: auto;
+}
+.modal-f .btn {
+  min-height: 36px;
+}
+.modal-f {
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.field {
+  display: block;
+  margin-bottom: var(--sp-3-5);
+}
+.field > span {
+  display: block;
+  font-weight: 500;
+  font-size: var(--fs-base);
+  color: var(--text);
+  margin-bottom: var(--sp-1-5);
+}
+.field input:not([type='checkbox'], [type='radio']),
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-s);
+  padding: var(--sp-2) var(--sp-2-5);
+  background: var(--bg-input);
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.field input:not([type='checkbox'], [type='radio']):focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+  outline: 2px solid transparent;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: var(--sp-1-5);
+}
+.swatches button {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.swatches button.sel {
+  box-shadow: 0 0 0 2px var(--bg-elev), 0 0 0 4px var(--text);
+}
+
+/* task detail */
+.detail {
+  max-width: 880px;
+  height: min(90vh, 760px);
+}
+/* the panel's head: the checkbox, a rule, the date in the accent, the flag, the ways around */
+.detail-h {
+  font-weight: 400;
+  font-size: var(--fs-base);
+  color: var(--text-2);
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  gap: var(--sp-0-5);
+  container-type: inline-size;
+}
+.detail-h .check,
+.detail-h .icon-btn {
+  margin: 0;
+  flex: none;
+}
+/* the docked panel at its usual 320px: the arrows go (↑/↓ and the list still move between
+   tasks) so the date and close keep their room */
+@container (max-width: 360px) {
+  .detail-h .hide-phone {
+    display: none;
+  }
+}
+.detail-h .sp {
+  flex: 1;
+}
+.detail-h-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--sp-2);
+  background: var(--line);
+  flex: none;
+}
+.detail-due {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: 28px;
+  padding: 0 var(--sp-1-5);
+  border-radius: var(--r-xs);
+  color: var(--text-2);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  min-width: 0;
+}
+.detail-due > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-due:hover {
+  background: var(--bg-hover);
+}
+/* the foot: where the task lives, and delete */
+.detail-f {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-1-5) var(--sp-2-5) var(--sp-1-5) var(--sp-4);
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+.detail-proj {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--sp-2-5);
+  border-radius: var(--r-s);
+  color: var(--text);
+  font-size: var(--fs-base);
+  text-align: start;
+}
+.detail-proj span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail-proj:hover {
+  background: var(--bg-hover);
+}
+.detail .cols {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.detail .left {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-6) var(--sp-7) var(--sp-7);
+  min-width: 0;
+}
+/* the task's properties: a table of key and value, rows split by hairlines */
+.detail .right {
+  width: 300px;
+  flex: none;
+  background: var(--bg);
+  padding: var(--sp-2) var(--sp-4) var(--sp-5);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+.detail .tline {
+  display: flex;
+  gap: var(--sp-2-5);
+  align-items: flex-start;
+}
+.detail .tline .check {
+  margin-top: var(--sp-3);
+}
+.detail .ttitle {
+  overflow: hidden;
+  flex: 1;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: var(--ls-head);
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: var(--r-s);
+  padding: var(--sp-1-5) var(--sp-2);
+  /* the text on the column's edge, with SUB-TASKS, WHEN and DETAILS; the edit outline
+     reaches into the gutter instead */
+  margin-inline: calc(-1 * var(--sp-2-5));
+  width: calc(100% + 20px);
+  background: transparent;
+  resize: none;
+  outline: none;
+  line-height: var(--lh-tight);
+}
+/* the description: a grey field */
+.detail .tdesc {
+  overflow: hidden;
+  width: 100%;
+  margin-top: var(--sp-1-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-f);
+  padding: var(--sp-2-5) var(--sp-2);
+  background: var(--panel);
+  resize: none;
+  outline: none;
+  min-height: 64px;
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+.detail .tdesc:focus {
+  background: var(--bg-input);
+}
+.detail .ttitle:hover,
+.detail .tdesc:hover {
+  border-color: var(--line-2);
+}
+.detail .ttitle:focus,
+.detail .tdesc:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+.detail .blk {
+  margin: var(--sp-6) 0 0;
+}
+.detail .right > .blk:first-child {
+  margin-top: var(--sp-2);
+}
+/* a block's heading: small capitals in the muted grey, "SUBTASKS" and "WHEN" */
+.detail .blk-h {
+  font-weight: 700;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-caps);
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  padding-bottom: var(--sp-1-5);
+  margin-bottom: var(--sp-0-5);
+}
+.detail .blk-h .c {
+  color: var(--text-3);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+/* a property: a grey plate with an icon and its value, "No repeat" and "Add a reminder";
+   the key stays for screen readers */
+.prop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1-5);
+  margin-bottom: var(--sp-1-5);
+}
+.prop .k {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.prop .v {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2-5);
+  border-radius: var(--r-s);
+  background: var(--panel);
+  text-align: left;
+  min-height: 36px;
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+.prop .v:hover {
+  background: var(--panel-strong);
+}
+/* nothing set yet: the row reads as an offer, in the accent ("Add a deadline") */
+.prop .v .e.hint {
+  color: var(--accent-text);
+  font-size: inherit;
+}
+/* unset and optional: a plain accent link, no plate, "Add a deadline" */
+.prop .v.empty {
+  min-height: 32px;
+  padding: var(--sp-1) var(--sp-0-5);
+  background: transparent;
+  color: var(--accent-text);
+}
+.prop .v.adder {
+  color: var(--accent-text);
+}
+.prop .v.empty:hover {
+  background: transparent;
+}
+@media (hover: hover) {
+  .prop .v.empty:hover .e {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.detail-created {
+  margin-top: var(--sp-6);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.detail .add-task-row:hover {
+  background: transparent;
+}
+/* the header holds the date and the flag, the foot the project: the body doesn't repeat them */
+.detail :is(.prop-date, .prop-project, .prop-prio) {
+  display: none;
+}
+@media (max-width: 767px) {
+  /* the title in its column's line, large */
+  .detail .ttitle {
+    font-size: var(--fs-2xl) !important;
+    letter-spacing: var(--ls-title);
+    padding-inline: 0;
+    margin-inline: 0;
+    width: 100%;
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+}
+.prop .v span.e {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-sep {
+  display: none;
+}
+.comment {
+  display: flex;
+  gap: var(--sp-2-5);
+  padding: var(--sp-2-5) 0;
+}
+.comment .cb {
+  flex: 1;
+  min-width: 0;
+}
+.comment .ch {
+  font-size: var(--fs-sm);
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+.comment .ch b {
+  font-weight: 700;
+}
+.comment .ch .when {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.comment .txt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: var(--sp-0-5);
+}
+.comment .del {
+  opacity: 0;
+}
+.comment:hover .del {
+  opacity: 1;
+}
+.comment-box {
+  display: flex;
+  gap: var(--sp-2-5);
+  align-items: flex-start;
+  margin-top: var(--sp-2);
+}
+/* a grey filled field like the description above it; focused, white with the accent edge */
+.comment-box .inp {
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: var(--r-f);
+  overflow: hidden;
+  background: var(--panel);
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.comment-box .inp:focus-within {
+  background: var(--bg-input);
+}
+.comment-box .inp:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+  outline: 2px solid transparent;
+}
+.comment-box textarea {
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  padding: var(--sp-2) var(--sp-2-5);
+  background: transparent;
+  min-height: 36px;
+}
+.comment-box .row {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-1-5);
+  padding: var(--sp-1-5);
+}

@@ -1,0 +1,440 @@
+/* ---------- calendar ---------- */
+.view.calendar {
+  max-width: 1600px;
+  container-type: inline-size;
+}
+.cal-nav {
+  padding: 0;
+  margin: var(--sp-3) 0;
+}
+/* the month's nav on the title's line, "‹ Dec 2026 › Today" */
+.cal-head-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-right: var(--sp-1);
+}
+.cal-head-nav .m {
+  min-width: 8.5rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+.cal-head-nav .btn {
+  margin-left: var(--sp-1-5);
+}
+@media (min-width: 768px) {
+  .cal-month > .cal-nav {
+    display: none;
+  }
+}
+.cal-task-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--sp-1);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.cal-nav .m {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+}
+.cal-weekdays,
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+/* weekdays: small capitals at the left of each column, "MON TUE" */
+.cal-weekdays {
+  padding: 0 1px var(--sp-1-5);
+  text-align: start;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--ls-caps);
+  color: var(--text-2);
+}
+.cal-weekdays > span {
+  padding-inline-start: var(--sp-2);
+}
+.cal-grid {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  overflow: hidden;
+}
+.cal-week + .cal-week {
+  border-block-start: 1px solid var(--line);
+}
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+  min-width: 0;
+  /* a quiet week stays low; a busy day grows its week to show four tasks before "+N more" */
+  min-height: 6.5rem;
+  padding: var(--sp-2);
+}
+.cal-cell + .cal-cell {
+  border-inline-start: 1px solid var(--line);
+}
+.cal-cell.out {
+  background: var(--lane);
+}
+/* the chosen day: a hairline in the accent, so its grey task chips still read */
+.cal-cell.sel {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.cal-date {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: 28px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.cal-date:hover {
+  background: var(--bg-hover);
+}
+.cal-day-number {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 28px;
+  border-radius: var(--r-xs);
+}
+.cal-cell.out .cal-day-number {
+  color: var(--text-2);
+}
+/* past days step back: a lighter weight in the muted grey, as on the phone */
+.cal-cell.past:not(.today) .cal-day-number {
+  color: var(--text-2);
+  font-weight: 500;
+}
+/* another month's day: its dots under the number, not its tasks */
+@media (min-width: 768px) {
+  .cal-cell.out .cal-dots {
+    display: flex;
+    gap: var(--sp-1);
+    margin-left: var(--sp-1);
+  }
+  .cal-cell.out .cal-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+}
+/* today: its number in the accent; the blue frame of the chosen day is the only outline */
+.cal-cell.today .cal-day-number {
+  color: var(--d-today);
+  font-weight: 700;
+}
+.cal-date:focus-visible,
+.cal-task:focus-visible,
+.cal-more:focus-visible {
+  outline-offset: -2px;
+}
+.cal-tasks {
+  display: grid;
+  gap: var(--sp-0-5);
+}
+.cal-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--sp-2);
+  width: 100%;
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-xs);
+  background: var(--panel);
+  color: var(--text);
+  text-align: start;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-body);
+}
+.cal-task:hover {
+  background: var(--bg-hover);
+}
+.cal-time {
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+.cal-task-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+/* In a day cell every task is one line: time first, then the title cut with an ellipsis. */
+.cal-tasks {
+  min-width: 0;
+}
+.cal-tasks .cal-task {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: var(--sp-1-5);
+  min-width: 0;
+  padding: var(--sp-0-5) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-s);
+}
+.cal-tasks .cal-time {
+  order: -1;
+  flex: none;
+  font-size: var(--fs-2xs);
+}
+.cal-tasks .cal-task-title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+.cal-more {
+  align-self: flex-start;
+  margin-block-start: auto;
+  padding: var(--sp-1) var(--sp-1-5);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.cal-more:hover {
+  background: var(--bg-hover);
+}
+.cal-month {
+  display: contents;
+}
+.cal-weekdays .wd-n {
+  display: none;
+}
+.cal-dots,
+.cal-day,
+.cal-agenda {
+  display: none;
+}
+.cal-day {
+  grid-column: 1 / -1;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-block-start: 1px solid var(--line);
+  background: var(--bg-sidebar);
+}
+.cal-day.expanded {
+  display: grid;
+}
+.cal-day h2,
+.cal-day p,
+.cal-agenda p {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-1-5);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+.cal-day p,
+.cal-agenda p {
+  color: var(--text-2);
+}
+.cal-day-list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
+.cal-day-list .cal-task {
+  min-height: 44px;
+  align-content: center;
+  border-radius: 0;
+  background: transparent;
+  padding: var(--sp-2) var(--sp-3);
+  line-height: var(--lh-body);
+}
+.cal-day-list .cal-task + .cal-task {
+  border-block-start: 1px solid var(--line);
+}
+.cal-day-list .cal-task-title {
+  flex: 1;
+}
+.cal-day-list .cal-task:hover {
+  background: var(--bg-hover);
+}
+@container (max-width: 720px) {
+  /* Phones: the month is a card of numbers and coloured dots, to pick a day; the day's tasks are
+     listed under it, each with its ring to tick it off and its time at the right. */
+  .cal-month {
+    display: block;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    padding: var(--sp-3) var(--sp-2-5) var(--sp-2);
+  }
+  .cal-nav {
+    margin: 0 0 var(--sp-1);
+    padding: 0 var(--sp-1) 0 var(--sp-2);
+  }
+  .cal-nav .m {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    padding-left: 0;
+  }
+  .cal-nav .btn.ghost {
+    min-height: 28px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-pill);
+    background: var(--panel-strong);
+    color: var(--ink);
+  }
+  .cal-weekdays {
+    padding: var(--sp-1) 0;
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .cal-weekdays .wd-s {
+    display: none;
+  }
+  .cal-weekdays .wd-n {
+    display: inline;
+  }
+  .cal-grid {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .cal-week + .cal-week,
+  .cal-cell + .cal-cell {
+    border: 0;
+  }
+  .cal-cell,
+  .cal-cell.out,
+  .cal-cell.sel {
+    min-height: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .cal-date {
+    display: grid;
+    grid-template-rows: auto 5px;
+    justify-items: center;
+    align-content: center;
+    gap: var(--sp-1);
+    min-height: 3rem;
+    padding: var(--sp-1) 0;
+    border-radius: var(--r-s);
+  }
+  .cal-date:hover {
+    background: none;
+  }
+  .cal-day-number {
+    min-width: 2.125rem;
+    min-height: 2.125rem;
+    border-radius: 50%;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--ink);
+    transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
+  }
+  .cal-cell.out .cal-day-number {
+    color: var(--text-3);
+  }
+  /* today: its number in the accent; the chosen day (today too): an accent ring */
+  .cal-cell.today .cal-day-number {
+    color: var(--d-today);
+    font-weight: 700;
+  }
+  .cal-cell.sel .cal-day-number {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    color: var(--accent-text);
+  }
+  .cal-dots {
+    display: flex;
+    grid-row: 2;
+    gap: var(--sp-1);
+    height: 5px;
+  }
+  .cal-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .cal-tasks,
+  .cal-more,
+  .cal-day,
+  .cal-day.expanded {
+    display: none;
+  }
+  .cal-agenda {
+    display: block;
+  }
+}
+
+/* the day list under the grid: on a phone only */
+.cal-agenda-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1) var(--sp-1-5);
+}
+.cal-agenda-h h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: var(--lh-body);
+  color: var(--ink);
+}
+.cal-agenda-h .n {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.cal-agenda p {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-1);
+}
+/* the day's tasks: the task group's own white card with hairline rows, as every other list */
+.cal-agenda-list {
+  display: contents;
+}
+.cal-agenda-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3-5);
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+}
+.cal-agenda-row + .cal-agenda-row {
+  border-top: 1px solid var(--line);
+}
+.cal-agenda-row .check {
+  margin-top: 0;
+}
+.cal-agenda-row .t {
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-3) 0;
+  text-align: start;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cal-agenda-row.done .check.on:not(.ticked) {
+  background: var(--p4);
+  border-color: var(--p4);
+}
+.cal-agenda-row.done .t {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.cal-agenda-row .cal-time {
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}

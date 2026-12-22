@@ -6,7 +6,7 @@ on:
   release:
     types: [published]
   workflow_run:
-    workflows: ['Build apps']
+    workflows: ['Build apps', 'Contract tests']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -23,7 +23,10 @@ jobs:
     name: Resolve version tag
     if: >-
       github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      ((github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.name == 'Contract tests') &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.event != 'schedule' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
@@ -48,7 +51,7 @@ jobs:
           set -euo pipefail
           tag="$REQUESTED_TAG"
           if [[ "$EVENT" == workflow_run ]]; then
-            # A build just finished: release it if a version tag was pushed for this commit meanwhile.
+            # A build or its tests just finished: release it if a version tag was pushed for this commit meanwhile.
             tag=$(git tag --points-at "$BUILD_SHA" --list 'v[0-9]*' --sort=-version:refname | head -n 1)
             if [[ -z "$tag" ]]; then exit 0; fi
           fi
@@ -149,8 +152,32 @@ jobs:
           echo "::error::No successful main build of ${SHA::7} with both desktop artifacts and a signed Android APK."
           exit 1
 
-      - name: Download and publish verified build outputs
+      - name: Check that the tests passed on this commit
+        id: tests
         if: steps.build.outputs.run != ''
+        run: |
+          set -euo pipefail
+          runs=$(gh run list --workflow contract.yml --commit "$SHA" --limit 20 --json databaseId,status,event \
+            | jq '[.[] | select(.event != "pull_request")]')
+          for run in $(jq -r '.[] | select(.status == "completed") | .databaseId' <<<"$runs"); do
+            # "latest" tests against a server newer than the app was made for: it warns, it does not block.
+            if gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" | jq -e '
+              [.jobs[] | select(.name != "OpenTodo latest")]
+              | any(.name == "OpenTodo pinned") and all(.conclusion == "success")
+            ' > /dev/null; then
+              echo "passed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" > /dev/null; then
+            echo "::notice::The tests of ${SHA::7} are still running. The release will be retried when they finish."
+            exit 0
+          fi
+          echo "::error::The tests of ${SHA::7} have not passed. Run Contract tests for that commit first."
+          exit 1
+
+      - name: Download and publish verified build outputs
+        if: steps.tests.outputs.passed == 'true'
         env:
           RUN: ${{ steps.build.outputs.run }}
           WINDOWS: ${{ steps.build.outputs.windows }}

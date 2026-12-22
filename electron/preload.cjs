@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('otNative', {
   platform: process.platform,
   request: (env) => ipcRenderer.invoke('ot:request', env),
+  // The session, encrypted by the system. Read once at start, before anything is shown.
+  loadSession: () => ipcRenderer.sendSync('ot:session:load'),
+  saveSession: (value) => ipcRenderer.sendSync('ot:session:save', value),
   // Reminders of the coming days, shown as system notifications by the main process.
   setReminders: (items, active) => ipcRenderer.send('ot:reminders', items, active),
   onNotifyAction: (cb) => {

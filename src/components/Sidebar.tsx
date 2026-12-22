@@ -1,6 +1,6 @@
 import { DEFAULT_COLOR } from '../lib/colors';
 import { useEffect, useRef, useState } from 'react';
-import { Header } from '../views/Views';
+import { Header } from '../views/shared';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';

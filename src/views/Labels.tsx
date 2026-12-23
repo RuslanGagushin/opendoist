@@ -45,14 +45,12 @@ export function FiltersView() {
   const labels = [...store.labels].sort(byPos);
   return (
     <div className="view">
-      <Header title={t('filtersLabels')} />
+      <Header title={t('filtersLabels')}>
+        <button className="icon-btn" title={t('addLabel')} aria-label={t('addLabel')} onClick={() => store.set({ labelDialog: { mode: 'new' } })}>
+          <Icon name="plus" size={18} />
+        </button>
+      </Header>
       <div className="section">
-        <div className="section-h" style={{ marginLeft: 0 }}>
-          <h2 className="title">{t('labels')}</h2>
-          <button className="icon-btn sm" aria-label={t('addLabel')} onClick={() => store.set({ labelDialog: { mode: 'new' } })}>
-            <Icon name="plus" size={16} />
-          </button>
-        </div>
         {labels.map((l) => (
           <div key={l.id} className="lrow" onClick={() => store.go({ kind: 'label', id: l.id })}>
             <span style={{ color: l.color, display: 'inline-grid' }}>

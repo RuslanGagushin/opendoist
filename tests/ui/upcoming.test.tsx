@@ -31,6 +31,17 @@ test('picking a day that is not mounted yet mounts it at once', () => {
   remove();
 });
 
+test('a long board opens with the top of each column, then shows every card', async () => {
+  fill();
+  act(() => useStore.setState({ projectLayout: { upcoming: 'board' } }));
+  const remove = render(<UpcomingView />);
+  assert.equal(rows(), 7 * 8);
+  for (let i = 0; i < 20 && rows() < 300; i++) await act(() => new Promise((r) => setTimeout(r, 50)));
+  assert.equal(rows(), 300);
+  remove();
+  act(() => useStore.setState({ projectLayout: {} }));
+});
+
 test('a kept formatter writes days as toLocaleDateString does', () => {
   for (let i = 0; i < 800; i += 13) {
     const d = addDays(new Date(2026, 0, 1), i);

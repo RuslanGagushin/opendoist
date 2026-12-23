@@ -15,7 +15,7 @@ import { useChrome } from '../store/chrome';
 import { byPos, liveTasks, roots, useStore, useSlice } from '../store/store';
 import { DayTitle, Header, ViewMenu, SortNote, Planned } from './shared';
 
-/** A long list opens with its first rows; the rest follow in steps, without holding up the screen. */
+/** A long list or board opens with its first rows; the rest follow in steps, without holding up the screen. */
 const FIRST_ROWS = 60;
 const MORE_ROWS = 90;
 
@@ -55,7 +55,7 @@ export function UpcomingView() {
   const pending = useRef<string | null>(null);
   // While the list scrolls to a picked day, the strip keeps that day instead of following.
   const lockUntil = useRef(0);
-  // How many rows the list has mounted so far; all of them (Infinity) a moment after it opens.
+  // How many rows the view has mounted so far; all of them (Infinity) a moment after it opens.
   const [mounted, setMounted] = useState(FIRST_ROWS);
   const pref = store.sortOf('upcoming');
   const open = liveTasks(all, store.projects);
@@ -172,10 +172,10 @@ export function UpcomingView() {
   useTouchCardDrag(boardRef, setDragOver, (id, col) => col !== 'overdue' && moveBoardTasks(dragIds(id), { date: col }), layout === 'board');
 
   useEffect(() => {
-    if (layout === 'board' || mounted === Infinity) return;
+    if (mounted === Infinity) return;
     const more = setTimeout(() => startTransition(() => setMounted(mounted + MORE_ROWS < open.length ? mounted + MORE_ROWS : Infinity)), 30);
     return () => clearTimeout(more);
-  }, [layout, mounted]);
+  }, [mounted]);
 
   // The month of the marked day, or of the week's first day still ahead.
   const thisWeek = week.map(ymd);
@@ -234,6 +234,8 @@ export function UpcomingView() {
       if (copyOnDrop(e, { date })) return;
       moveBoardTasks(droppedTasks(e), { date });
     };
+    // The columns stand side by side, so each takes its share of the rows mounted so far.
+    const perColumn = Math.ceil(mounted / 8);
     const card = (x: Task, day?: string) => (
       <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
         <TaskItem task={x} showProject day={day} nested={false} />
@@ -258,7 +260,7 @@ export function UpcomingView() {
                   {t('allToToday')}
                 </button>
               </div>
-              {overdue.map((x) => card(x))}
+              {overdue.slice(0, perColumn).map((x) => card(x))}
             </div>
           )}
           {days.map((d) => {
@@ -276,7 +278,7 @@ export function UpcomingView() {
                 onDrop={drop(d)}
               >
                 <ColumnHead date={d} open={list.length} dayTasks={list} />
-                {list.map((x) => card(x, d))}
+                {list.slice(0, perColumn).map((x) => card(x, d))}
                 <AddTaskRow defaults={{ due: { date: d } }} />
               </div>
             );

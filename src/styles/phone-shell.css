@@ -92,28 +92,46 @@
   }
 }
 
-/* Lists: every list on its own card, then "Add project" in the accent */
+/* Lists: one card of rows for the lists and "Add project", one for the other places */
 .view.lists .view-h {
   margin-bottom: var(--sp-5);
 }
 .list-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* a long name shortens; it doesn't widen the cards */
-  gap: var(--sp-2);
+  gap: var(--sp-4);
+}
+.list-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg);
 }
 .list-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-3-5);
   min-height: 48px;
-  padding: 0 var(--sp-4);
-  border-radius: var(--r-m);
-  background: var(--bg);
-  border: 1px solid var(--line);
+  padding: 0 var(--sp-4) 0 calc(var(--sp-4) + var(--depth, 0) * var(--sp-5));
   color: var(--text);
   text-align: start;
   font-size: var(--fs-md);
   font-weight: 500;
+}
+/* a hairline over every row but the card's first */
+.list-card + .list-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.75;
+}
+.list-card:focus-visible {
+  outline-offset: -2px;
 }
 .list-card:active {
   background: var(--bg-hover);
@@ -155,7 +173,7 @@
   align-items: center;
   gap: var(--sp-1-5);
   min-height: 44px;
-  margin-top: var(--sp-2);
+  margin-block: calc(-1 * var(--sp-2));
   padding: 0 var(--sp-1);
   color: var(--text-2);
   font-size: var(--fs-xs);

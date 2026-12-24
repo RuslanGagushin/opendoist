@@ -174,24 +174,26 @@
   }
 }
 
-/* quick add at the top of a list: a grey filled field, white and ringed in the accent while typing */
+/* quick add at the top of a list: a white line of the cards' own look, ringed in the accent while typing */
 .view > .quick-entry .add-task-row {
-  min-height: 54px;
-  padding: 0 var(--sp-4);
-  gap: var(--sp-3);
-  border: 1px solid transparent;
+  min-height: 44px;
+  /* the + stands over the rows' checkboxes, the words over their titles */
+  padding: 0 var(--sp-3);
+  gap: var(--sp-3-5);
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
-  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
-  color: var(--text-2);
+  background: var(--bg-card);
+  color: var(--text-3);
   font-size: var(--fs-md);
 }
 .view > .quick-entry .add-task-row .plus {
-  color: var(--text-2);
+  width: 20px;
+  height: 20px;
+  color: var(--text-3);
 }
 .view > .quick-entry .add-task-row:hover {
-  background: color-mix(in srgb, var(--panel-strong) 55%, var(--panel));
-  border-color: var(--line-2);
-  color: var(--text);
+  border-color: var(--line-hover);
+  color: var(--text-2);
 }
 .view > .quick-entry .editor {
   margin: 0;

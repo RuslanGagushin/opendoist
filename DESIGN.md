@@ -14,6 +14,7 @@ colors:
   tag-grey: "#3d3d47"
   surface: "#ffffff"
   page-grey: "#f5f5f7"
+  nav: "#fafafb"
   plate-grey: "#f1f1f4"
   plate-strong: "#e4e4ea"
   hairline: "#e4e4ea"
@@ -30,6 +31,7 @@ colors:
   due-tint-ink: "#b91c1c"
   dark-page: "#0f0f12"
   dark-surface: "#1b1b21"
+  dark-nav: "#15151a"
   dark-plate: "#26262e"
   dark-hairline: "#2b2b34"
   dark-ink: "#f3f3f6"
@@ -127,7 +129,7 @@ leading: # line heights, --lh-*
   xl: "2rem" # a fact on the title's line
 components:
   sidebar:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.nav} (dark {colors.dark-nav})"
     borderRight: "1px solid {colors.hairline}"
     width: "248px"
   nav-item:
@@ -151,9 +153,10 @@ components:
     rounded: "50%"
     border: "1.5px solid (priority colour)"
   quick-add:
-    backgroundColor: "{colors.plate-grey}"
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
     rounded: "{rounded.card}"
-    height: "54px"
+    height: "44px"
     focus: "white, 1px accent edge, 3px accent-soft ring"
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -194,8 +197,8 @@ components:
     backgroundColor: "{colors.surface}"
     border: "1px solid {colors.hairline}"
     rounded: "{rounded.card}"
-    height: "48px"
-    gap: "8px"
+    rowHeight: "48px"
+    gap: "16px"
   segmented:
     backgroundColor: "{colors.plate-grey} (dark {colors.dark-plate})"
     chosen: "{colors.surface} (dark #33333d, --panel-strong)"
@@ -219,33 +222,34 @@ components:
 # Design System: OpenDoist
 
 OpenDoist's own look, built from what the app is for: a personal task list that works offline
-and says plainly what it has sent. A soft grey page, a white sidebar and side panel split off by
+and says plainly what it has sent. A soft grey page, a quiet sidebar and a white side panel split off by
 hairlines, every list a white card with hairline rows, round checkboxes in the priority's colour
 and one blue accent. The sync line at the sidebar's foot and the mark on an unsent row are part
 of the look, not chrome to hide. On a phone: four tabs (Today, Upcoming, Calendar, Lists), round
 head buttons and a round add button. It does not imitate another task app.
 
 Rules:
-- The One Signal Rule. The accent (`#2563eb`, dark `#60a5fa`) marks action, selection, focus, links and today's date. Accent words (links, the active place, the Today pill) use `--accent-text` (`#1d4ed8`), which holds 4.5:1 on white and on the soft tint. Information is never in the accent: a hint is a grey plate, only its action is blue.
-- The Page and Surface Rule. The main column is the page grey (`#f5f5f7`, dark `#0f0f12`); the sidebar, side panel, list cards, menus and dialogs are the white surface (dark `#1b1b21`).
+- The One Signal Rule. The accent (`#2563eb`, dark `#60a5fa`) marks action, selection, focus, links and today's date. Accent words (links, the active place, the Today pill) use `--accent-text` (`#1d4ed8`), which holds 4.5:1 on white and on the soft tint. Information is never in the accent: a hint is a grey plate, only its action is blue, and the "Synced" dot is grey (amber while something waits).
+- The Page and Surface Rule. The main column is the page grey (`#f5f5f7`, dark `#0f0f12`); the side panel, list cards, menus and dialogs are the white surface (dark `#1b1b21`). The sidebar stands between the two (`--bg-nav`, `#fafafb`, dark `#15151a`), with muted icons and counts: once you have arrived, the list leads.
 - The Hairline Rule. Panels are separated by 1px hairlines (`#e4e4ea`, dark `#2b2b34`), never by a floating card or a gradient.
 - The List Card Rule. Each list (a day, a section) is one white card: a 1px hairline, 12px corners, no shadow; rows take 12px padding and a hairline between them. On a wide screen a row is one line: the title left, the project, labels and date right, the date last. In a card up to 620px wide, facts that don't fit take a second line instead of being cut. The hover buttons lie over the facts, which fade out before them; a row keeps its last 128px for them, so the title never moves. The checkbox stands by the title's first line.
 - The Round Check Rule. A checkbox is a 20px circle edged in the priority colour: high red, medium amber, low blue, none grey. Done fills it with a white tick.
 - The No Topbar Rule. Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu, always the last button. A touch screen hides back, forward and key hints in the sidebar. The desktop window is at least 768px wide, so it always has the desktop layout. On a phone the top bar holds only a back button, named after where it leads ("Back", or the place's own tab), and the condensed title once the large one scrolls away; the tabs' own screens have no back.
 - The Four Tabs Rule. A phone has four tabs: Today (sun), Upcoming (calendar with an arrow forward), Calendar (plain calendar) and Lists. The current tab's icon sits on a soft accent pill with the label in the accent; the others are muted. Today and Search belong to Today; Inbox, projects, Labels and Completed to Lists. A phone opens at Today. Today has the same sun icon in the sidebar.
 - The Phone Head Rule. A phone screen's head is the 24px title with a muted 14px caption under it (Today: "Monday, December 21" and the time planned under it; Upcoming: the week on show, "Dec 21 – 27"; Calendar: "Dec 2026"), between 40px round buttons on the surface with a hairline: the menu (opening the sidebar, with the unsent-changes badge) leads, the view menu or search follow. A screen never has a second "+": adding a task is the round add button.
-- The Lists Rule. The Lists tab puts Inbox and every project on its own card (icon or colour dot, name, open count), sub-projects indented, then "Add project" in the accent, then Labels and Completed; archived projects fold under a caps label.
-- The Month Rule. Calendar is one month, nothing else; the week ahead is Upcoming's. A phone has its own row of ‹ › and a Today pill; its month is a card of numbers with project dots, the chosen day a filled accent disc, and under the grid the chosen day's tasks sit under a caps label ("TODAY, DEC 21") or "Nothing on this day". Where the view is up to 620px wide beside the sidebar or a docked task, ‹ month › and Today take a line of their own under the title. On desktop each day cell lists up to four one-line plates (a project-coloured dot, the title, the time) before "+N more"; past days' numbers go muted, and another month's days show only their dots. A dot in Calendar is always the project's colour, as in Upcoming's strip. The head's one action of its own is "Plan time away…".
+- The Lists Rule. The Lists tab is one card of 48px rows split by hairlines: Inbox and every project (icon or colour dot, name, open count), sub-projects indented, then "Add project" in the accent. Labels and Completed are a second card; archived projects fold under a caps label. The Labels page is the same kind of card; with a mouse a row's ⋯ takes the count's place.
+- The Month Rule. Calendar is one month, nothing else; the week ahead is Upcoming's. A phone has its own row of ‹ › and a Today pill; its month is a card of numbers with project dots, the chosen day a filled accent disc, and under the grid the chosen day's tasks sit under a caps label ("TODAY, DEC 21") or "Nothing on this day". Where the view is up to 620px wide beside the sidebar or a docked task, ‹ month › and Today take a line of their own under the title. On desktop each day cell lists up to four one-line plates (a project-coloured dot, the title, the time) before "+N more"; where the month is up to 1100px wide a plate leaves its time to the pointer, the focus and the tooltip, so the title reads (a late time and a touch screen keep it); past days' numbers go muted, and another month's days show only their dots. A dot in Calendar is always the project's colour, as in Upcoming's strip. The head's one action of its own is "Plan time away…".
 - The Upcoming Strip Rule. Upcoming's sticky week strip is Calendar's week: caps weekdays, the numbers on discs with the chosen one filled in the accent, project-coloured dots, and Calendar's Today (a pill on a phone). It sticks right under the top bar, and a day with no tasks is its heading alone. A day's heading leads with what it is called: "Today · Thu, Dec 24", "Dec 26 · Saturday".
 - The To Plan Rule. On a phone, tasks without a date wait in a "To plan" sheet over the tab bar; "+" on a row schedules it for the chosen day. Desktop keeps the Plan side panel.
 - The Said Once Rule. A fact stands in one place on a screen: sub-tasks have their "0/3" and the ring's pie, no bar; what the block headings count isn't counted again above them.
 - The Priority Ring Rule. Priority shows only as the checkbox ring; rows carry no priority text.
-- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. The body never repeats the date, project or priority that the header and foot already hold; a repeat shows as its own plate under When. The date is cleared from its picker ("No date"), not from a button beside it. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels, a sub-task) is a plain accent link ("Add a deadline"), each starting on the same line. A task with no priority says "No priority", never "Priority 4". On a phone the header drops the previous/next arrows and the title sits on the column's edge at 22px.
+- The Detail Blocks Rule. Task detail puts the date and priority in its header, subtasks under the description, and When and Details as caps-labelled blocks of grey plates; the footer names the project and holds delete. The body never repeats the date, project or priority that the header and foot already hold; a repeat shows as its own plate under When. The date is cleared from its picker ("No date"), not from a button beside it. A field that is set is a grey plate; an unset optional one (deadline, estimate, labels, a sub-task) is a grey line of text ("Add a deadline"), in the accent only when pointed at; what is set comes first, the offers after it. A task with no priority says "No priority", never "Priority 4". On a phone the header drops the previous/next arrows and the title sits on the column's edge at 22px.
 - The Settings Nav Rule. Settings is its own window: on a wide screen 1000×740 with no title bar, "Settings" heading the grouped section list on the left on the page grey (version at its foot), and one section on the right under its own title and close. Each group is a caps label over one bordered card of rows (12×16px, label 14px, hint 12.5px under it, control on the right). On a phone there is no section list: every section is in one scroll, named in caps over its cards, and touch screens leave out Keyboard.
 - The Tinted Plate Rule. On a hovered, open or selected row and on grey plates (Calendar's tasks, the task panel's fields) dates take their deeper shades (`--due-fg`, `--accent-text`), and on the accent's soft tint muted text becomes `--text-2`: everything keeps 4.5:1. What sits on a fill of `--accent` is `--on-today`: white in the light theme, near-black in the dark one.
 - The Two Dates Rule. Only overdue (red) and today (blue) carry date colour, and only on open tasks: a done task is never overdue. Under a heading that names today, a time still ahead is in ink and a past one grey: the heading has said "today". The Completed log says when a task was done, not when it was due.
 - The Plain Meta Rule. Project and labels in a row's meta are plain text at the meta size (12.5px), not tinted plates; a project leads with its colour dot. A label's name keeps its own hue, only its OKLCH lightness is held in range (`--label-l-max` 0.49 in the light theme, `--label-l-min` 0.74 in the dark one), so every colour of the palette keeps 4.5:1 on every row state. A row's time is the same size, set apart by weight and tabular figures. The priority has no meta of its own: the ring shows it and the checkbox's label speaks it.
-- The Grey Field Rule. Quick add, the task description and the comment field are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring. A field on the page grey (Search) is a white plate instead; dialog forms keep bordered inputs.
+- The Bare Quick Add Rule. On a wide screen a new task opens as its name, date and project; the description, priority, labels and reminders come with the first letter and stay.
+- The Grey Field Rule. The task description and the comment field are grey filled fields; focused, they turn white with an accent edge and a 3px soft accent ring. A field on the page grey (quick add, Search, the sidebar's search) is a white one with a hairline instead; dialog forms keep bordered inputs.
 - The Active Place Rule. The sidebar's current place is the accent's soft tint with the accent text.
 - The Caps Label Rule. Small block headings (the task panel's blocks, Calendar's day labels) are uppercase, 12px, bold, letter-spaced, muted.
 - The Dark Toast Rule. A toast is the ink colour with the page colour as text.

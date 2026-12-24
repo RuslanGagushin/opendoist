@@ -104,6 +104,12 @@
   color: var(--due-fg);
   margin: 0 var(--sp-3) var(--sp-1-5);
 }
+@media (min-width: 768px) {
+  .editor.bare :is(.desc-input, .chip.unset),
+  .modal:not(:has(.editor.bare)) > .quick-example {
+    display: none;
+  }
+}
 .chip-group {
   position: relative;
   display: inline-flex;

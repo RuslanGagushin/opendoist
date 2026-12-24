@@ -50,14 +50,14 @@ export function FiltersView() {
           <Icon name="plus" size={18} />
         </button>
       </Header>
-      <div className="section">
+      <div className="lrows" hidden={!labels.length}>
         {labels.map((l) => (
           <div key={l.id} className="lrow" onClick={() => store.go({ kind: 'label', id: l.id })}>
             <span style={{ color: l.color, display: 'inline-grid' }}>
               <Icon name="tag" size={18} />
             </span>
             <button className="n">{l.name}</button>
-            <span style={{ color: 'var(--text-3)', fontSize: 'var(--fs-xs)' }}>{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
+            <span className="cnt">{open.filter((x) => x.labels?.includes(l.id)).length || ''}</span>
             <span className="acts">
               <button
                 className="icon-btn sm"

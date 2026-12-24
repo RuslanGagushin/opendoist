@@ -47,6 +47,8 @@ export function TaskEditor({
   const [parsed, setParsed] = useState<{ line: string; r: QuickAddResult } | null>(null);
   const [pop, setPop] = useState<{ kind: Field; a: Anchor } | null>(null);
   const [busy, setBusy] = useState(false);
+  // On a wide screen a new task opens as its name, date and project; the rest comes with the first letter, and stays.
+  const [bare, setBare] = useState(mode === 'new' && !initial.title && !initial.description);
   const inputRef = useRef<HTMLInputElement>(null);
   const hlRef = useRef<HTMLDivElement>(null);
 
@@ -175,7 +177,7 @@ export function TaskEditor({
     .filter(Boolean);
 
   return (
-    <div className="editor" onClick={(e) => e.stopPropagation()}>
+    <div className={'editor' + (bare ? ' bare' : '')} onClick={(e) => e.stopPropagation()}>
       <div className="fields">
         <div className="hl-wrap">
           <div className="hl" ref={hlRef} aria-hidden="true">
@@ -187,7 +189,10 @@ export function TaskEditor({
             aria-label={t('taskName')}
             placeholder={mode === 'new' ? t('taskName') : ''}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setBare(false);
+            }}
             onScroll={(e) => hlRef.current && (hlRef.current.scrollLeft = e.currentTarget.scrollLeft)}
             onKeyDown={onKey}
           />
@@ -228,17 +233,17 @@ export function TaskEditor({
               </button>
             )}
           </span>
-          <button className="chip" onClick={(e) => setPop({ kind: 'priority', a: anchorOf(e) })}>
+          <button className={'chip' + (eff.priority < 4 ? '' : ' unset')} onClick={(e) => setPop({ kind: 'priority', a: anchorOf(e) })}>
             <PriorityFlag p={eff.priority} size={16} />
             {eff.priority < 4 ? 'P' + eff.priority : t('priority')}
           </button>
-          <button className="chip" onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+          <button className={'chip' + (labelNames.length ? '' : ' unset')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
             <Icon name="tag" size={16} />
             {labelNames.length ? labelNames.join(', ') : t('labels')}
           </button>
           {mode === 'new' && (
             <span className="chip-group">
-              <button className={'chip' + (reminders.length ? ' has-x' : '')} onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
+              <button className={'chip' + (reminders.length ? ' has-x' : ' unset')} onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
                 <Icon name="alarm" size={16} />
                 {reminders.length ? reminders.map(newReminderLabel).join(', ') : t('reminders')}
               </button>

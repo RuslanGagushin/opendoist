@@ -1,5 +1,5 @@
 /* ---------- design tokens ----------
-   OpenDoist's own look (see DESIGN.md): a soft grey page, a white sidebar and side panel split
+   OpenDoist's own look (see DESIGN.md): a soft grey page, a quiet sidebar and a white side panel split
    off by hairlines, lists as white cards with hairline rows, round checkboxes in the
    priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
@@ -50,10 +50,11 @@
   --shade: #141428; /* shadows and dims; black in the dark theme */
   --sh-k: 1;
   /* surfaces */
-  --bg: #ffffff; /* surfaces: cards, menus, dialogs, the sidebar */
-  --bg-sidebar: #ffffff; /* the sidebar, the task panel's side */
+  --bg: #ffffff; /* surfaces: cards, menus, dialogs */
+  --bg-sidebar: #ffffff; /* the task panel's side, the phone's tab bar */
+  --bg-nav: #fafafb; /* the sidebar: a step off the white cards, so the list leads */
   --lane: #f5f5f7; /* the page: the main column, a soft grey the white list cards stand off */
-  /* the sidebar: white and flush with the window, a hairline on its right */
+  /* the sidebar: flush with the window, a hairline on its right */
   --side-line: #e4e4ea;
   --card-grey: #f1f1f4; /* board cards: grey plates without a shadow */
   --panel: #f1f1f4; /* plates: chips, segment tracks, the quick-add field */
@@ -140,6 +141,7 @@
   --sh-k: 3.5;
   --bg: #1b1b21;
   --bg-sidebar: #1b1b21;
+  --bg-nav: #15151a;
   --lane: #0f0f12;
   --side-line: #2b2b34;
   --card-grey: #26262e;

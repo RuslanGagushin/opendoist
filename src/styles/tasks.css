@@ -515,7 +515,7 @@
   box-shadow: none;
   background: transparent;
 }
-/* "Add sub-task" reads as the panel's other offers ("Add a deadline", "Add label"): in the accent */
+/* "Add sub-task" reads as the panel's other offers ("Add a deadline", "Add label"): grey, in the accent when pointed at */
 .detail .add-task-row {
   box-shadow: none;
   background: transparent;
@@ -523,9 +523,10 @@
   padding: var(--sp-1) var(--sp-0-5);
   gap: var(--sp-2);
   min-height: 32px;
-  color: var(--accent-text);
+  color: var(--text-2);
 }
 .detail .add-task-row .plus {
+  color: inherit;
   width: 16px;
   height: 16px;
 }

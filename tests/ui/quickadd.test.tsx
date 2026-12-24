@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TaskEditor } from '../../src/components/TaskEditor';
 import { markedChips, parseQuickAdd } from '../../src/lib/quickadd';
+import { $, render, type } from './helpers';
 
 const line = 'Call mum tomorrow 5pm p1';
 const local = parseQuickAdd(line, { projects: [], sections: [], labels: [] }, new Date(2026, 11, 24));
@@ -20,4 +22,14 @@ test('the time is marked in the line with its date', () => {
 test('a time the server did not read is not marked', () => {
   assert.deepEqual(marked(markedChips(server(), local)), ['p1', 'tomorrow']);
   assert.deepEqual(marked(markedChips(server('05:00'), local)), ['p1', 'tomorrow']);
+});
+
+test('a new task opens bare; the rest comes with the first letter and stays', () => {
+  const remove = render(<TaskEditor mode="new" initial={{}} onSubmit={() => {}} onCancel={() => {}} />);
+  assert.ok($('.editor.bare'));
+  type('.hl-wrap input', 'C');
+  assert.equal($('.editor.bare'), null);
+  type('.hl-wrap input', '');
+  assert.equal($('.editor.bare'), null);
+  remove();
 });

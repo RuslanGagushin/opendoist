@@ -152,21 +152,24 @@
   font-weight: 600;
 }
 
-/* ---------- labels page ---------- */
+/* ---------- labels page: one card of rows, as a task list ---------- */
+.lrows {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg);
+}
 .lrow {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-2-5);
-  min-height: 44px;
+  min-height: 46px;
   padding: var(--sp-1-5) var(--sp-3);
-  margin-bottom: var(--sp-1-5);
-  background: var(--bg);
-  border-radius: var(--r-m);
-  box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
 }
-.lrow:hover {
-  box-shadow: inset 0 0 0 1px var(--line-hover), var(--shadow-1);
+.lrow + .lrow {
+  border-top: 1px solid var(--line);
 }
 .lrow .n {
   flex: 1;
@@ -175,12 +178,30 @@
 [tabindex='-1']:focus {
   outline: none;
 }
+.lrow .cnt {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
 .lrow .acts {
-  opacity: 0;
   display: flex;
 }
-.lrow:hover .acts {
-  opacity: 1;
+/* with a mouse the ⋯ takes the count's place, as in the sidebar */
+@media (hover: hover) {
+  .lrow:hover {
+    background: var(--bg-hover);
+  }
+  .lrow .acts {
+    position: absolute;
+    right: var(--sp-1-5);
+    opacity: 0;
+  }
+  .lrow:is(:hover, :has(.acts :focus-visible)) .acts {
+    opacity: 1;
+  }
+  .lrow:is(:hover, :has(.acts :focus-visible)) .cnt {
+    opacity: 0;
+  }
 }
 
 /* ---------- toasts ---------- */

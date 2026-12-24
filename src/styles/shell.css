@@ -4,12 +4,12 @@
   height: 100%;
   overflow: hidden;
 }
-/* the sidebar: white and flush with the window, a hairline on its right, with the places, the
+/* the sidebar: near the page's grey, flush with the window, a hairline on its right, with the places, the
    projects and the account; search and "add" live in the top bar */
 .sidebar {
   width: 248px;
   flex: none;
-  background: var(--bg-sidebar);
+  background: var(--bg-nav);
   display: flex;
   flex-direction: column;
   transition: margin-left 0.28s var(--ease);
@@ -66,7 +66,7 @@ kbd,
   min-width: 20px;
   text-align: center;
 }
-/* search: a grey field under the app's name */
+/* search: a white field under the app's name */
 .sb-search {
   display: flex;
   align-items: center;
@@ -74,18 +74,15 @@ kbd,
   width: 100%;
   min-height: 36px;
   padding: 0 var(--sp-2) 0 var(--sp-2-5);
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--r-f);
-  background: var(--lane);
+  background: var(--bg);
   color: var(--text-3);
   text-align: left;
   transition: border-color 0.12s;
 }
 .sb-search .lbl {
   flex: 1;
-}
-.sb-search kbd {
-  background: var(--bg);
 }
 .sb-search:hover {
   border-color: var(--line-2);
@@ -151,7 +148,7 @@ kbd,
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--d-today);
+  background: var(--text-3); /* all is well: grey; amber says there is something to send */
   flex: none;
 }
 .sync-dot.pending {
@@ -233,6 +230,9 @@ kbd,
   display: grid;
   place-items: center;
   flex: none;
+  color: var(--text-3);
+}
+.nav-item:hover .ico {
   color: var(--text-2);
 }
 .nav-item.active .ico {
@@ -292,7 +292,7 @@ kbd,
 }
 .nav-item .cnt {
   font-size: var(--fs-xs);
-  color: var(--text-2);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .nav-item.active .cnt {

@@ -147,10 +147,10 @@ function ProjectsGroup() {
   );
 }
 
-/** One list on the phone's Lists tab: a card with its icon, its name and its open tasks. */
+/** One list on the phone's Lists tab: a row with its icon, its name and its open tasks. */
 function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: React.ReactNode; label: string; count?: number; depth?: number; onClick: () => void; archived?: boolean }) {
   return (
-    <button className={'list-card' + (archived ? ' archived' : '')} style={depth ? { marginLeft: depth * 20 } : undefined} onClick={onClick}>
+    <button className={'list-card' + (archived ? ' archived' : '')} style={depth ? ({ '--depth': depth } as React.CSSProperties) : undefined} onClick={onClick}>
       <span className="ico">{icon}</span>
       <bdi className="lbl">{label}</bdi>
       {!!count && <span className="cnt">{count}</span>}
@@ -158,7 +158,7 @@ function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: 
   );
 }
 
-/** The phone's Lists tab: Inbox and every project as a card, then "Add project", Labels and Completed. */
+/** The phone's Lists tab: Inbox, every project and "Add project" on one card, Labels and Completed on the next. */
 export function BrowseView() {
   const store = useSlice('go', 'projects', 'set', 'tasks');
   const [archCollapsed, toggleArch] = useCollapsed('archived');
@@ -179,30 +179,39 @@ export function BrowseView() {
   const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || DEFAULT_COLOR }} />;
   return (
     <div className="view lists">
-      {/* No "+" up here: "Add project" is the last card, and the round + below adds a task. */}
+      {/* No "+" up here: "Add project" ends the first card, and the round + below adds a task. */}
       <Header title={t('lists')} phoneMenu />
       <div className="list-cards">
-        <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
-        {tree.map(({ p, depth }) => (
-          <ListCard key={p.id} icon={dot(p)} label={p.name} count={countOf(p.id)} depth={depth} onClick={() => store.go({ kind: 'project', id: p.id })} />
-        ))}
-        <button className="list-card new" onClick={newList}>
-          <span className="ico">
-            <Icon name="plus" size={22} />
-          </span>
-          <span className="lbl">{t('addProject')}</span>
-        </button>
+        <div className="list-group">
+          <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
+          {tree.map(({ p, depth }) => (
+            <ListCard key={p.id} icon={dot(p)} label={p.name} count={countOf(p.id)} depth={depth} onClick={() => store.go({ kind: 'project', id: p.id })} />
+          ))}
+          <button className="list-card new" onClick={newList}>
+            <span className="ico">
+              <Icon name="plus" size={22} />
+            </span>
+            <span className="lbl">{t('addProject')}</span>
+          </button>
+        </div>
         {/* the sidebar's other places, so a phone reaches them from the tab as well */}
-        <ListCard icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
-        <ListCard icon={<Icon name="checkCircle" size={20} />} label={t('completed')} onClick={() => store.go({ kind: 'completed' })} />
+        <div className="list-group">
+          <ListCard icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
+          <ListCard icon={<Icon name="checkCircle" size={20} />} label={t('completed')} onClick={() => store.go({ kind: 'completed' })} />
+        </div>
         {archived.length > 0 && (
           <>
             <button className="list-fold" aria-expanded={!archCollapsed} onClick={toggleArch}>
               {t('archivedProjects')} <span className="cnt">{archived.length}</span>
               <Icon name={archCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
             </button>
-            {!archCollapsed &&
-              archived.map((p) => <ListCard key={p.id} archived icon={<Icon name="archive" size={20} />} label={p.name} onClick={() => store.go({ kind: 'project', id: p.id })} />)}
+            {!archCollapsed && (
+              <div className="list-group">
+                {archived.map((p) => (
+                  <ListCard key={p.id} archived icon={<Icon name="archive" size={20} />} label={p.name} onClick={() => store.go({ kind: 'project', id: p.id })} />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>

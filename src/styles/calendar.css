@@ -204,6 +204,16 @@
   text-overflow: ellipsis;
   overflow-wrap: normal;
 }
+/* A narrow cell has no room for both: with a mouse the title takes the time's, which comes back
+   under the pointer or in focus (and is in the plate's tooltip). Late times always show. */
+@media (hover: hover) {
+  @container (max-width: 1100px) {
+    .cal-tasks .cal-task:not(:hover, :focus-visible) .cal-time:not(.tone-overdue) {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+}
 .cal-more {
   align-self: flex-start;
   margin-block-start: auto;

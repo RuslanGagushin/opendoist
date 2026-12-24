@@ -42,6 +42,7 @@ export function TaskDetail() {
     'updateTask',
     'user',
   );
+  const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === s.detailTaskId && !r.deleted_at));
   const id = store.detailTaskId;
   const task = store.tasks.find((x) => x.id === id);
   const [title, setTitle] = useState('');
@@ -385,27 +386,47 @@ export function TaskDetail() {
                 </button>
               </div>
             )}
-            <div className="prop">
-              <div className="k">{t('deadline')}</div>
-              <button
-                className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
-                onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
-              >
-                <Icon name="deadline" size={16} />
-                <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('addDeadline')}</span>
-              </button>
-            </div>
-            <div className="prop">
-              <div className="k">{t('estimate')}</div>
-              <button className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
-                <Icon name="timer" size={16} />
-                <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
-              </button>
-            </div>
-            <div className="prop">
-              <div className="k">{t('reminders')}</div>
-              <TaskReminders task={task} />
-            </div>
+            {/* what is set comes first, the offers to add the rest after it */}
+            {[
+              {
+                set: !!task.deadline,
+                row: (
+                  <div className="prop" key="deadline">
+                    <div className="k">{t('deadline')}</div>
+                    <button
+                      className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
+                      onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
+                    >
+                      <Icon name="deadline" size={16} />
+                      <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('addDeadline')}</span>
+                    </button>
+                  </div>
+                ),
+              },
+              {
+                set: !!task.estimate_minutes,
+                row: (
+                  <div className="prop" key="estimate">
+                    <div className="k">{t('estimate')}</div>
+                    <button className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
+                      <Icon name="timer" size={16} />
+                      <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
+                    </button>
+                  </div>
+                ),
+              },
+              {
+                set: hasReminder,
+                row: (
+                  <div className="prop" key="reminders">
+                    <div className="k">{t('reminders')}</div>
+                    <TaskReminders task={task} />
+                  </div>
+                ),
+              },
+            ]
+              .sort((a, b) => Number(b.set) - Number(a.set))
+              .map((x) => x.row)}
             </div>
             <div className="blk">
               <div className="blk-h">{t('details')}</div>

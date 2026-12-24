@@ -472,24 +472,22 @@
 :root[data-theme='dark'] .prop .v:hover {
   --d-overdue: color-mix(in srgb, var(--due-fg) 85%, var(--ink));
 }
-/* nothing set yet: the row reads as an offer, in the accent ("Add a deadline") */
+/* nothing set yet: the row reads as an offer, quiet until pointed at ("Add a deadline") */
 .prop .v .e.hint {
   margin-top: 0; /* centred in its row */
-  color: var(--accent-text);
+  color: inherit;
   font-size: inherit;
 }
-/* unset and optional: a plain accent link, no plate, "Add a deadline" */
+/* unset and optional: a grey line of text, no plate, "Add a deadline" */
 .prop .v.empty {
   min-height: 32px;
   padding: var(--sp-1) var(--sp-0-5);
   background: transparent;
-  color: var(--accent-text);
-}
-.prop .v.adder {
-  color: var(--accent-text);
+  color: var(--text-2);
 }
 .prop .v.empty:hover {
   background: transparent;
+  color: var(--accent-text);
 }
 @media (hover: hover) {
   .prop .v.empty:hover .e {

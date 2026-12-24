@@ -54,6 +54,17 @@ function clock(h: number, min: number, ampm?: string): string | null {
   return `${pad(h)}:${pad(min)}`;
 }
 
+/**
+ * The words to mark in the line. The server marks a typed date but not the time read with it
+ * ("tomorrow" of "tomorrow 5pm"): where both parsers read the same time, its words are marked too.
+ */
+export function markedChips(result: QuickAddResult, local: QuickAddResult | null): QuickAddChip[] {
+  const chips = result.chips.filter((c) => c.kind !== 'unmatched');
+  const time = result.fields.due?.time;
+  if (!time || local?.fields.due?.time !== time) return chips;
+  return [...chips, ...local.chips.filter((c) => c.kind === 'time' && chips.every((x) => c.end <= x.start || c.start >= x.end))];
+}
+
 export function parseQuickAdd(
   line: string,
   ctx: { projects: Project[]; sections: Section[]; labels: Label[] },

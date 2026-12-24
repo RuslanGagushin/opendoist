@@ -234,7 +234,7 @@ export function DoneGroup({ tasks, openKey, open }: { tasks: Task[]; openKey: st
   );
 }
 
-/** A day's heading: the date in bold, "Today · Sunday" after it in the quiet colour. */
+/** A day's heading: its name or date in bold, the rest after it in the quiet colour. */
 export function DayTitle({ date }: { date: string }) {
   const [day, ...rest] = dayHeading(date).split(' · ');
   return (

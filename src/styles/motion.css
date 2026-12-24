@@ -341,8 +341,9 @@
 .sidebar.closed + .panel-grip {
   display: none;
 }
+/* the same step under it as between the list's blocks */
 .view > .quick-entry {
-  margin: var(--sp-2) 0;
+  margin: var(--sp-5) 0 var(--sp-6);
 }
 @media (min-width: 768px) {
   .view:not(.wide):not(.calendar):not(:has(.week-strip)) > .quick-entry {

@@ -187,22 +187,25 @@
 :END:
 - motion.css:235, rows.css:73, tasks.css:130; источник: [[id:log-037]]
 
-* TODO task-020 UI: быстрый ввод подсвечивает время вместе с датой («tomorrow 5pm»)
+* DONE task-020 UI: быстрый ввод подсвечивает время вместе с датой («tomorrow 5pm»)
 :PROPERTIES:
 :ID: task-020
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
-* TODO task-021 UI: единый отступ 24px между полем ввода и списком
+* DONE task-021 UI: единый отступ 24px между полем ввода и списком
 :PROPERTIES:
 :ID: task-021
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
-* TODO task-022 UI: убрать повторы — полоса подзадач, чипы Today, заголовки дней, синее время в Today
+* DONE task-022 UI: убрать повторы — полоса подзадач, чипы Today, заголовки дней, синее время в Today
 :PROPERTIES:
 :ID: task-022
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
 * TODO task-023 UI: Lists и Labels одной карточкой с линиями

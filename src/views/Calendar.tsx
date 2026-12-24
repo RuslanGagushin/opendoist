@@ -138,12 +138,7 @@ function dayLabel(date: string, today: string): string {
 export function CalendarView() {
   const store = useSlice("projects", "tasks");
   const today = todayYmd();
-  const [selected, setSelected] = useState(
-    () => useChrome.getState().focus || today,
-  );
-  useEffect(() => {
-    useChrome.setState({ focus: "" });
-  }, []);
+  const [selected, setSelected] = useState(today);
   const [month, setMonth] = useState(() => firstOfMonth(parseYmd(selected)));
   const [sheet, setSheet] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { parseQuickAdd } from '../lib/quickadd';
+import { markedChips, parseQuickAdd } from '../lib/quickadd';
 import { currentId, useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -95,7 +95,7 @@ export function TaskEditor({
 
   const project = store.projects.find((p) => p.id === eff.projectId);
   const section = store.sections.find((s) => s.id === eff.sectionId);
-  const chips = result ? result.chips.filter((c) => c.kind !== 'unmatched') : [];
+  const chips = result ? markedChips(result, local) : [];
 
   const submit = async () => {
     if (!title.trim() || busy) return;

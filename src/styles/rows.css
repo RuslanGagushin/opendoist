@@ -113,33 +113,6 @@
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
 }
-/* how much of the sub-tasks is done, along the row's foot */
-.task-bar {
-  position: absolute;
-  left: 44px;
-  right: 14px;
-  bottom: 3px;
-  height: 3px;
-  border-radius: var(--r-3xs);
-  background: var(--line);
-  overflow: hidden;
-  pointer-events: none;
-}
-.task-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  transition: width 0.2s var(--ease);
-}
-.task:has(> .task-bar) {
-  padding-bottom: var(--sp-3-5);
-}
-.card .task-bar {
-  left: 30px;
-  right: 0;
-  bottom: -6px;
-}
 /* a flat list's sub-tasks, inside the parent's card */
 .task .subs {
   list-style: none;

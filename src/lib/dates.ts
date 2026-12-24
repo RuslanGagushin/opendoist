@@ -124,13 +124,13 @@ export function serverHost(server: string | null): string {
   }
 }
 
+/** "Today · Thu, Dec 24", "Dec 26 · Saturday": what the day is called first, the rest after a dot. */
 export function dayHeading(date: string): string {
   const d = parseYmd(date);
   const diff = dayDiff(date, todayYmd());
   const base = formatDay(d, { day: 'numeric', month: 'short' });
   const wd = cap(weekdayName(d));
-  if (diff === 0) return `${base} · ${t('today')} · ${wd}`;
-  if (diff === 1) return `${base} · ${t('tomorrow')} · ${wd}`;
+  if (diff === 0 || diff === 1) return `${t(diff ? 'tomorrow' : 'today')} · ${formatDay(d, { weekday: 'short', day: 'numeric', month: 'short' })}`;
   return `${base} · ${wd}`;
 }
 

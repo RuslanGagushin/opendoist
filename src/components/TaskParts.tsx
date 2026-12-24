@@ -100,8 +100,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
       return [kids.length, kids.filter((x) => x.completed_at).length];
     }),
   );
-  // A done task is never late: its date keeps the plain tone.
-  const tone = task.completed_at ? '' : dueTone(task.due);
+  // A done task is never late, and under Today's heading the repeat sign needs no "today": the plain tone.
+  const tone = task.completed_at || (sameDay && dueTone(task.due) === 'today') ? '' : dueTone(task.due);
   const project = useStore((s) => s.projects.find((p) => p.id === task.project_id));
   const section = useStore((s) => s.sections.find((x) => x.id === task.section_id));
   const tl = useStore(useShallow((s) => s.labels.filter((l) => task.labels?.includes(l.id))));
@@ -174,9 +174,11 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
 // ---- keyboard and selection helpers, shared by the rows and the bulk bar ----
 
 /** The task id of the row a title button belongs to. */
-/** The row's time, coloured by its tone; the tone is also spoken, since colour alone carries it. */
-export function RowTime({ due, done }: { due: NonNullable<Task['due']>; done?: boolean }) {
-  const tone = done ? '' : dueTone(due);
+/** The row's time, coloured by its tone; the tone is also spoken, since colour alone carries it.
+    Under a heading that names the day (`sameDay`) it needs no "today": a time ahead is in ink, a past one grey. */
+export function RowTime({ due, done, sameDay }: { due: NonNullable<Task['due']>; done?: boolean; sameDay?: boolean }) {
+  const own = done ? '' : dueTone(due);
+  const tone = sameDay && own === 'today' ? 'ahead' : own;
   return (
     <time className={'row-time tone-' + tone}>
       {due.time}

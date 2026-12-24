@@ -261,11 +261,10 @@ export const TaskItem = memo(function TaskItem({
               {new Date(task.completed_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
             </time>
           ) : (
-            task.due?.time && <RowTime due={task.due} done={!!task.completed_at} />
+            task.due?.time && <RowTime due={task.due} done={!!task.completed_at} sameDay={!!day && task.due.date === day} />
           )}
           {!nested && depth === 0 && <SubList parentId={task.id} />}
         </div>
-        <ProgressBar task={task} />
         {!task.completed_at && (
           <div className="hover-acts">
             <button
@@ -421,22 +420,6 @@ export function LaterMenu({ anchor, ids, onClose, onPick }: { anchor: Anchor; id
         },
       ]}
     />
-  );
-}
-
-/** A thin bar along the row's foot: how much of its sub-tasks is done. */
-function ProgressBar({ task }: { task: Task }) {
-  const part = useStore((s) => {
-    // A done task has nothing left to fill: no bar.
-    if (task.completed_at) return -1;
-    const kids = childrenOf(task.id, s.tasks).filter((x) => !x.skipped);
-    return kids.length ? Math.round((kids.filter((x) => x.completed_at).length / kids.length) * 100) : -1;
-  });
-  if (part < 0) return null;
-  return (
-    <span className="task-bar" aria-hidden="true">
-      <span style={{ width: part + '%' }} />
-    </span>
   );
 }
 

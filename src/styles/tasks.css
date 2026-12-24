@@ -381,6 +381,9 @@
 .tone-today {
   color: var(--d-today) !important;
 }
+.tone-ahead {
+  color: var(--text) !important;
+}
 .tone-past {
   color: var(--text-2) !important;
 }

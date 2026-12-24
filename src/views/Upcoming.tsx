@@ -29,19 +29,11 @@ export function UpcomingView() {
   const [resched, setResched] = useState<Anchor>(null);
   // The list's first day (never before today), the week the strip shows, and the day it marks.
   // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
-  // Open at a day picked elsewhere, once.
-  const [focus] = useState(() => {
-    const f = useChrome.getState().focus;
-    return f && f > today ? f : '';
-  });
-  useEffect(() => {
-    if (useChrome.getState().focus) useChrome.setState({ focus: '' });
-  }, []);
-  const [base, setBase] = useState(focus || today);
+  const [base, setBase] = useState(today);
   // The strip shows seven days from today, then the seven after: never days already gone.
   const stripStart = (d: string) => addDays(parseYmd(today), 7 * Math.max(0, Math.floor(dayDiff(d, today) / 7)));
-  const [weekStart, setWeekStart] = useState(() => stripStart(focus || today));
-  const [active, setActive] = useState(focus || today);
+  const [weekStart, setWeekStart] = useState(() => stripStart(today));
+  const [active, setActive] = useState(today);
   useEffect(() => {
     useChrome.setState({ day: active });
     return () => useChrome.setState({ day: '' });

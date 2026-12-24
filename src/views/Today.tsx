@@ -4,56 +4,12 @@ import { DatePicker } from '../components/Pickers';
 import { anchorOf, type Anchor } from '../components/Popover';
 import { TaskItem } from '../components/TaskItem';
 import { QuickEntry, TaskGroup } from '../components/TaskList';
-import { addDays, cap, parseYmd, plannedLabel, todayYmd, ymd } from '../lib/dates';
+import { cap, plannedLabel, todayYmd } from '../lib/dates';
 import { moveTasksToToday } from '../lib/taskDrag';
-import { locale, t, tn } from '../lib/i18n';
+import { locale, t } from '../lib/i18n';
 import { sortTasks } from '../lib/sort';
-import { useChrome } from '../store/chrome';
 import { byPos, liveTasks, roots, useStore } from '../store/store';
 import { Empty, Header, ViewMenu, SortNote, Planned } from './shared';
-
-/**
- * The phone Today's facts, as chips under its head: what is due today, what is late
- * (leading to its block), and what the next seven days hold (opening Calendar).
- */
-function DayChips() {
-  const all = useStore((s) => s.tasks);
-  const projects = useStore((s) => s.projects);
-  const go = useStore((s) => s.go);
-  const today = todayYmd();
-  const weekEnd = ymd(addDays(parseYmd(today), 6));
-  const live = roots(liveTasks(all, projects), all);
-  const due = live.filter((x) => x.due?.date === today).length;
-  const late = live.filter((x) => x.due && x.due.date < today).length;
-  const week = live.filter((x) => x.due && x.due.date > today && x.due.date <= weekEnd).length;
-  return (
-    <div className="day-chips phone-only">
-      {/* at nought the empty state below says it already */}
-      {due > 0 && (
-        <span className="day-chip">
-          <Icon name="calendar" size={18} />
-          {tn('dueTodayChip', due)}
-        </span>
-      )}
-      {late > 0 && (
-        <button className="day-chip late" onClick={() => document.getElementById('today-overdue')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
-          <Icon name="alert" size={18} />
-          {tn('overdueChip', late)}
-        </button>
-      )}
-      <button
-        className="day-chip"
-        onClick={() => {
-          useChrome.setState({ focus: today });
-          go({ kind: 'calendar' });
-        }}
-      >
-        <Icon name="upcoming" size={18} />
-        {tn('thisWeekChip', week)}
-      </button>
-    </div>
-  );
-}
 
 /** The day in full, in the locale's own order ("Monday, December 21"): one format on every screen. */
 export function longDay(d: Date): string {
@@ -108,11 +64,17 @@ export function TodayView() {
           // The date is said once, here; the list below needs only "Overdue" and "Today".
           // A phone has it under the title; both say it the same way.
           aside={<span className="hide-phone">{longDay(new Date())}</span>}
-          caption={<span className="phone-only">{longDay(new Date())}</span>}
+          caption={
+            <span className="phone-only">
+              {longDay(new Date())} <Planned tasks={todays} />
+            </span>
+          }
           sub={
             (plannedLabel(todays) || sortPrefToday.by !== 'manual') && (
               <>
-                <Planned tasks={todays} />
+                <span className="hide-phone">
+                  <Planned tasks={todays} />
+                </span>
                 <SortNote sortKey="today" />
               </>
             )
@@ -123,12 +85,11 @@ export function TodayView() {
             <Icon name="search" size={20} />
           </button>
         </Header>
-        <DayChips />
         <QuickEntry defaults={{ due: { date: today } }} />
         {overdue.length > 0 && (
-          <div className="section" id="today-overdue">
+          <div className="section">
             <div className="section-h">
-              <h2 className="title" id="today-overdue-h" tabIndex={-1}>
+              <h2 className="title">
                 <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
               </h2>
               <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>

@@ -92,41 +92,6 @@
   }
 }
 
-/* Inbox's facts under the head: pills on the page, sideways if they overflow */
-.day-chips {
-  display: flex;
-  gap: var(--sp-2);
-  margin: var(--sp-4) calc(-1 * var(--sp-4)) var(--sp-2);
-  padding: 0 var(--sp-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.day-chips::-webkit-scrollbar {
-  display: none;
-}
-.day-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  flex: none;
-  min-height: 32px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.day-chip svg {
-  color: var(--text-2);
-}
-.day-chip.late,
-.day-chip.late svg {
-  color: var(--d-overdue);
-}
-
 /* Lists: every list on its own card, then "Add project" in the accent */
 .view.lists .view-h {
   margin-bottom: var(--sp-5);
@@ -390,4 +355,19 @@
 .menu-icon-slot {
   width: 18px;
   flex: none;
+}
+@media (max-width: 767px) {
+  /* a facts line with nothing left to say on a phone */
+  .view-sub:not(:has(> :not(.hide-phone))) {
+    display: none;
+  }
+  .today-wrap .view-h {
+    margin-bottom: var(--sp-4);
+  }
+  .view-caption .planned {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 400;
+    color: inherit;
+  }
 }

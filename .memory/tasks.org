@@ -208,26 +208,30 @@
 :CLOSED: [2026-12-24]
 :END:
 
-* TODO task-023 UI: Lists и Labels одной карточкой с линиями
+* DONE task-023 UI: Lists и Labels одной карточкой с линиями
 :PROPERTIES:
 :ID: task-023
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
-* TODO task-024 UI: панель задачи и окно быстрого ввода — незаполненное тише
+* DONE task-024 UI: панель задачи и окно быстрого ввода — незаполненное тише
 :PROPERTIES:
 :ID: task-024
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
-* TODO task-025 UI: календарь — названия задач не обрезаются временем
+* DONE task-025 UI: календарь — названия задач не обрезаются временем
 :PROPERTIES:
 :ID: task-025
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:
 
-* TODO task-026 UI: тише сайдбар, точка Synced и поле ввода; сравнить на снимках
+* DONE task-026 UI: тише сайдбар, точка Synced и поле ввода; сравнить на снимках
 :PROPERTIES:
 :ID: task-026
 :CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
 :END:

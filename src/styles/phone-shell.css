@@ -127,7 +127,7 @@
   color: var(--d-overdue);
 }
 
-/* Lists: every list on its own card, then "New list" in the accent */
+/* Lists: every list on its own card, then "Add project" in the accent */
 .view.lists .view-h {
   margin-bottom: var(--sp-5);
 }

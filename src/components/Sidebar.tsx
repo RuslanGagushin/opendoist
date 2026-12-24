@@ -158,12 +158,12 @@ function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: 
   );
 }
 
-/** The phone's Lists tab: Inbox and every project as a card, then "New list", Labels and Completed. */
+/** The phone's Lists tab: Inbox and every project as a card, then "Add project", Labels and Completed. */
 export function BrowseView() {
   const store = useSlice('go', 'projects', 'set', 'tasks');
   const [archCollapsed, toggleArch] = useCollapsed('archived');
   const open = openTasks(store.tasks);
-  const countOf = (id: string | null) => open.filter((x) => x.project_id === id && !x.parent_id).length;
+  const countOf = (id: string | null) => open.filter((x) => (x.project_id ?? null) === id && !x.parent_id).length;
   const live = store.projects.filter((p) => !p.archived);
   const ids = new Set(live.map((p) => p.id));
   const tree: { p: Project; depth: number }[] = [];
@@ -179,7 +179,7 @@ export function BrowseView() {
   const dot = (p: Project) => <span className="proj-dot" style={{ color: p.color || DEFAULT_COLOR }} />;
   return (
     <div className="view lists">
-      {/* No "+" up here: "New list" is the last card, and the round + below adds a task. */}
+      {/* No "+" up here: "Add project" is the last card, and the round + below adds a task. */}
       <Header title={t('lists')} phoneMenu />
       <div className="list-cards">
         <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
@@ -190,7 +190,7 @@ export function BrowseView() {
           <span className="ico">
             <Icon name="plus" size={22} />
           </span>
-          <span className="lbl">{t('newList')}</span>
+          <span className="lbl">{t('addProject')}</span>
         </button>
         {/* the sidebar's other places, so a phone reaches them from the tab as well */}
         <ListCard icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
@@ -210,6 +210,27 @@ export function BrowseView() {
   );
 }
 
+type Place = 'inbox' | 'today' | 'upcoming' | 'calendar' | 'filters' | 'completed';
+
+/** One of the sidebar's own places. Kept outside Sidebar: declared inside, every render would
+    make a new button in its stead, and the keyboard would lose its place. */
+function NavItem({ kind, icon, label, count }: { kind: Place; icon: React.ReactNode; label: string; count?: number }) {
+  const store = useSlice('go', 'view');
+  const active = store.view.kind === kind;
+  return (
+    <button
+      className={'nav-item' + (active ? ' active' : '')}
+      aria-current={active ? 'page' : undefined}
+      onClick={() => store.go({ kind })}
+      {...(kind === 'inbox' ? projectDropProps(null) : kind === 'today' ? todayDropProps() : {})}
+    >
+      <span className="ico">{icon}</span>
+      <span className="lbl">{label}</span>
+      {!!count && <span className="cnt">{count}</span>}
+    </button>
+  );
+}
+
 export function Sidebar() {
   const store = useSlice('characterShortcuts', 'go', 'offline', 'pending', 'projects', 'refresh', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
   const asideRef = useRef<HTMLElement>(null);
@@ -226,14 +247,6 @@ export function Sidebar() {
   const todayN = todayCount(store.tasks, store.projects, today);
   const v = store.view;
   const name = store.user?.name || store.user?.email || '';
-
-  const Item = ({ kind, icon, label, count }: { kind: 'inbox' | 'today' | 'upcoming' | 'calendar' | 'filters' | 'completed'; icon: React.ReactNode; label: string; count?: number }) => (
-    <button className={'nav-item' + (v.kind === kind ? ' active' : '')} onClick={() => store.go({ kind })} {...(kind === 'inbox' ? projectDropProps(null) : kind === 'today' ? todayDropProps() : {})}>
-      <span className="ico">{icon}</span>
-      <span className="lbl">{label}</span>
-      {!!count && <span className="cnt">{count}</span>}
-    </button>
-  );
 
   return (
     <>
@@ -261,12 +274,12 @@ export function Sidebar() {
           </button>
         </div>
         <div className="sb-scroll">
-          <Item kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
-          <Item kind="today" icon={<Icon name="sun" size={20} />} label={t('today')} count={todayN} />
-          <Item kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
-          <Item kind="calendar" icon={<Icon name="calendar" size={20} />} label={t('calendar')} />
-          <Item kind="filters" icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} />
-          <Item kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
+          <NavItem kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
+          <NavItem kind="today" icon={<Icon name="sun" size={20} />} label={t('today')} count={todayN} />
+          <NavItem kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
+          <NavItem kind="calendar" icon={<Icon name="calendar" size={20} />} label={t('calendar')} />
+          <NavItem kind="filters" icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} />
+          <NavItem kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
 
           <ProjectsGroup />
         </div>

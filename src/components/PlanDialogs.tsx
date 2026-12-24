@@ -72,7 +72,7 @@ function SeveralDialog({ where, onClose }: { where: { project_id: string | null;
         position: base + i,
         ...(dated ? { due: { date: days[i] } } : {}),
       });
-    toast(t('severalAdded', { n }));
+    toast(tn('severalAdded', n));
   };
   return (
     <Modal
@@ -84,7 +84,7 @@ function SeveralDialog({ where, onClose }: { where: { project_id: string | null;
             {t('cancel')}
           </button>
           <button className="btn primary" disabled={!ok} onClick={submit}>
-            {t('severalAdd', { n })}
+            {tn('severalAdd', n)}
           </button>
         </>
       }
@@ -163,7 +163,7 @@ function AwayDialog({ onClose }: { onClose: () => void }) {
             {t('cancel')}
           </button>
           <button className="btn primary" disabled={!hit.length} onClick={submit}>
-            {t('awayGo', { n: hit.length })}
+            {tn('awayGo', hit.length)}
           </button>
         </>
       }

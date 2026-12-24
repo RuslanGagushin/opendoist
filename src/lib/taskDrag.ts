@@ -155,7 +155,7 @@ export async function toSomeday(ids: string[], confirmStop: () => Promise<boolea
     patch: { due: null, recurrence: null, labels: [...new Set([...(x.labels ?? []), id])] },
   })));
   if (ids.length > 1) s.set({ selected: new Set() });
-  s.toast(tasks.length === 1 ? t('somedayToast', { name: tasks[0].title }) : `${tasks.length} · ${t('someday')}`, {
+  s.toast(tn('somedayToast', tasks.length, { name: tasks[0].title }), {
     label: t('undo'),
     run: () => useStore.getState().updateTasks(before),
   });

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { ProjectGlyph } from '../components/Pickers';
-import { TaskItem } from '../components/TaskItem';
-import { TaskGroup } from '../components/TaskList';
-import { t } from '../lib/i18n';
+import { TaskList } from '../components/TaskList';
+import { t, tn } from '../lib/i18n';
 import { byPos, useSlice } from '../store/store';
 import { Empty, Header } from './shared';
 
@@ -15,9 +14,12 @@ export function SearchView({ q }: { q: string }) {
     ? store.tasks
         .filter((x) => !x.skipped && (x.title.toLowerCase().includes(needle) || x.description?.toLowerCase().includes(needle)))
         .sort((a, b) => (a.completed_at ? 1 : 0) - (b.completed_at ? 1 : 0) || byPos(a, b))
-        .slice(0, 200)
     : [];
   const projects = needle ? store.projects.filter((p) => p.name.toLowerCase().includes(needle)) : [];
+  // said to a screen reader as the query changes: on screen the lists show it themselves
+  const found = !needle
+    ? ''
+    : [results.length && tn('tasksCount', results.length), projects.length && tn('projectsCount', projects.length)].filter(Boolean).join(', ') || t('noResults', { q: text.trim() });
   return (
     <div className="view">
       <Header title={t('search')} />
@@ -34,6 +36,9 @@ export function SearchView({ q }: { q: string }) {
           }}
         />
       </label>
+      <div className="sr-only" role="status">
+        {found}
+      </div>
       {projects.map((p) => (
         <button key={p.id} className="lrow" style={{ width: '100%' }} onClick={() => store.go({ kind: 'project', id: p.id })}>
           <ProjectGlyph project={p} />
@@ -43,14 +48,11 @@ export function SearchView({ q }: { q: string }) {
         </button>
       ))}
       {results.length > 0 && (
-        <TaskGroup>
-          {results.map((x) => (
-            <TaskItem key={x.id} task={x} showProject nested={false} />
-          ))}
-        </TaskGroup>
+        // a new query starts at its first page
+        <TaskList key={needle} tasks={results} pageLabel={t('searchResults')} showProject nested={false} />
       )}
       {!needle && <p className="search-hint">{t('searchHint')}</p>}
-      {needle && !results.length && !projects.length && <Empty title={t('noResults')} />}
+      {needle && !results.length && !projects.length && <Empty title={t('noResults', { q: text.trim() })} hint={t('noResultsHint')} />}
     </div>
   );
 }

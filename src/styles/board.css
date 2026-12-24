@@ -144,6 +144,8 @@
   margin: 0 auto var(--sp-4);
 }
 .empty h2 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: var(--ink);
   margin: 0 0 var(--sp-1-5);
   font-size: var(--fs-md);

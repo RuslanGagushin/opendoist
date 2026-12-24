@@ -364,14 +364,6 @@
   overflow-y: auto;
   border-left: 1px solid var(--line);
 }
-.detail .tline {
-  display: flex;
-  gap: var(--sp-2-5);
-  align-items: flex-start;
-}
-.detail .tline .check {
-  margin-top: var(--sp-3);
-}
 .detail .ttitle {
   overflow: hidden;
   flex: 1;
@@ -476,6 +468,10 @@
 .prop .v:hover {
   background: var(--panel-strong);
 }
+/* the lighter plate under the pointer asks for a lighter red */
+:root[data-theme='dark'] .prop .v:hover {
+  --d-overdue: color-mix(in srgb, var(--due-fg) 85%, var(--ink));
+}
 /* nothing set yet: the row reads as an offer, in the accent ("Add a deadline") */
 .prop .v .e.hint {
   margin-top: 0; /* centred in its row */
@@ -530,9 +526,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.prop-sep {
-  display: none;
 }
 .comment {
   display: flex;

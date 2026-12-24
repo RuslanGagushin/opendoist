@@ -65,22 +65,6 @@
   .tabbar button.on {
     color: var(--accent-text);
   }
-  .tabbar .tb-badge {
-    position: absolute;
-    top: 6px;
-    left: calc(50% + 6px);
-    min-width: 16px;
-    height: 16px;
-    padding: 0 var(--sp-1);
-    border-radius: var(--r-s);
-    background: var(--accent-strong);
-    color: var(--on-accent);
-    font-size: var(--fs-3xs);
-    font-weight: 600;
-    line-height: var(--lh-xs);
-    text-align: center;
-    box-shadow: 0 0 0 2px var(--bg);
-  }
   .content {
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   }
@@ -427,9 +411,6 @@
   }
   .detail .ttitle {
     font-size: var(--fs-2xl);
-  }
-  .detail .tline .check {
-    margin-top: var(--sp-3);
   }
   .swatches {
     grid-template-columns: repeat(7, 1fr);

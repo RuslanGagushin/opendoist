@@ -195,7 +195,7 @@ export function SortNote({ sortKey }: { sortKey: string }) {
     <span className="sort-note">
       <Icon name={pref.dir === 'asc' ? 'chevronUp' : 'chevronDown'} size={14} />
       {t('sortedBy', { by: name })}
-      <button className="icon-btn sm" title={t('clear')} onClick={() => store.setSort(sortKey, { by: 'manual', dir: 'asc' })}>
+      <button className="icon-btn sm" title={t('resetSort')} aria-label={t('resetSort')} onClick={() => store.setSort(sortKey, { by: 'manual', dir: 'asc' })}>
         <Icon name="close" size={14} />
       </button>
     </span>

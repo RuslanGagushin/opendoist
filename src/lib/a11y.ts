@@ -8,8 +8,12 @@ export function isTouch(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 }
 
+/** What Tab visits in a layer, in order: of a radio group only the chosen one, and nothing the arrows reach instead. */
 export function focusables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  const chosen = new Set([...root.querySelectorAll<HTMLInputElement>('input[type=radio]:checked')].map((r) => r.name));
+  const inOrder = (el: HTMLElement) =>
+    el.tabIndex >= 0 && (!el.matches('input[type=radio]:not(:checked)') || !chosen.has((el as HTMLInputElement).name));
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => inOrder(el) && (el.offsetParent !== null || el === document.activeElement));
 }
 
 const CLICKABLE = 'button, a[href], input[type=checkbox], input[type=radio]';
@@ -94,6 +98,18 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, active = true, initial
     } else if (!e.shiftKey && (atRoot || cur === last || !ref.current.contains(cur))) {
       e.preventDefault();
       first.focus();
+    } else {
+      // WebKit on macOS passes over buttons unless the system says otherwise, so Tab may leave
+      // the layer for the page behind it. Then it goes to the next control here instead.
+      const root = ref.current;
+      const back = e.shiftKey;
+      setTimeout(() => {
+        const now = document.activeElement;
+        if (!root.isConnected || now?.closest('.pop, .modal')) return;
+        const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        const rest = focusables(root).filter((el) => cur && cur.compareDocumentPosition(el) & side);
+        (rest.at(back ? -1 : 0) ?? (back ? last : first)).focus();
+      });
     }
   };
 }

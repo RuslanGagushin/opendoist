@@ -118,9 +118,6 @@
   color: var(--text-2);
   line-height: var(--lh-s);
 }
-.row-time.tone-overdue {
-  color: var(--danger-strong);
-}
 .task .task-label,
 :root .task .meta .proj,
 :root[data-theme='dark'] .task .meta .proj {
@@ -136,9 +133,15 @@
 .task-label::before {
   content: '@';
 }
-/* a label in its own colour; a grey one stays the meta's grey */
+/* a label in its own hue, as dark (or, in the dark theme, as light) as it takes to read at
+   4.5:1; without a colour it stays the meta's grey */
 .task .meta .task-label[style] {
-  color: color-mix(in srgb, var(--c) 80%, var(--ink));
+  color: color-mix(in srgb, var(--c) var(--label-mix), var(--ink));
+}
+@supports (color: oklch(from red clamp(0, l, 0.5) c h)) {
+  .task .meta .task-label[style] {
+    color: oklch(from var(--c) clamp(var(--label-l-min), l, var(--label-l-max)) c h);
+  }
 }
 .project-dot {
   width: 7px;
@@ -225,12 +228,6 @@
   }
 }
 
-/* Today, wherever a calendar names it: blue text, never a filled badge. */
-.today-tag {
-  color: var(--d-today);
-  font-size: var(--fs-base);
-  font-weight: 600;
-}
 @media (max-width: 767px) {
   /* The time leads the meta line instead of taking a column, so the title keeps the width. */
   .task .body:has(.row-time) {
@@ -297,12 +294,6 @@
   max-width: calc(100% - 220px);
 }
 
-.day-item .m.prio {
-  padding: 0 var(--sp-1);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  min-height: 18px;
-}
 
 [data-density='Compact'] .task .meta {
   margin-top: 1px;

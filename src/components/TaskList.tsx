@@ -183,15 +183,15 @@ export function TaskList({
     setPage(page + (forward ? 1 : -1));
   };
 
-  const pageControls = (announce = false) => {
+  const pageControls = (top: boolean) => {
     if (!lastPage) return null;
     const change = (direction: -1 | 1) => {
       pageFocus.current = { edge: 'first' };
       setPage(page + direction);
     };
     return (
-      <nav className="task-pages" aria-label={t('taskPages', { list: pageLabel ?? '' })}>
-        <span aria-live={announce ? 'polite' : undefined}>{t('taskPageRange', { first: startIndex + 1, last: endIndex, total: tasks.length })}</span>
+      <nav className="task-pages" aria-label={t(top ? 'taskPages' : 'taskPagesEnd', { list: pageLabel ?? '' })}>
+        <span aria-live={top ? 'polite' : undefined}>{t('taskPageRange', { first: startIndex + 1, last: endIndex, total: tasks.length })}</span>
         <button className="icon-btn" aria-label={t('previousPage')} title={t('previousPage')} disabled={page === 0} onClick={() => change(-1)}>
           <Icon name="chevronLeft" size={18} />
         </button>
@@ -216,7 +216,7 @@ export function TaskList({
     // Midpoint between the new neighbours, as the server's manual-order contract asks.
     const position = prev && next ? (prev.position + next.position) / 2 : next ? next.position - 1000 : prev ? prev.position + 1000 : Date.now();
     const patch: Partial<Task> = { position };
-    if (task.project_id !== reorder.project_id) Object.assign(patch, { project_id: reorder.project_id, parent_id: null });
+    if ((task.project_id ?? null) !== reorder.project_id) Object.assign(patch, { project_id: reorder.project_id, parent_id: null });
     if ((task.section_id ?? null) !== reorder.section_id) patch.section_id = reorder.section_id;
     if ((prev && position <= prev.position) || (next && position >= next.position)) {
       // Equal positions (or a rounded midpoint) leave no room to insert.
@@ -452,7 +452,7 @@ export function TaskList({
       </div>
       </TaskGroup>
       {footer}
-      {pageControls()}
+      {pageControls(false)}
       {reorder && <div className="sr-only" role="status">{moveStatus}</div>}
     </>
   );

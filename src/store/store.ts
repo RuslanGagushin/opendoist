@@ -19,6 +19,8 @@ export interface Toast {
   id: number;
   text: string;
   action?: { label: string; run: () => void };
+  /** Stays until its cause is gone, not for a set time. */
+  stays?: boolean;
 }
 
 export type ProjectDialog = { mode: 'new'; parentId?: string | null } | { mode: 'edit'; id: string } | null;
@@ -245,7 +247,7 @@ export const useStore = create<State>((set, get) => {
     const data = { ...outbox, idMap: {} };
     const ok = save('ot.outbox', data) || (save('ot.cache', null) && save('ot.outbox', data));
     if (!ok && !get().toasts.some((toast) => toast.id === -1)) {
-      set((s) => ({ toasts: [...s.toasts, { id: -1, text: t('storageFull') }] }));
+      set((s) => ({ toasts: [...s.toasts, { id: -1, text: t('storageFull'), stays: true }] }));
     }
     if (ok && unsaved) get().dismissToast(-1);
     unsaved = !ok;
@@ -754,7 +756,6 @@ export const useStore = create<State>((set, get) => {
     toast(text, action) {
       const id = toastSeq++;
       set((s) => ({ toasts: [...s.toasts, { id, text, action }] }));
-      setTimeout(() => get().dismissToast(id), 6000);
     },
     dismissToast(id) {
       set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));

@@ -106,6 +106,7 @@ export function DatePicker({
     <Popover anchor={anchor} onClose={onClose} className="dp" label={t('date')}>
       <input
         className="typed"
+        aria-label={t('typeDate')}
         // On a phone the keyboard would cover most of the sheet: type only after a tap.
         autoFocus={!isTouch()}
         placeholder={due ? cap(monthDay(parseYmd(due.date))) + (due.time ? ' ' + due.time : '') : t('typeDate')}
@@ -200,11 +201,12 @@ export function PriorityPicker({
   onChange: (p: 1 | 2 | 3 | 4) => void;
 }) {
   return (
-    <Popover anchor={anchor} onClose={onClose}>
+    <Popover anchor={anchor} onClose={onClose} label={t('priority')}>
       {([1, 2, 3, 4] as const).map((p) => (
         <button
           key={p}
           className="menu-item"
+          aria-pressed={value === p}
           onClick={() => {
             onChange(p);
             onClose();
@@ -234,10 +236,11 @@ export function LabelPicker({ anchor, onClose, value, onChange }: { anchor: Anch
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
 
   return (
-    <Popover anchor={anchor} onClose={onClose}>
+    <Popover anchor={anchor} onClose={onClose} label={t('labels')}>
       <input
         className="menu-search"
         autoFocus
+        aria-label={t('labelName')}
         placeholder={t('labelName')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
@@ -346,10 +349,10 @@ export function ProjectPicker({
     ) : null;
 
   return (
-    <Popover anchor={anchor} onClose={onClose}>
-      <input className="menu-search" autoFocus placeholder={t('project')} value={q} onChange={(e) => setQ(e.target.value)} />
+    <Popover anchor={anchor} onClose={onClose} label={t('project')}>
+      <input className="menu-search" autoFocus aria-label={t('project')} placeholder={t('project')} value={q} onChange={(e) => setQ(e.target.value)} />
       {t('inbox').toLowerCase().includes(ql) && (
-        <button className="menu-item" onClick={() => pick(null, null)}>
+        <button className="menu-item" aria-pressed={projectId === null} onClick={() => pick(null, null)}>
           <ProjectGlyph project={null} />
           <span className="sp">{t('inbox')}</span>
           <Check on={projectId === null} />
@@ -360,13 +363,13 @@ export function ProjectPicker({
         .filter(({ p }) => p.name.toLowerCase().includes(ql) || secs(p.id).some((s) => s.name.toLowerCase().includes(ql)))
         .map(({ p, depth }) => (
           <div key={p.id}>
-            <button className="menu-item" style={{ paddingLeft: 12 + depth * 16 }} onClick={() => pick(p.id, null)}>
+            <button className="menu-item" aria-pressed={projectId === p.id && !sectionId} style={{ paddingLeft: 12 + depth * 16 }} onClick={() => pick(p.id, null)}>
               <ProjectGlyph project={p} />
               <span className="sp">{p.name}</span>
               <Check on={projectId === p.id && !sectionId} />
             </button>
             {secs(p.id).map((s) => (
-              <button key={s.id} className="menu-item" style={{ paddingLeft: 36 + depth * 16 }} onClick={() => pick(p.id, s.id)}>
+              <button key={s.id} className="menu-item" aria-pressed={sectionId === s.id} style={{ paddingLeft: 36 + depth * 16 }} onClick={() => pick(p.id, s.id)}>
                 <span style={{ color: 'var(--text-3)', display: 'inline-grid' }}>
                   <Icon name="board" size={16} />
                 </span>

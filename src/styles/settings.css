@@ -324,17 +324,6 @@ label.settings-row {
   }
 }
 
-.check-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-weight: 400;
-  min-height: 32px;
-}
-.field .check-row input {
-  width: auto;
-  margin: 0;
-}
 
 /* ---------- search field ---------- */
 .search-field {
@@ -361,6 +350,17 @@ label.settings-row {
   box-shadow: var(--ring);
   outline: 2px solid transparent;
 }
+/* the browser's own clear button is a blue cross of its own drawing: ours instead */
+.search-field input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 32px;
+  height: 42px;
+  margin-right: calc(-1 * var(--sp-2));
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 18px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 18px no-repeat;
+  cursor: pointer;
+}
 .search-field input {
   flex: 1;
   min-width: 0;
@@ -369,61 +369,4 @@ label.settings-row {
   background: transparent;
   font-size: var(--fs-md);
   color: var(--text);
-}
-
-/* ---------- browse (phones) ---------- */
-.browse-group {
-  background: var(--bg);
-  border-radius: var(--r-m);
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-1);
-  padding: var(--sp-1);
-  margin-bottom: var(--sp-4);
-}
-.browse-group .nav-item {
-  min-height: 48px;
-  font-size: var(--fs-base);
-  color: var(--text);
-  gap: var(--sp-3);
-  padding: var(--sp-1) var(--sp-2-5);
-}
-.browse-group .sb-group {
-  margin-top: 0;
-}
-/* a project's row as tall as the 48px rows above it */
-.browse-group .sb-group .nav-item {
-  padding-block: var(--sp-0-5);
-}
-.browse-user {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-1) var(--sp-0-5) var(--sp-4);
-}
-.browse-user .avatar {
-  width: 36px;
-  height: 36px;
-  font-size: var(--fs-base);
-}
-.browse-user .n {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-  font-size: var(--fs-md);
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.browse-user .n small {
-  display: block;
-  font-weight: 400;
-  font-size: var(--fs-base);
-  color: var(--text-2);
-}
-.browse-group .nav-item .chev {
-  color: var(--text-3);
-}
-.browse-group .sb-group-h {
-  min-height: 44px;
-  padding: 0 var(--sp-1) 0 var(--sp-2-5);
 }

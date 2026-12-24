@@ -267,8 +267,7 @@
   display: block;
 }
 .menu-item:hover,
-.menu-item:focus-visible,
-.menu-item.hot {
+.menu-item:focus-visible {
   background: var(--bg-hover);
 }
 .menu-item .sp {

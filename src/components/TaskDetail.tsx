@@ -156,7 +156,7 @@ export function TaskDetail() {
   const tl = store.labels.filter((l) => task.labels?.includes(l.id)).sort(byPos);
 
   // up / down through the siblings of the current list
-  const siblings = store.tasks.filter((x) => x.project_id === task.project_id && x.parent_id === task.parent_id && !x.completed_at).sort(byPos);
+  const siblings = store.tasks.filter((x) => (x.project_id ?? null) === (task.project_id ?? null) && (x.parent_id ?? null) === (task.parent_id ?? null) && !x.completed_at).sort(byPos);
   const idx = siblings.findIndex((x) => x.id === task.id);
 
   const saveTitle = () => {
@@ -235,6 +235,7 @@ export function TaskDetail() {
           <div className="inp">
             <textarea
               rows={1}
+              aria-label={t('writeComment')}
               placeholder={t('writeComment')}
               value={draft}
               onChange={(e) => {

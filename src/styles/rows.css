@@ -44,6 +44,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* when room runs out a long project name gives way before the labels: "@…" says nothing */
+  .task-group .task .body > .meta > .proj {
+    flex-shrink: 99999;
+  }
+  /* a narrow card (a tablet, a docked task): what doesn't fit takes a second line, uncut */
+  @container (max-width: 620px) {
+    .task-group .task .body > .meta {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+  }
   .task-group .task .body > .row-time {
     grid-column: 3;
     grid-row: 1;
@@ -57,6 +68,22 @@
   /* the hover actions float over the row's right end: the meta steps aside for them */
   .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body {
     padding-right: 128px;
+  }
+  /* too narrow to step aside without crushing the title: there they lie over the meta */
+  @container (max-width: 760px) {
+    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body:has(> .meta) {
+      padding-right: 0;
+    }
+    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body > .meta {
+      --under: 116px; /* how far in from the meta's end the buttons reach */
+      min-width: 128px;
+      /* the first line fades out before them, so no word is cut in half; a second line stays */
+      -webkit-mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
+      mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
+    }
+    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body:has(> .row-time) > .meta {
+      --under: 66px;
+    }
   }
 }
 /* a date the heading already gives: said only on hover */

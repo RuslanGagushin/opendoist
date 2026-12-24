@@ -37,7 +37,7 @@ export function ReminderPicker({
     return d.getTime();
   })();
   return (
-    <Popover anchor={anchor} onClose={onClose}>
+    <Popover anchor={anchor} onClose={onClose} label={t('addReminder')}>
       <div className="menu-group">{t('addReminder')}</div>
       {hasDue ? (
         RELATIVE_CHOICES.map((m) => (

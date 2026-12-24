@@ -1,13 +1,13 @@
 import { densities, useLayout } from '../store/layout';
 import { useEffect, useRef, useState } from 'react';
-import { useFocusTrap } from '../lib/a11y';
+import { isTouch, useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
 import { version as appVersion } from '../../package.json';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t, tn } from '../lib/i18n';
 import type { Key } from '../lib/i18n';
 import { useStore, useSlice } from '../store/store';
-import type { Theme } from '../store/store';
+import type { Theme, Toast } from '../store/store';
 import { serverHost } from '../lib/dates';
 import { Icon } from './Icon';
 import { projectTree } from './Pickers';
@@ -97,19 +97,31 @@ function ConfirmDialog({ q }: { q: Ask }) {
 
 // ---------------------------------------------------------------- shared
 
-function ColorField({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+/** The palette as one radio group: Tab stops at the chosen colour, the arrows move the choice. */
+export function ColorField({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const chosen = PALETTE.findIndex((c) => c.hex === value.toLowerCase());
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    const all = [...e.currentTarget.querySelectorAll('button')];
+    const next = (all.indexOf(e.target as HTMLButtonElement) + step + all.length) % all.length;
+    onChange(PALETTE[next].hex);
+    all[next].focus();
+  };
   return (
     <div className="field">
       <span>{t('color')}</span>
-      <div className="swatches" role="radiogroup" aria-label={t('color')}>
-        {PALETTE.map((c) => (
+      <div className="swatches" role="radiogroup" aria-label={t('color')} onKeyDown={onKey}>
+        {PALETTE.map((c, i) => (
           <button
             key={c.hex}
             title={c.name}
             role="radio"
             aria-label={c.name}
-            aria-checked={value.toLowerCase() === c.hex}
-            className={value.toLowerCase() === c.hex ? 'sel' : ''}
+            aria-checked={i === chosen}
+            tabIndex={i === Math.max(0, chosen) ? 0 : -1} // a colour from elsewhere: Tab stops at the first
+            className={i === chosen ? 'sel' : ''}
             style={{ background: c.hex }}
             onClick={() => onChange(c.hex)}
           />
@@ -558,7 +570,7 @@ function UpdateSettings() {
   if (status === 'downloading') text = t('updateDownloading', { percent: state.percent });
   if (status === 'ready' && state.version) text = t('updateReady', { version: state.version });
   if (status === 'current') text = t('updateCurrent');
-  if (status === 'error') text = t('updateError', { msg: state.error || '—' });
+  if (status === 'error') text = state.error ? t('updateError', { msg: state.error }) : t('updateErrorPlain');
   if (status === 'unsupported') text = t('updateInstalledOnly');
 
   return (
@@ -697,29 +709,62 @@ export function SettingsHost() {
   );
 }
 
+const TOAST_MS = 6000;
+
+/** A message goes by itself after a while, but never from under the pointer or the keyboard. */
+function ToastItem({ toast }: { toast: Toast }) {
+  const dismiss = useStore((s) => s.dismissToast);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const before = useRef<HTMLElement | null>(null);
+  const held = hovered || focused || toast.stays;
+  useEffect(() => {
+    if (held) return;
+    const timer = setTimeout(() => dismiss(toast.id), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [held, toast.id, dismiss]);
+  const close = () => {
+    dismiss(toast.id);
+    // The button just used goes with the message: the keyboard returns to where it came from.
+    if (!isTouch() && before.current?.isConnected) before.current.focus({ preventScroll: true });
+  };
+  return (
+    <div
+      className="toast"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        if (e.relatedTarget) before.current = e.relatedTarget as HTMLElement;
+        setFocused(true);
+      }}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
+    >
+      <span>{toast.text}</span>
+      {toast.action && (
+        <button
+          className="a"
+          onClick={() => {
+            close();
+            toast.action!.run();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+      <button className="icon-btn" aria-label={t('dismiss')} onClick={close}>
+        <Icon name="close" size={14} />
+      </button>
+    </div>
+  );
+}
+
 export function Toasts() {
   const toasts = useStore((s) => s.toasts);
-  const dismiss = useStore((s) => s.dismissToast);
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((x) => (
-        <div className="toast" key={x.id}>
-          <span>{x.text}</span>
-          {x.action && (
-            <button
-              className="a"
-              onClick={() => {
-                dismiss(x.id);
-                x.action!.run();
-              }}
-            >
-              {x.action.label}
-            </button>
-          )}
-          <button className="icon-btn" aria-label={t('dismiss')} onClick={() => dismiss(x.id)}>
-            <Icon name="close" size={14} />
-          </button>
-        </div>
+        <ToastItem key={x.id} toast={x} />
       ))}
     </div>
   );

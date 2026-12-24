@@ -157,8 +157,11 @@
 .task.selected {
   background: var(--accent-soft);
 }
-/* on a tinted plate the dates take their deeper shades, to stay readable (4.5:1) */
-.task:is(:hover, :active, .open, .selected) {
+/* on a tinted or grey plate the dates take their deeper shades, to stay readable (4.5:1) */
+.task:is(:hover, :active, .open, .selected),
+.cal-task,
+.prop .v,
+:is(.chip, .detail-due):hover {
   --d-overdue: var(--due-fg);
   --d-today: var(--accent-text);
 }
@@ -322,35 +325,6 @@
 }
 .task .meta .m.when {
   font-weight: 500;
-}
-/* plates: a priority, a label, the project; each a soft tint of its own colour, the text in a
-   deep shade of it so it stays readable (mixed with the ink, or with white in the dark theme) */
-.day-item .m.prio {
-  --c: var(--text-3);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-height: 20px;
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-xs);
-  background: color-mix(in srgb, var(--c) 14%, var(--bg));
-  color: color-mix(in srgb, var(--c) 45%, var(--ink));
-  font-weight: 500;
-  font-size: var(--fs-meta);
-  white-space: nowrap;
-}
-:root[data-theme='dark'] .day-item .m.prio {
-  background: color-mix(in srgb, var(--c) 22%, var(--bg));
-  color: color-mix(in srgb, var(--c) 55%, #ffffff);
-}
-.day-item .m.prio.p1 {
-  --c: var(--p1);
-}
-.day-item .m.prio.p2 {
-  --c: var(--p2);
-}
-.day-item .m.prio.p3 {
-  --c: var(--p3);
 }
 /* still on this device only: the amber of the sync dot, no plate */
 .task .meta .m.unsynced {

@@ -125,6 +125,12 @@
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
   --d-later: #5c5c66;
+  /* a label's name keeps its hue; its lightness (OKLCH) is held in this range, so the whole
+     palette reads on the card, on hover and on the accent's tint. --label-mix is the share of
+     its colour, the rest ink, in a WebView without relative colours */
+  --label-l-min: 0;
+  --label-l-max: 0.49;
+  --label-mix: 40%;
   --scrim: rgba(17, 17, 20, 0.45);
   color-scheme: light;
 }
@@ -172,6 +178,9 @@
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
   --d-later: #a9a9b5;
+  --label-l-min: 0.74;
+  --label-l-max: 1;
+  --label-mix: 55%;
   --scrim: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }

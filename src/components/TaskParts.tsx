@@ -109,7 +109,7 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
   const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
   const dueText = task.due && !sameDay ? dueLabel({ date: task.due.date }) : '';
-  // Under a heading that already names the day, the date is said only on hover ("quiet").
+  // Under a heading that already names the day, the date is left out ("quiet").
   const quiet = !!task.due && !!sameDay;
   const showDue = !!task.due;
   const today = todayYmd();
@@ -120,7 +120,7 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   const rest = unsynced || kidCount || task.deadline || estimate || tl.length || showProject;
   if (!rest && !showDue) return null;
   return (
-    // Only a quiet date to say: the line shows on hover alone, and takes no room otherwise.
+    // Only a quiet date to say: the line takes no room.
     <div className={'meta' + (!rest && quietOnly ? ' only-quiet' : '')}>
       {unsynced && (
         <span className="m unsynced" role="img" aria-label={t('notSynced')} title={t('notSynced')}>
@@ -129,7 +129,7 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
       )}
       {showDue && (
         <span className={'m when tone-' + tone + (quietOnly ? ' quiet' : '')} title={sameDay ? dueLabel(task.due) : undefined}>
-          {dueText || (quiet && <span className="quiet-date">{dueLabel({ date: task.due!.date })}</span>)}
+          {dueText}
           {task.recurrence && <Icon name="repeat" size={12} />}
           {hasReminder && <Icon name="alarm" size={12} />}
         </span>

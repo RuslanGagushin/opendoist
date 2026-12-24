@@ -65,45 +65,35 @@
   .task-group {
     container-type: inline-size;
   }
-  /* the hover actions float over the row's right end: the meta steps aside for them */
-  .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body {
+  /* The hover actions lie over the row's right end. Its last 128px are kept for them at all
+     times, by the meta, the time or an empty edge, so the title never moves or wraps anew. */
+  .task-group .task:not(.done) .body:not(:has(> :is(.meta:not(.only-quiet), .row-time))) {
     padding-right: 128px;
   }
-  /* too narrow to step aside without crushing the title: there they lie over the meta */
-  @container (max-width: 760px) {
-    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body:has(> .meta) {
-      padding-right: 0;
-    }
-    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body > .meta {
-      --under: 116px; /* how far in from the meta's end the buttons reach */
-      min-width: 128px;
-      /* the first line fades out before them, so no word is cut in half; a second line stays */
-      -webkit-mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
-      mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
-    }
-    .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body:has(> .row-time) > .meta {
-      --under: 66px;
-    }
+  .task-group .task:not(.done) .body > .meta {
+    min-width: 128px;
+  }
+  .task-group .task:not(.done) .body:has(> .row-time) > .meta {
+    min-width: 80px;
+  }
+  .task-group .task:not(.done) .body:not(:has(> .meta:not(.only-quiet))) > .row-time {
+    min-width: 128px;
+    text-align: end;
+  }
+  .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body > .meta {
+    --under: 116px; /* how far in from the meta's end the buttons reach */
+    /* the first line fades out before them, so no word is cut in half; a second line stays */
+    -webkit-mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
+    mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 20px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) 0 20px / 100% 100% no-repeat;
+  }
+  .task-group .task:is(:hover, :has(:focus-visible)):not(.done) .body:has(> .row-time) > .meta {
+    --under: 66px;
   }
 }
-/* a date the heading already gives: said only on hover */
+/* a date the heading already gives isn't said again */
 .task .meta.only-quiet,
-.task .m.when.quiet,
-.task .quiet-date {
+.task .m.when.quiet {
   display: none;
-}
-@media (hover: hover) and (min-width: 768px) {
-  .task:hover .meta.only-quiet {
-    display: flex;
-  }
-  .task:hover .m.when.quiet,
-  .task:hover .quiet-date {
-    display: inline-flex;
-  }
-  .task:hover .m.when.quiet {
-    color: var(--text-3) !important;
-    font-weight: 400;
-  }
 }
 .task .meta .m.deadline {
   color: var(--text-2);

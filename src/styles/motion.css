@@ -150,9 +150,9 @@
   border-radius: 50%;
   background: var(--c);
 }
+/* a one-line row is 36px high, its line in the middle */
 [data-density='Compact'] .task-group .task {
-  padding-block: var(--sp-1);
-  min-height: 36px;
+  padding-block: calc((36px - var(--lh-m)) / 2);
 }
 [data-density='Spacious'] .task-group .task {
   padding-block: var(--sp-4);
@@ -196,7 +196,10 @@
   }
   [data-density='Compact'] .task-group .task {
     padding-block: var(--sp-2);
-    min-height: 44px;
+  }
+  /* a title alone: still 44px to the finger */
+  [data-density='Compact'] .task-group .task:not(:has(:is(.meta:not(.only-quiet), .desc, .subs, .row-time))) {
+    padding-block: calc((44px - var(--lh-m)) / 2);
   }
   .banner:not([hidden]) {
     display: flex;
@@ -236,7 +239,7 @@
     column-gap: var(--sp-2);
   }
   .task .body:has(.row-time) > .title,
-  .task .body:has(.row-time) > .desc {
+  .task .body:has(.row-time) > :is(.desc, .subs) {
     grid-column: 1 / -1;
   }
   .task .body:has(.row-time) > .meta {

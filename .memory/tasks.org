@@ -178,3 +178,53 @@
 - В Labels заголовок «Labels» стоит дважды; можно убрать второй и перенести «+» к первому
 - Доска в Upcoming строит все карточки сразу, скорость не измерена
 - 23.12: второй заголовок в Labels убран, «+» в шапке; доска Upcoming открывается за 67 мс вместо 322 (компьютер, CPU/4)
+
+* DONE task-019 UI: дефекты строки — сведения на телефоне, скачок при наведении, чекбокс по первой строке
+:PROPERTIES:
+:ID: task-019
+:CREATED: [2026-12-24]
+:CLOSED: [2026-12-24]
+:END:
+- motion.css:235, rows.css:73, tasks.css:130; источник: [[id:log-037]]
+
+* TODO task-020 UI: быстрый ввод подсвечивает время вместе с датой («tomorrow 5pm»)
+:PROPERTIES:
+:ID: task-020
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-021 UI: единый отступ 24px между полем ввода и списком
+:PROPERTIES:
+:ID: task-021
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-022 UI: убрать повторы — полоса подзадач, чипы Today, заголовки дней, синее время в Today
+:PROPERTIES:
+:ID: task-022
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-023 UI: Lists и Labels одной карточкой с линиями
+:PROPERTIES:
+:ID: task-023
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-024 UI: панель задачи и окно быстрого ввода — незаполненное тише
+:PROPERTIES:
+:ID: task-024
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-025 UI: календарь — названия задач не обрезаются временем
+:PROPERTIES:
+:ID: task-025
+:CREATED: [2026-12-24]
+:END:
+
+* TODO task-026 UI: тише сайдбар, точка Synced и поле ввода; сравнить на снимках
+:PROPERTIES:
+:ID: task-026
+:CREATED: [2026-12-24]
+:END:

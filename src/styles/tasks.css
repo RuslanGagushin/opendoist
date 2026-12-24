@@ -127,7 +127,7 @@
 }
 .task {
   display: flex;
-  align-items: center /* the checkbox and the row's actions sit at the row's vertical middle */;
+  align-items: flex-start; /* the checkbox stands by the title's first line, however tall the row */
   gap: var(--sp-3-5);
   padding: var(--sp-2) var(--sp-2); /* compact: about 9 tasks on a laptop screen */
   background: transparent;
@@ -407,6 +407,10 @@
   color: transparent;
   position: relative;
   transition: background 0.15s, color 0.15s, transform 0.15s var(--ease);
+}
+/* centred on the title's first line: (line height − the 20px circle) / 2 */
+.task > .check {
+  margin-top: 1px;
 }
 .check:active {
   transform: scale(0.88);

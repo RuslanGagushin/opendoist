@@ -274,4 +274,4 @@ The home screen widget lives in `src-tauri/gen/android/app/src/main/java/app/ope
 - Sending comments requires a network connection.
 - Fields from end-to-end encrypted accounts arrive as `enc:v1:…` and cannot currently be decrypted in OpenDoist.
 - The API token is encrypted with DPAPI on Windows and Android Keystore on Android. On macOS and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
-- Manual drag-to-reorder within lists, query-based filters, and attachments are currently unsupported.
+- Query-based filters and attachments are currently unsupported.

@@ -22,11 +22,22 @@ import java.util.Set;
  * Sets an alarm for every reminder of an open task due in the coming week, and an
  * hourly background refresh that brings in reminders added on other devices. Works
  * like the official OpenTodo Android app: no push service, the phone keeps time.
+ * A reminder whose alarm was lost (phone off, app update, clock change) is shown late,
+ * as on the desktop, if this phone had set it and its time is not long past.
  */
 public final class ReminderScheduler {
     static final long WINDOW_MS = 7L * 24 * 3600_000;
+    /** How late a reminder is still shown (LATE_LIMIT in src-tauri/core/src/reminders.rs). */
+    static final long LATE_LIMIT = 6L * 3600_000;
+
+    /** Added to the clock: tests move it, as time passes while the phone is off. */
+    static volatile long skew;
 
     private ReminderScheduler() {}
+
+    static long clock() {
+        return System.currentTimeMillis() + skew;
+    }
 
     /** Brings the alarms in line with the stored reminders and tasks. */
     public static synchronized void reschedule(Context c) {
@@ -37,11 +48,14 @@ public final class ReminderScheduler {
         Set<String> before = WidgetStore.scheduled(app);
         Set<String> now = new HashSet<>();
         boolean signedIn = WidgetStore.token(app) != null;
+        if (!WidgetStore.signedIn(app)) ReminderLedger.clear(app);
 
         if (signedIn) {
             Map<String, JSONObject> tasks = WidgetStore.taskObjects(app);
             Set<String> pending = WidgetStore.pending(app);
-            long t0 = System.currentTimeMillis();
+            long t0 = clock();
+            JSONObject armed = ReminderLedger.armed(app);
+            JSONObject arming = new JSONObject();
             Set<String> manual = new HashSet<>();
             try {
                 JSONArray rs = new JSONArray(WidgetStore.remindersJson(app));
@@ -55,13 +69,25 @@ public final class ReminderScheduler {
                     if (task == null || task.optLong("completed_at", 0) > 0 || task.optLong("deleted_at", 0) > 0) continue;
                     if (pending.contains(task.optString("id"))) continue;
                     long when = fireAt(r, task);
-                    if (when <= t0 || when > t0 + WINDOW_MS) {
-                        keepPending(before, now, id, when, t0);
+                    String taskId = task.optString("id");
+                    String key = fireKey(r, task);
+                    Intent fire = fireFor(app, id, taskId, task.optString("title"), when, false, null, key);
+                    if (when <= t0) {
+                        if (missed(armed, id, key, when, t0)) {
+                            ReminderReceiver.deliver(app, fire);
+                            manual.add(taskId + "@" + when / 60_000);
+                        } else if (!armed.has(id)) {
+                            keepPending(before, now, id, when, t0);
+                        }
                         continue;
                     }
-                    set(am, when, fireIntent(app, id, task.optString("id"), task.optString("title"), when, false));
+                    if (when > t0 + WINDOW_MS) continue;
+                    manual.add(taskId + "@" + when / 60_000);
+                    // Already shown: the clock or the time zone went back.
+                    if (ReminderLedger.wasShown(app, id, key)) continue;
+                    set(am, when, broadcast(app, fire));
+                    arming.put(id, key);
                     now.add(id);
-                    manual.add(task.optString("id") + "@" + when / 60_000);
                 }
             } catch (org.json.JSONException error) {
                 android.util.Log.w("OpenDoist", "Invalid reminder data", error);
@@ -73,13 +99,33 @@ public final class ReminderScheduler {
                     if (pending.contains(taskId)) continue;
                     long when = automaticTime(task, minutes);
                     String id = "auto:" + taskId;
-                    if (when <= t0 || when > t0 + WINDOW_MS) {
-                        keepPending(before, now, id, when, t0);
+                    if (when > t0 + WINDOW_MS || manual.contains(taskId + "@" + when / 60_000)) continue;
+                    String key = automaticKey(task, minutes);
+                    Intent fire = fireFor(app, id, taskId, task.optString("title"), when, false, null, key);
+                    if (when <= t0) {
+                        if (missed(armed, id, key, when, t0)) ReminderReceiver.deliver(app, fire);
+                        else if (!armed.has(id)) keepPending(before, now, id, when, t0);
                         continue;
                     }
-                    if (manual.contains(taskId + "@" + when / 60_000)) continue;
-                    set(am, when, fireIntent(app, id, taskId, task.optString("title"), when, false));
+                    if (ReminderLedger.wasShown(app, id, key)) continue;
+                    set(am, when, broadcast(app, fire));
+                    try {
+                        arming.put(id, key);
+                    } catch (org.json.JSONException ignored) {
+                    }
                     now.add(id);
+                }
+            }
+            ReminderLedger.setArmed(app, arming);
+
+            // Snoozes are kept apart: an ordinary run never cancels them, a restart does.
+            for (ReminderLedger.Snooze s : ReminderLedger.snoozes(app)) {
+                Intent fire = fireFor(app, s.reminderId, s.taskId, s.title, s.when, true, s.occurrence, snoozeKey(s.when));
+                if (s.when > t0) {
+                    set(am, s.when, broadcast(app, fire));
+                } else {
+                    if (t0 - s.when <= LATE_LIMIT) ReminderReceiver.deliver(app, fire);
+                    ReminderLedger.unsnooze(app, s.reminderId, s.when);
                 }
             }
         }
@@ -94,31 +140,45 @@ public final class ReminderScheduler {
         PendingIntent sync = PendingIntent.getBroadcast(app, 1, new Intent(app, ReminderReceiver.class).setAction(ReminderReceiver.ACTION_SYNC),
                 PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
         if (signedIn) {
-            am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_HOUR, AlarmManager.INTERVAL_HOUR, sync);
+            am.setInexactRepeating(AlarmManager.RTC, clock() + AlarmManager.INTERVAL_HOUR, AlarmManager.INTERVAL_HOUR, sync);
         } else {
             am.cancel(sync);
         }
     }
 
-    // An inexact alarm can still be waiting for delivery when a refresh runs.
+    // This phone set an alarm for exactly this time, and it is not too late to make up for it.
+    private static boolean missed(JSONObject armed, String id, String key, long when, long clock) {
+        return when > 0 && clock - when <= LATE_LIMIT && key.equals(armed.optString(id));
+    }
+
+    // An alarm set by an earlier version of the app, which recorded no time, can still be
+    // waiting for delivery when a refresh runs.
     private static void keepPending(Set<String> before, Set<String> now, String id, long when, long clock) {
         if (before.contains(id) && when <= clock && clock - when < AlarmManager.INTERVAL_HOUR) now.add(id);
     }
 
     /** Snooze: the same reminder again in ten minutes. */
-    static void snooze(Context c, String reminderId, String taskId, String title, String occurrence) {
+    static synchronized void snooze(Context c, String reminderId, String taskId, String title, String occurrence) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        long when = System.currentTimeMillis() + 10 * 60_000;
-        set(am, when, fireIntent(c, reminderId, taskId, title, when, true, occurrence));
+        if (am == null || reminderId == null) return;
+        long when = clock() + 10 * 60_000;
+        String key = snoozeKey(when);
+        ReminderLedger.snooze(c, new ReminderLedger.Snooze(reminderId, taskId, title, occurrence, when), key);
+        set(am, when, broadcast(c, fireFor(c, reminderId, taskId, title, when, true, occurrence, key)));
     }
 
     /** One PendingIntent per reminder (and one more for its snooze), told apart by their data URI. */
     static PendingIntent fireIntent(Context c, String reminderId, String taskId, String title, long when, boolean snoozed) {
-        return fireIntent(c, reminderId, taskId, title, when, snoozed, null);
+        return broadcast(c, fireFor(c, reminderId, taskId, title, when, snoozed, null, null));
     }
 
-    private static PendingIntent fireIntent(Context c, String reminderId, String taskId, String title, long when, boolean snoozed, String occurrence) {
+    private static PendingIntent broadcast(Context c, Intent i) {
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
+    }
+
+    /** What an alarm delivers; a missed reminder is delivered with the same. */
+    private static Intent fireFor(Context c, String reminderId, String taskId, String title, long when, boolean snoozed,
+            String occurrence, String key) {
         Intent i = new Intent(c, ReminderReceiver.class)
                 .setAction(ReminderReceiver.ACTION_FIRE)
                 .setData(Uri.parse("opendoist-reminder://" + (snoozed ? "snooze/" : "fire/") + reminderId));
@@ -127,7 +187,31 @@ public final class ReminderScheduler {
         if (title != null) i.putExtra(ReminderReceiver.EXTRA_TITLE, title);
         i.putExtra(ReminderReceiver.EXTRA_WHEN, when);
         if (occurrence != null) i.putExtra(ReminderReceiver.EXTRA_OCCURRENCE, occurrence);
-        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
+        if (key != null) i.putExtra(ReminderReceiver.EXTRA_KEY, key);
+        return i;
+    }
+
+    // Which time a reminder is for, in words that stay the same when the phone changes its
+    // time zone: a task due at 15:00 is still the same reminder there.
+    private static String fireKey(JSONObject r, JSONObject task) {
+        String kind = r.optString("kind", "absolute");
+        String offset = r.optString("offset_minutes");
+        if ("relative".equals(kind)) return "due " + dueKey(task) + " " + offset;
+        if ("deadline".equals(kind)) return "deadline " + task.optString("deadline") + " " + offset;
+        return "at " + r.optString("fire_at");
+    }
+
+    private static String automaticKey(JSONObject task, int minutes) {
+        return "auto " + dueKey(task) + " " + minutes;
+    }
+
+    private static String dueKey(JSONObject task) {
+        JSONObject due = task.optJSONObject("due");
+        return due == null ? "" : due.optString("date") + " " + due.optString("time") + " " + due.optString("tz");
+    }
+
+    private static String snoozeKey(long when) {
+        return "snooze " + when;
     }
 
     /** Exact when Android allows it (otherwise it may come a few minutes late), and also in Doze. */

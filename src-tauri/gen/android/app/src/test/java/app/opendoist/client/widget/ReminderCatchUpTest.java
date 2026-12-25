@@ -138,8 +138,17 @@ public class ReminderCatchUpTest {
         deliver(i);
     }
 
+    /** A button's work goes on in a thread of its own: wait, or it reaches into the next step. */
     private void press(Notification n, int button) {
         deliver(shadowOf(n.actions[button].actionIntent).getSavedIntent());
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            if (!t.getName().equals("opendoist-reminder")) continue;
+            try {
+                t.join(10_000);
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        }
     }
 
     private void swipe() {

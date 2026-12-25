@@ -37,7 +37,6 @@ export function Header({
   sub,
   aside,
   caption,
-  phoneMenu,
 }: {
   title: React.ReactNode;
   kind?: string;
@@ -45,8 +44,6 @@ export function Header({
   sub?: React.ReactNode;
   /** A quiet line right under the title phone heads ("Dec 2026"). */
   caption?: React.ReactNode;
-  /** On a phone: the menu button before the title, opening the sidebar (Inbox's head). */
-  phoneMenu?: boolean;
   /** A quiet fact on the title's line, before the actions: Today's date. */
   aside?: React.ReactNode;
 }) {
@@ -80,19 +77,18 @@ export function Header({
             <Icon name="sidebar" size={18} />
           </button>
         )}
-        {phoneMenu && (
-          <button
-            className="icon-btn round phone-only"
-            style={{ position: 'relative' }}
-            onClick={() => set({ sidebarOpen: true })}
-            aria-label={t('menu') + (pending ? ' · ' + tn('pendingSync', pending) : '')}
-            title={t('menu')}
-          >
-            <Icon name="menu" size={20} />
-            {/* Changes not yet on the server show here too, as on the sidebar's foot. */}
-            {pending > 0 && <span className="badge">{pending}</span>}
-          </button>
-        )}
+        {/* Every phone head leads with the menu button, which opens the sidebar. */}
+        <button
+          className="icon-btn round phone-only"
+          style={{ position: 'relative' }}
+          onClick={() => set({ sidebarOpen: true })}
+          aria-label={t('menu') + (pending ? ' · ' + tn('pendingSync', pending) : '')}
+          title={t('menu')}
+        >
+          <Icon name="menu" size={20} />
+          {/* Changes not yet on the server show here too, as on the sidebar's foot. */}
+          {pending > 0 && <span className="badge">{pending}</span>}
+        </button>
         {caption ? (
           <div className="view-title">
             <h1 ref={h1}>{title}</h1>

@@ -13,7 +13,7 @@ import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskParts';
 import { t, tn } from './lib/i18n';
-import { deviceId, navDepth, useStore, viewFromHash, type View } from './store/store';
+import { deviceId, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
 import { onAppResume, setSystemBars } from './lib/widget';
 import { Login } from './views/Login';
@@ -208,9 +208,6 @@ export function tabOf(kind: View['kind']): Tab {
   return 'browse';
 }
 
-/** The places the phone's tabs open: with nothing above them, they carry no back button. */
-const TAB_ROOTS: View['kind'][] = ['today', 'upcoming', 'calendar', 'browse'];
-
 /** Phone navigation: four tabs, the current one's icon on a soft accent pill. */
 function TabBar() {
   const v = useStore((s) => s.view);
@@ -274,15 +271,6 @@ function usePhone() {
   return phone;
 }
 
-/** The tab's own name, for a back button that leads to it. */
-const tabName = { today: 'today', upcoming: 'upcoming', calendar: 'calendar', browse: 'lists' } as const;
-
-/** Back: through the app's own history, or with none to the tab the place belongs to. */
-function goBack() {
-  if (navDepth() > 0) history.back();
-  else useStore.getState().go({ kind: tabOf(useStore.getState().view.kind) });
-}
-
 function TopBar() {
   const view = useStore((s) => s.view);
   const { title, condensed } = useChrome();
@@ -294,18 +282,10 @@ function TopBar() {
   // Desktop: no bar at all. Search, back and forward live in the sidebar's head,
   // the sidebar's own toggle in the list's head when it is closed.
   if (!phone) return null;
-  // On a phone, every place but the tabs' own gets a way back.
-  const back = !TAB_ROOTS.includes(view.kind);
   return (
-    // With nothing to go back to, the bar holds only the condensed title: it floats over
-    // the list, invisible until the large title scrolls away, instead of taking a blank strip.
-    <div className={'topbar' + (condensed ? ' condensed' : '') + (!back ? ' float' : '')}>
-      {back && (
-        <button className="back-btn" onClick={goBack}>
-          <Icon name="chevronLeft" size={22} />
-          {navDepth() > 0 ? t('back') : t(tabName[tabOf(view.kind)])}
-        </button>
-      )}
+    // The bar holds only the condensed title: it floats over the list, invisible until
+    // the large title scrolls away, instead of taking a blank strip.
+    <div className={'topbar float' + (condensed ? ' condensed' : '')}>
       <span className="ttl" aria-hidden={!condensed}>
         {title}
       </span>

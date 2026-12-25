@@ -60,7 +60,6 @@ export function TodayView() {
       <div className="view">
         <Header
           title={t('today')}
-          phoneMenu
           // The date is said once, here; the list below needs only "Overdue" and "Today".
           // A phone has it under the title; both say it the same way.
           aside={<span className="hide-phone">{longDay(new Date())}</span>}

@@ -313,25 +313,6 @@
   }
 }
 
-/* Phone: back names where it leads, as a navigation bar does, so the bar is never a blank strip. */
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-0-5);
-  min-height: 44px;
-  padding: 0 var(--sp-2-5) 0 var(--sp-1);
-  border-radius: var(--r-s);
-  color: var(--accent-text);
-  font-size: var(--fs-md);
-}
-.back-btn:active {
-  background: var(--bg-hover);
-}
-.topbar:has(.back-btn) .ttl {
-  max-width: calc(100% - 220px);
-}
-
-
 [data-density='Compact'] .task .meta {
   margin-top: 1px;
 }

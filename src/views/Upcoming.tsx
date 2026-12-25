@@ -210,7 +210,6 @@ export function UpcomingView() {
   const header = (
     <Header
       title={t('upcoming')}
-      phoneMenu
       // A phone says the week on show under the title, as Today says its day and Calendar its month.
       caption={<span className="phone-only">{new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).formatRange(week[0], week[week.length - 1])}</span>}
       sub={pref.by !== 'manual' && <SortNote sortKey="upcoming" />}

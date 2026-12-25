@@ -180,7 +180,7 @@ export function BrowseView() {
   return (
     <div className="view lists">
       {/* No "+" up here: "Add project" ends the first card, and the round + below adds a task. */}
-      <Header title={t('lists')} phoneMenu />
+      <Header title={t('lists')} />
       <div className="list-cards">
         <div className="list-group">
           <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />

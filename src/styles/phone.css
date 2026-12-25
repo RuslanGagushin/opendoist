@@ -86,8 +86,8 @@
     background: var(--bg);
     border-bottom-color: var(--line);
   }
-  /* under the floating top bar's condensed title; a bar with a back button takes its own room */
-  .topbar.float + .content .week-strip {
+  /* the stuck strip stays under the floating bar */
+  .week-strip {
     top: 48px;
   }
   /* the stuck strip's own back reaches the bar, so the list never shows between them */

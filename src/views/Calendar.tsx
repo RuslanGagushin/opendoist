@@ -386,7 +386,7 @@ export function CalendarView() {
   return (
     <div className="calendar-wrap">
     <div className="view calendar">
-      <Header title={t("calendar")} phoneMenu caption={<span className="phone-only">{caption}</span>}>
+      <Header title={t("calendar")} caption={<span className="phone-only">{caption}</span>}>
         {/* The month's way around on the title's line (a phone has its own row under it). */}
         <span className="cal-head-nav hide-phone">
           <button className="icon-btn sm" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>

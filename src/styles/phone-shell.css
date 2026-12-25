@@ -30,11 +30,36 @@
   }
   /* the head: round buttons on the page, a hairline each, beside a large title */
   .view-h {
-    align-items: center;
+    /* room for title and caption even without one, so the buttons sit at one height everywhere,
+       and at the first line of a title that wraps */
+    --head-h: calc(var(--fs-3xl) * var(--lh-title) + var(--fs-base) * var(--lh-snug));
+    align-items: flex-start;
     gap: var(--sp-2-5);
+    min-height: var(--head-h);
+    margin-bottom: var(--sp-5);
+  }
+  /* one step from head to content: the margin above is all of it, also where margins don't
+     collapse (an empty view is a flex column) */
+  .view-h + :not(.view-sub) {
+    margin-top: 0;
+  }
+  /* the facts line stays close under the head */
+  .view-sub {
+    margin-top: calc(var(--sp-1) - var(--sp-5));
+  }
+  /* a closed quick add has nothing to show on a phone, but its margins would widen the step */
+  :is(.view-h, .view-sub) + .quick-entry:not(:has(.editor)) {
+    display: none;
+  }
+  .view-h > h1 {
+    margin-top: calc((var(--head-h) - var(--fs-3xl) * var(--lh-title)) / 2);
+  }
+  .view-h > .btn {
+    align-self: center;
   }
   .view-h > .icon-btn,
   .view-h > .icon-btn.round {
+    margin-top: calc((var(--head-h) - 40px) / 2);
     width: 40px;
     height: 40px;
     flex: none;
@@ -93,9 +118,6 @@
 }
 
 /* Lists: one card of rows for the lists and "Add project", one for the other places */
-.view.lists .view-h {
-  margin-bottom: var(--sp-5);
-}
 .list-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* a long name shortens; it doesn't widen the cards */
@@ -312,9 +334,6 @@
   /* a facts line with nothing left to say on a phone */
   .view-sub:not(:has(> :not(.hide-phone))) {
     display: none;
-  }
-  .today-wrap .view-h {
-    margin-bottom: var(--sp-4);
   }
   .view-caption .planned {
     margin: 0;

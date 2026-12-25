@@ -140,6 +140,8 @@ export function ProjectView({ id }: { id: string }) {
   if (!project)
     return (
       <div className="view">
+        {/* A head even here: on a phone it holds the menu. */}
+        <Header title={t('project')} />
         <Empty title={t('projectNotFound')} />
       </div>
     );

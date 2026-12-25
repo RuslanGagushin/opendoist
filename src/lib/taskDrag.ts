@@ -1,5 +1,6 @@
-import type { Task } from '../api/types';
-import { useStore, type NewTask } from '../store/store';
+import type { Due, Task } from '../api/types';
+import type { DatePick } from '../components/Pickers';
+import { currentId, useStore, type NewTask } from '../store/store';
 import { addDays, dueLabel, todayYmd, ymd } from './dates';
 import { t, tn } from './i18n';
 
@@ -109,6 +110,53 @@ function moveTasksToDate(ids: string[], date: string, toast?: (n: number, first:
   if (ids.length > 1) s.set({ selected: new Set() });
   if (!toast) return;
   s.toast(toast(moving.length, moving[0]), {
+    label: t('undo'),
+    run: () => useStore.getState().updateTasks(before),
+  });
+}
+
+/**
+ * One date choice for several tasks. Each keeps whatever was not picked: its day, time and repeat.
+ * A task given only a time or a repeat, and having no day, gets today. No date (`due` null without a
+ * repeat pick) removes date and repeat, after a question when a repeat would stop. With an undo toast.
+ */
+export async function redateTasks(
+  ids: string[],
+  due: Due | null,
+  recurrence: string | null,
+  picked: DatePick,
+  confirmStop: (title: string, n: number) => Promise<boolean>,
+) {
+  const clearing = !due && !picked.repeat;
+  if (clearing) {
+    const repeating = tasksById(ids).filter((x) => x.recurrence);
+    if (repeating.length && !(await confirmStop(repeating[0].title, repeating.length))) return;
+  }
+  const s = useStore.getState();
+  const changes: { id: string; patch: Partial<Task> }[] = [];
+  const before: { id: string; patch: Partial<Task> }[] = [];
+  for (const x of tasksById(ids.map(currentId))) {
+    const patch: Partial<Task> = {};
+    if (clearing) {
+      if (x.due || x.recurrence) Object.assign(patch, { due: null, recurrence: null });
+    } else {
+      if (picked.repeat && recurrence !== (x.recurrence ?? null)) patch.recurrence = recurrence;
+      if (due && (picked.day || picked.time || (recurrence && !x.due))) {
+        const next: Due = { ...x.due, date: picked.day ? due.date : (x.due?.date ?? todayYmd()) };
+        if (picked.time) {
+          if (due.time) next.time = due.time;
+          else delete next.time;
+        }
+        if (next.date !== x.due?.date || next.time !== x.due?.time) patch.due = next;
+      }
+    }
+    if (!Object.keys(patch).length) continue;
+    changes.push({ id: x.id, patch });
+    before.push({ id: x.id, patch: { due: x.due ?? null, recurrence: x.recurrence ?? null } });
+  }
+  if (!changes.length) return;
+  s.updateTasks(changes);
+  s.toast(tn(clearing ? 'datesCleared' : 'datesChanged', changes.length), {
     label: t('undo'),
     run: () => useStore.getState().updateTasks(before),
   });

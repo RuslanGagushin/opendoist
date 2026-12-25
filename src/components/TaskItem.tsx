@@ -7,7 +7,7 @@ import { locale, t } from '../lib/i18n';
 import { childrenOf, rowKey, useStore, type NewTask } from '../store/store';
 import { swipeCancel, swipeEnd, swipeMove, swipeStart } from '../lib/rowSwipe';
 import { laterChoices, putOff, startTaskDrag, toSomeday } from '../lib/taskDrag';
-import { confirmAsk } from './Dialogs';
+import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityFlag, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
@@ -297,7 +297,7 @@ export const TaskItem = memo(function TaskItem({
           onClose={() => setPop(null)}
           due={task.due}
           recurrence={task.recurrence}
-          onChange={(due, recurrence) => store.updateTask(task.id, { due, recurrence })}
+          onChange={(due, recurrence) => (due ? store.updateTask(task.id, { due, recurrence }) : clearTaskDate(task))}
         />
       )}
       {pop?.kind === 'later' && <LaterMenu anchor={pop.a} ids={[task.id]} onClose={() => setPop(null)} onPick={() => setPop({ kind: 'date', a: pop.a })} />}

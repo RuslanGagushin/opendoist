@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { carriesTask, droppedTasks } from "../lib/taskDrag";
+import { carriesTask, droppedTasks, TASK_TYPE } from "../lib/taskDrag";
 import type { Task } from "../api/types";
 import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
@@ -54,6 +54,7 @@ function dragTask(task: Task) {
     onDragStart(e: React.DragEvent) {
       e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData(taskType, task.id);
+      e.dataTransfer.setData(TASK_TYPE, task.id); // the sidebar's places take it too
     },
     onDragEnd() {
       document.querySelectorAll(".cal-target").forEach(el => el.classList.remove("cal-target"));

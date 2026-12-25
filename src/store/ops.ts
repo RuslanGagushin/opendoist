@@ -8,7 +8,7 @@ export type Item = Task | Project | Section | Label | Reminder;
 export type Op =
   | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
   | { id: string; kind: 'patch'; occurrence?: string; undo?: { at: number; record?: string }; coll: Coll; target: string; body: Record<string, unknown> }
-  | { id: string; kind: 'delete'; coll: Coll; target: string };
+  | { id: string; kind: 'delete'; coll: Coll; target: string; name?: string }; // name: to say which, if refused
 
 export type Lists = { tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders: Reminder[] };
 

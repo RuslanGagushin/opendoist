@@ -234,9 +234,30 @@ if (cache) {
   );
 }
 
+/** The change did not get a real answer: it stays queued. Anything else is OpenTodo's final word. */
 function retryable(e: unknown): boolean {
   if (!(e instanceof ApiError)) return true;
-  return e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500;
+  return e.foreign || e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500;
+}
+
+/** OpenTodo itself refused the token. A 401 from something in between must not sign out. */
+const signedOut = (e: unknown) => e instanceof ApiError && e.status === 401 && !e.foreign;
+
+/** A view of a project or label under the id the server gave it; the same object when nothing changes. */
+function mappedView(v: View, ids: Record<string, string>): View {
+  return (v.kind === 'project' || v.kind === 'label') && ids[v.id] ? { ...v, id: ids[v.id] } : v;
+}
+
+/** Settings kept under `id` or `kind:id`, moved to the new id; the same object when there are none. */
+function rekey<T>(record: Record<string, T>, from: string, to: string): Record<string, T> {
+  const keys = Object.keys(record).filter((k) => k === from || k.endsWith(':' + from));
+  if (!keys.length) return record;
+  const out = { ...record };
+  for (const k of keys) {
+    out[k.slice(0, -from.length) + to] = out[k];
+    delete out[k];
+  }
+  return out;
 }
 
 export const useStore = create<State>((set, get) => {
@@ -314,7 +335,19 @@ export const useStore = create<State>((set, get) => {
     return saved;
   };
 
-  const remove = (coll: Coll, target: string): Op => ({ id: newKey(), kind: 'delete', coll, target });
+  /** What the user calls an item: its title or name; a reminder goes by its task. */
+  const titleOf = (coll: Coll, id: string, fallback?: Item): string => {
+    let item = (lists()[coll] as Item[]).find((x) => x.id === id) ?? fallback;
+    if (item && coll === 'reminders') {
+      const taskId = currentId((item as Reminder).task_id);
+      item = get().tasks.find((x) => x.id === taskId);
+    }
+    return String((item as { title?: string })?.title ?? (item as { name?: string })?.name ?? '');
+  };
+  const nameOf = (op: Op) =>
+    op.kind === 'create' ? titleOf(op.coll, op.tmpId, op.local) : titleOf(op.coll, currentId(op.target)) || (op.kind === 'delete' ? (op.name ?? '') : '');
+
+  const remove = (coll: Coll, target: string): Op => ({ id: newKey(), kind: 'delete', coll, target, name: titleOf(coll, target) });
 
   /** Put the server's version of an item in place, then re-apply ops still waiting for it. */
   const reconcile = (coll: Coll, item: Item, confirmed?: string) => {
@@ -327,17 +360,32 @@ export const useStore = create<State>((set, get) => {
 
   /** A create came back: swap its tmp id for the server id in state, in waiting ops and in the UI. */
   const mapId = (tmpId: string, realId: string) => {
-    const ids = outbox.idMap;
-    ids[tmpId] = realId;
+    // Kept until sign-out: an Undo, an address or an open form may hold the old id for a long time.
+    outbox.idMap[tmpId] = realId;
     firstIds.set(realId, tmpId);
-    setTimeout(() => delete ids[tmpId], 6000);
     const m = { [tmpId]: realId };
     outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
     const s = get();
     const fix = <T extends { id: string }>(xs: T[]) => uniqueById(xs.map((x) => resolveIds(x, m)));
-    const view = s.view.kind === 'project' || s.view.kind === 'label' ? { ...s.view, id: m[s.view.id] ?? s.view.id } : s.view;
-    if (view !== s.view) history.replaceState(null, '', hashOf(view));
+    const view = mappedView(s.view, m);
+    if (view !== s.view) history.replaceState(history.state, '', hashOf(view)); // the state holds the Back depth
+    // A new project's or label's settings follow it. Saved before the rows redraw and read them.
+    const projectLayout = rekey(s.projectLayout, tmpId, realId);
+    const sortPrefs = rekey(s.sortPrefs, tmpId, realId);
+    if (projectLayout !== s.projectLayout || sortPrefs !== s.sortPrefs) save('ot.prefs', { ...load('ot.prefs', {}), projectLayout, sortPrefs });
+    try {
+      const folded = localStorage.getItem('ot.c.p.' + tmpId); // the sidebar's folded sub-projects
+      if (folded !== null) {
+        localStorage.setItem('ot.c.p.' + realId, folded);
+        localStorage.removeItem('ot.c.p.' + tmpId);
+      }
+    } catch {
+      // no room: the project shows unfolded
+    }
     set({
+      projectLayout,
+      sortPrefs,
+      showCompleted: rekey(s.showCompleted, tmpId, realId),
       tasks: fix(s.tasks),
       projects: fix(s.projects),
       sections: fix(s.sections),
@@ -356,16 +404,15 @@ export const useStore = create<State>((set, get) => {
   let flushing: Promise<void> | null = null;
   let backoff = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
-  let failing = { id: '', times: 0 }; // the op the server last answered with a 5xx
+  let failing = { id: '', times: 0 }; // the op that last got a 5xx or an answer that is not OpenTodo's
 
-  /** After a few 5xx for the same op from a server that is otherwise well, let the user skip it. */
+  /** After a few such answers for the same op from a server that is otherwise well, let the user skip it. */
   const noteFailure = async (op: Op, session: number) => {
     failing = { id: op.id, times: failing.id === op.id ? failing.times + 1 : 1 };
     if (failing.times < STUCK_AFTER || get().stuck) return;
     const well = await get().client().health().then(() => true, () => false);
     if (!well || session !== epoch || outbox.ops[0]?.id !== op.id) return;
-    const item = op.kind === 'create' ? op.local : (lists()[op.coll] as Item[]).find((x) => x.id === op.target);
-    set({ stuck: { id: op.id, text: String((item as { title?: string })?.title ?? (item as { name?: string })?.name ?? '') } });
+    set({ stuck: { id: op.id, text: nameOf(op) } });
   };
 
   const send = async (op: Op, session: number) => {
@@ -403,7 +450,7 @@ export const useStore = create<State>((set, get) => {
           if (record) {
             // A retry after a lost response finds it already gone.
             await c.remove('tasks', record).catch((e) => {
-              if (!(e instanceof ApiError && e.status === 404)) throw e;
+              if (!(e instanceof ApiError && e.status === 404 && !e.foreign)) throw e;
             });
             if (session !== epoch) return;
             set({ tasks: get().tasks.filter((x) => x.id !== record) });
@@ -419,7 +466,7 @@ export const useStore = create<State>((set, get) => {
         if (op.undo?.record && session === epoch && !retryable(e) && e instanceof ApiError && e.status !== 401) {
           await c.patch('tasks', op.undo.record, { deleted_at: null }).catch(() => {});
         }
-        if (e instanceof ApiError && e.status === 404) return; // deleted elsewhere
+        if (e instanceof ApiError && e.status === 404 && !e.foreign) return; // deleted elsewhere
         throw e;
       }
     } else await c.remove(op.coll, target);
@@ -438,7 +485,7 @@ export const useStore = create<State>((set, get) => {
       // The log's head first: whatever is written after it is pulled again later (harmless,
       // ops are idempotent), so nothing between this answer and the lists can be missed.
       const head = await c.sync(deviceId(), 0, true).catch((e) => {
-        if (e instanceof ApiError && e.status === 401) throw e;
+        if (signedOut(e)) throw e;
         return null; // no sync log: every later pull is a full reload
       });
       if (session !== epoch) return;
@@ -474,7 +521,7 @@ export const useStore = create<State>((set, get) => {
       persist();
     } catch (e) {
       if (session !== epoch) return;
-      if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (signedOut(e)) return get().signOut();
       set({ offline: true, loaded: true });
     }
   };
@@ -523,10 +570,9 @@ export const useStore = create<State>((set, get) => {
         void c.health().then((h) => { if (session === epoch) set({ serverVersion: h.version ?? null }); }, () => {});
     } catch (e) {
       if (session !== epoch) return;
-      if (e instanceof ApiError && e.status === 401) return get().signOut();
+      if (signedOut(e)) return get().signOut();
       if (missing.length) forgetLog();
-      if (onStartup) return fullLoad();
-      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) return fullLoad();
+      if (onStartup || !retryable(e)) return fullLoad();
       set({ offline: true });
     }
   };
@@ -535,6 +581,7 @@ export const useStore = create<State>((set, get) => {
     epoch++;
     forgetLog();
     refusals = refreshed = 0;
+    outbox.idMap = {};
     chain = Promise.resolve();
     pullQueued = flushing = null;
     if (retryTimer) clearTimeout(retryTimer);
@@ -554,21 +601,22 @@ export const useStore = create<State>((set, get) => {
         await send(op, session);
       } catch (e) {
         if (session !== epoch) return;
-        if (e instanceof ApiError && e.status === 401) {
+        if (signedOut(e)) {
           get().signOut();
           return;
         }
         if (retryable(e)) {
-          // Unreachable or failing (5xx, 429, 408): either way changes wait on this device.
+          // Unreachable, failing (5xx, 429, 408) or answered by something else: changes wait on this device.
           set({ offline: true });
           persist();
-          if (e instanceof ApiError && e.status >= 500) await noteFailure(op, session);
+          // One of them may be about this op alone (a proxy refusing its size): offer to skip it.
+          if (e instanceof ApiError && (e.status >= 500 || (e.foreign && e.status !== 408 && e.status !== 429))) await noteFailure(op, session);
           if (session !== epoch) return;
           backoff = Math.min(backoff ? backoff * 2 : 5_000, 60_000);
           retryTimer = setTimeout(() => void get().flush(), backoff * (0.75 + Math.random() / 2));
           return;
         }
-        fail(e); // a final answer: drop the op and take the server's state
+        fail(e, op); // a final answer: drop the op and take the server's state
         refusals++; // until a full reload succeeds, through retries too
       }
       if (session !== epoch) return;
@@ -616,9 +664,16 @@ export const useStore = create<State>((set, get) => {
     return undo;
   };
 
-  const fail = (e: unknown) => {
+  let refusalToasts: number[] = [];
+  /** The change is lost: say which one, until dismissed. Only the last few, so they do not cover the screen. */
+  const fail = (e: unknown, op: Op) => {
     const msg = e instanceof ApiError ? e.message : String(e);
-    get().toast(t('syncError', { msg }));
+    const name = nameOf(op);
+    const text = name ? t('syncErrorNamed', { name, msg }) : t('syncError', { msg });
+    const id = toastSeq++;
+    refusalToasts = [...refusalToasts, id];
+    const old = refusalToasts.splice(0, refusalToasts.length - 3);
+    set((s) => ({ toasts: [...s.toasts.filter((x) => !old.includes(x.id)), { id, text, stays: true }] }));
   };
 
   return {
@@ -973,7 +1028,7 @@ export const useStore = create<State>((set, get) => {
       enqueue({ id: newKey(), kind: 'create', coll: 'reminders', tmpId, key, body, local });
     },
     async deleteReminder(id) {
-      enqueue({ id: newKey(), kind: 'delete', coll: 'reminders', target: id });
+      enqueue(remove('reminders', id));
     },
 
     async deleteLabel(id) {
@@ -984,6 +1039,14 @@ export const useStore = create<State>((set, get) => {
       enqueue(...ops);
     },
   };
+});
+
+// Back can return to an address written before the server named the project or label.
+useStore.subscribe((s) => {
+  const view = mappedView(s.view, outbox.idMap);
+  if (view === s.view) return;
+  history.replaceState(history.state, '', hashOf(view));
+  useStore.setState({ view });
 });
 
 if (import.meta.env.DEV) (window as unknown as { __ot: typeof useStore }).__ot = useStore;

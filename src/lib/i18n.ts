@@ -392,6 +392,7 @@ const en = {
   version: 'Server version',
   account: 'Account',
   server: 'Server',
+  syncErrorNamed: 'Couldn’t save “{name}”: {msg}',
 };
 
 export type Key = keyof typeof en;

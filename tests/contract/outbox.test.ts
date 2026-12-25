@@ -377,7 +377,7 @@ test('a refused write is refreshed even when the next write has to wait for the 
   const request = native.request;
   let patches = 0;
   t.mock.method(native, 'request', async (env: Parameters<typeof request>[0]) => {
-    if (env.method === 'PATCH' && ++patches === 1) return { status: 422, headers: {}, body: '{"error":"invalid"}' };
+    if (env.method === 'PATCH' && ++patches === 1) return { status: 422, headers: {}, body: '{"error":{"code":"invalid_input","message":"invalid"}}' };
     if (env.method === 'PATCH' && patches === 2) throw new Error('offline');
     return request(env);
   });

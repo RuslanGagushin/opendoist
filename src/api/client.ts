@@ -9,6 +9,22 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+
+  /**
+   * The answer is not OpenTodo's: a proxy, a Wi-Fi sign-in page, a redirect. Its server answers
+   * every API refusal with a JSON error of its own, so this says nothing about the request.
+   */
+  get foreign(): boolean {
+    return this.code === `http_${this.status}`;
+  }
+}
+
+const notOpenTodo = (status: number) => new ApiError(status, `http_${status}`, `HTTP ${status}`);
+
+/** A create or change counts only when the answer is the saved item. */
+function saved<T>(item: T): T {
+  if (typeof (item as { id?: unknown } | null)?.id !== 'string') throw notOpenTodo(200);
+  return item;
 }
 
 export function normalizeServer(input: string): string {
@@ -68,24 +84,32 @@ export class OpenDoistClient {
       try {
         data = JSON.parse(res.body);
       } catch {
-        data = res.body;
+        data = undefined;
       }
     }
-    if (res.status >= 300) {
-      const err = (data as { error?: { code?: string; message?: string } })?.error;
-      throw new ApiError(res.status, err?.code ?? `http_${res.status}`, err?.message ?? `HTTP ${res.status}`);
+    // Below 200: what a browser reports for a redirect it was told not to follow.
+    if (res.status < 200 || res.status >= 300) {
+      const err = (data as { error?: { code?: string; message?: string } } | undefined)?.error;
+      if (typeof err?.code !== 'string') throw notOpenTodo(res.status);
+      throw new ApiError(res.status, err.code, err.message ?? `HTTP ${res.status}`);
     }
+    // A success is JSON or nothing at all (204).
+    if (data === undefined) throw notOpenTodo(res.status);
     return { data: data as T, headers: res.headers };
   }
 
   async get<T>(path: string) {
-    return (await this.call<T>(path)).data;
+    const { data } = await this.call<T>(path);
+    if (!data) throw notOpenTodo(200);
+    return data;
   }
 
   // ---- health and sign-in ------------------------------------------------
 
   async health(): Promise<{ status: string; version?: string }> {
-    return this.get('/health');
+    const h = await this.get<{ status: string; version?: string }>('/health');
+    if (typeof h.status !== 'string') throw notOpenTodo(200);
+    return h;
   }
 
   /**
@@ -142,7 +166,7 @@ export class OpenDoistClient {
       if (!data.auth?.token_id || !OWN_TOKEN.test(data.auth.token_name ?? '')) return;
       await this.call(`/tokens/${encodeURIComponent(data.auth.token_id)}`, { method: 'DELETE', timeoutMs: 8_000 });
     } catch (e) {
-      if (!(e instanceof ApiError && (e.status === 401 || e.status === 404))) throw e; // else already revoked
+      if (!(e instanceof ApiError && !e.foreign && (e.status === 401 || e.status === 404))) throw e; // else already revoked
     }
   }
 
@@ -165,17 +189,17 @@ export class OpenDoistClient {
   }
 
   async create<T>(collection: string, body: object, key: string): Promise<T> {
-    return (await this.call<T>(`/${collection}`, { method: 'POST', body, idempotencyKey: key })).data;
+    return saved((await this.call<T>(`/${collection}`, { method: 'POST', body, idempotencyKey: key })).data);
   }
   async patch<T>(collection: string, id: string, body: object): Promise<T> {
-    return (await this.call<T>(`/${collection}/${encodeURIComponent(id)}`, { method: 'PATCH', body })).data;
+    return saved((await this.call<T>(`/${collection}/${encodeURIComponent(id)}`, { method: 'PATCH', body })).data);
   }
   async remove(collection: string, id: string): Promise<void> {
     try {
       await this.call(`/${collection}/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch (e) {
       // A DELETE that timed out may have succeeded already.
-      if (e instanceof ApiError && e.status === 404) return;
+      if (e instanceof ApiError && e.status === 404 && !e.foreign) return;
       throw e;
     }
   }
@@ -189,7 +213,7 @@ export class OpenDoistClient {
    * without a zone fire at local time.
    */
   async sync(device: string, cursor: number, pushOnly = false) {
-    return (
+    const page = (
       await this.call<SyncPage>('/sync', {
         method: 'POST',
         body: { device, cursor, ops: [], features: pushOnly ? ['push_only'] : [], tzOffset: -new Date().getTimezoneOffset() },
@@ -199,6 +223,8 @@ export class OpenDoistClient {
         retries: 1,
       })
     ).data;
+    if (typeof page?.cursor !== 'number') throw notOpenTodo(200);
+    return page;
   }
 
   /** The live channel's request: the server wakes this device when another one changes something. */
@@ -213,7 +239,7 @@ export class OpenDoistClient {
     try {
       return await this.get<T>(`/${collection}/${encodeURIComponent(id)}`);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
+      if (e instanceof ApiError && e.status === 404 && !e.foreign) return null;
       throw e;
     }
   }

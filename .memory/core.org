@@ -120,6 +120,7 @@
 - src/components: TaskItem.tsx, TaskList.tsx, TaskParts.tsx; вход — main.tsx (открывает кэш и сессию), затем start.tsx
 - src/styles.css — только импорты src/styles/*.css; порядок важен
 - Старые записи ссылаются на строки прежних файлов
+- Настройки — src/components/Settings.tsx (вынесены из Dialogs.tsx 25.12); массовая смена даты — redateTasks в src/lib/taskDrag.ts
 
 * fact-011 Tauri: команды и проверка
 :PROPERTIES:

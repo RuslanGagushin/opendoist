@@ -473,7 +473,7 @@
 .check.on,
 .check.on:hover {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 .check.on.p1 {

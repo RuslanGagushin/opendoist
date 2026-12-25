@@ -54,28 +54,6 @@
 .dnd-row {
   position: relative;
 }
-/* Touch-only lift point. Small on screen, 44px to the finger, and it never eats a scroll:
-   the row body stays an ordinary tap/scroll surface. */
-.task .drag-grip {
-  display: none;
-  width: 20px;
-  height: 1.375rem /* one title line, so the dots sit level with the checkbox */;
-  margin-right: calc(-1 * var(--sp-1-5));
-  flex: none;
-  place-items: center;
-  position: relative;
-  border-radius: var(--r-xs);
-  color: var(--text-2);
-  touch-action: none;
-}
-.task .drag-grip::after {
-  content: '';
-  position: absolute;
-  inset: -11px -12px;
-}
-.task .drag-grip:active {
-  color: var(--accent);
-}
 .reorder-hint {
   display: none;
   align-items: center;
@@ -104,9 +82,6 @@
   }
 }
 @media (max-width: 767px), (hover: none) {
-  .task .drag-grip {
-    display: grid;
-  }
   .reorder-hint {
     display: flex;
   }

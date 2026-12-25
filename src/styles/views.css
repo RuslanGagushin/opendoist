@@ -7,10 +7,6 @@
   flex: 1;
   min-width: 0;
 }
-.btn.pill {
-  border-radius: var(--r-pill);
-  padding: 0 var(--sp-3-5);
-}
 .rail-h {
   display: flex;
   align-items: baseline;

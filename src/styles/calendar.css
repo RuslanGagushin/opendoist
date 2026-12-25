@@ -290,19 +290,18 @@
     background: var(--bg-sidebar);
     border: 1px solid var(--line);
     border-radius: var(--r-m);
-    padding: var(--sp-3) var(--sp-2-5) var(--sp-2);
+    padding: var(--sp-3-5) var(--sp-2) var(--sp-2-5);
   }
   .cal-weekdays {
-    padding: var(--sp-1) 0;
+    padding: 0 0 var(--sp-1-5);
+    text-align: center;
     font-size: var(--fs-2xs);
     font-weight: 600;
+    letter-spacing: var(--ls-caps);
     color: var(--text-2);
   }
-  .cal-weekdays .wd-s {
-    display: none;
-  }
-  .cal-weekdays .wd-n {
-    display: inline;
+  .cal-weekdays > span {
+    padding: 0;
   }
   .cal-grid {
     border: 0;
@@ -344,17 +343,25 @@
     color: var(--ink);
     transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
   }
+  /* past days are quiet; another month's are muted, but still readable: no fading (4.5:1 and more) */
+  .cal-cell.past:not(.today) .cal-day-number {
+    color: var(--text-2);
+    font-weight: 500;
+  }
   .cal-cell.out .cal-day-number {
     color: var(--text-3);
+    font-weight: 500;
   }
-  /* today: its number in the accent; the chosen day (today too): an accent ring */
+  /* today: its number in the accent; the chosen day (today too): a filled accent disc */
   .cal-cell.today .cal-day-number {
     color: var(--d-today);
     font-weight: 700;
   }
-  .cal-cell.sel .cal-day-number {
-    box-shadow: inset 0 0 0 1.5px var(--accent);
-    color: var(--accent-text);
+  /* .cal-date: as strong as the past day's rule, so a chosen past day keeps the disc's ink */
+  .cal-cell.sel .cal-date .cal-day-number {
+    background: var(--accent);
+    color: var(--on-today);
+    font-weight: 700;
   }
   .cal-dots {
     display: flex;
@@ -378,25 +385,27 @@
   }
 }
 
-/* the day list under the grid: on a phone only */
+/* the day list under the grid, on a phone only: each day under a caps label, "TODAY, 21 DEC" */
+.cal-agenda {
+  margin-top: var(--sp-6);
+}
+.cal-agenda-day + .cal-agenda-day {
+  margin-top: var(--sp-5);
+}
+.cal-agenda-day {
+  scroll-margin-top: 12px;
+}
 .cal-agenda-h {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-1) var(--sp-1-5);
-}
-.cal-agenda-h h2 {
   margin: 0;
-  font-size: var(--fs-md);
+  padding: 0 var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
   font-weight: 700;
-  line-height: var(--lh-body);
-  color: var(--ink);
-}
-.cal-agenda-h .n {
-  margin-left: auto;
-  font-size: var(--fs-sm);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
   color: var(--text-2);
-  white-space: nowrap;
 }
 .cal-agenda p {
   margin: 0;

@@ -278,3 +278,62 @@
 - Ещё проверить: задача создана на другом устройстве, отмечена в виджете без сети, затем сеть включена и открыто приложение
 - Влито в main и выпущено в 0.12.7 (03338e0)
 - 25.12: пользователь проверил 0.12.7 на телефоне, всё работает
+
+* TODO task-032 Повторы и время не терять при смене даты
+:PROPERTIES:
+:ID: task-032
+:CREATED: [2026-12-25]
+:END:
+- Массовая смена даты стирает повтор и время, отмены нет: Keyboard.tsx:55, Pickers.tsx:39
+- «Без даты» в строке без подтверждения и отмены: TaskItem.tsx:311, взять clearTaskDate из Dialogs.tsx
+- Дата текстом снимает повтор: Pickers.tsx:96,106
+- Добавить UI-тесты
+
+* TODO task-033 Outbox: не выбрасывать правки, если ответил не OpenTodo
+:PROPERTIES:
+:ID: task-033
+:CREATED: [2026-12-25]
+:END:
+- store.ts:237 (retryable), :571: 3xx и 403/404 без JSON-ошибки OpenTodo считать сбоем связи; после create проверять id
+- Отклонённая правка: называть задачу в тосте (store.ts:619)
+- Тесты: чужой ответ, 429/408, смена аккаунта
+
+* TODO task-034 Android: «Готово» и Snooze в уведомлениях сверять с задачей
+:PROPERTIES:
+:ID: task-034
+:CREATED: [2026-12-25]
+:END:
+- «Готово» в старом уведомлении закрывает следующее повторение: передавать дату в intent (ReminderReceiver.java:72)
+- Отложенное ручное напоминание приходит и у выполненной или удалённой задачи (ReminderScheduler.java:111, ReminderReceiver.java:59)
+- По коду, на телефоне не воспроизведено
+
+* TODO task-035 Замена tmp-id: сохранять глубину «Назад» и настройки нового проекта
+:PROPERTIES:
+:ID: task-035
+:CREATED: [2026-12-25]
+:END:
+- store.ts:339: replaceState(null) стирает otDepth, Back на Android может закрыть приложение
+- Доска, сортировка и показ выполненных у нового проекта теряются после ответа сервера
+- Undo после 6 с молча не срабатывает (store.ts:333)
+
+* TODO task-036 UI: мелкие дефекты по структурному анализу
+:PROPERTIES:
+:ID: task-036
+:CREATED: [2026-12-25]
+:END:
+- Телефон: выбранный прошедший день нечитаем (phone-shell.css:264 сильнее :273)
+- Телефон: название теряет 40px под скрытую кнопку (motion.css:288)
+- Плашки Calendar не бросаются в сайдбар (Calendar.tsx:56, нет text/x-task)
+- Черновик в панели задачи может пропасть при «Назад» (App.tsx:160), жест вживую не проверен
+- Ошибка загрузки комментариев выглядит как «комментариев нет» (TaskDetail.tsx:104)
+
+* TODO task-037 Чистка: мёртвый CSS и i18n, README, проверки tsconfig
+:PROPERTIES:
+:ID: task-037
+:CREATED: [2026-12-25]
+:END:
+- Мёртвое: токены --card-grey, --bg-chrome, --tag; классы .btn.pill, .view-sub .sep, .settings-row.block, .settings-value.muted, .kbd; проп dragHandle; 4 ключа i18n
+- Месяц на телефоне описан дважды: calendar.css:285 и phone-shell.css:240
+- README: ручная перестановка уже есть; tsconfig: noUnusedParameters, noFallthroughCasesInSwitch; --test-timeout
+- Настройки из Dialogs.tsx в свой файл; тесты для parseQuickAdd и cache.ts
+- Код Electron (legacy.rs, ZIP, latest.yml) удалять только по решению пользователя

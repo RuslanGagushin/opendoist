@@ -34,23 +34,9 @@ function inTurn(save: (value: string | null) => Promise<void>): (value: string |
   };
 }
 
-const IMPORTED = 'ot.imported';
-
-/**
- * The first start after an update from the Electron or Capacitor app: their localStorage belonged
- * to another address. What is here already is newer and stays.
- */
-async function importLegacy() {
-  if (localStorage.getItem(IMPORTED)) return;
-  const old = await call<Record<string, string>>('legacy_storage');
-  for (const [key, value] of Object.entries(old)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
-  localStorage.setItem(IMPORTED, '1');
-}
-
 /** Called once, before anything asks for window.otNative. */
 export async function installTauri(): Promise<void> {
   const android = /\bAndroid\b/.test(navigator.userAgent);
-  const imported = importLegacy().catch(report); // tried again at the next start
   const [onStream, onUpdate] = await Promise.all([channel<StreamMessage>('stream'), channel<UpdateState>('update')]);
   const opening = new Map<string, Promise<unknown>>();
   const common: Native = {
@@ -101,5 +87,4 @@ export async function installTauri(): Promise<void> {
       allowNotifications: () => call('allow_notifications'),
     };
   }
-  await imported;
 }

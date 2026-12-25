@@ -173,10 +173,6 @@ cd src-tauri; cargo test --workspace
 
 The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
 
-### Moving from versions up to 0.11
-
-Those versions used Electron and Capacitor. The new version installs over them and, at its first start, brings over the session, unsent changes, and preferences (`src-tauri/src/legacy.rs`). It leaves the old data on the disk.
-
 ## GitHub Actions builds
 
 Every push to `main` that changes the app runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
@@ -184,7 +180,7 @@ Every push to `main` that changes the app runs three jobs in parallel in the [Bu
 | Job | Runner | Output |
 | --- | --- | --- |
 | Windows installer | `windows-latest` | `OpenDoist-Setup-<version>.exe` (x64) and its update signature |
-| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg` and, for updates, `.app.tar.gz` with its signature, `.zip`, and `mac-update.json` |
+| macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg` and, for updates, `.app.tar.gz` with its signature |
 | Android APK | `ubuntu-latest` | `OpenDoist-<commit>.apk` |
 
 Downloads are available for 30 days under **Actions → Build apps → select a run → Artifacts**. Each commit's build runs to completion independently of later pushes. You can also run **Build apps** manually. On other branches it makes previews without any of the keys below.
@@ -249,7 +245,7 @@ The installed app checks GitHub Releases 20 seconds after launch. If a newer ver
 - Updates work in installed Windows and macOS builds made with the update key and in release-signed APKs. Other builds and the browser do not update themselves.
 - The app checks the signature of the download before offering **Restart and install**. Quitting normally does not install it.
 - On Android, **Install** opens the system installer, which asks you to confirm. The first time, Android also asks you to allow OpenDoist to install apps. Android accepts only an APK signed with the same key as the installed app.
-- **Release** publishes `latest.json` for the app. Versions up to 0.11 update from `latest.yml` on Windows and from `mac-update.json` with the ZIP on macOS, so keep publishing those while such versions are in use.
+- **Release** publishes `latest.json` for the app.
 
 ## Android widget
 

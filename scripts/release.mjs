@@ -3,15 +3,12 @@
 //
 //   node scripts/release.mjs build [tauri build arguments]
 //       `tauri build`, with the results in release/. The app can update itself to when UPDATE_PRIVATE_KEY is set:
-//       the base64 of an Ed25519 key in PEM (the secret MACOS_UPDATE_PRIVATE_KEY, which the
-//       versions before Tauri trust on macOS). There it also makes the ZIP and the
-//       mac-update.json those versions update from.
+//       the base64 of an Ed25519 key in PEM (the secret MACOS_UPDATE_PRIVATE_KEY).
 //   node scripts/release.mjs feeds <folder> <version>
-//       Writes the update feeds next to the installers in the folder: latest.json for this app,
-//       latest.yml for the versions before Tauri on Windows.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash, createPrivateKey, randomBytes, scryptSync, sign } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+//       Writes the update feed next to the installers in the folder: latest.json.
+import { spawnSync } from 'node:child_process';
+import { createHash, createPrivateKey, randomBytes, scryptSync } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -92,9 +89,8 @@ function build(args) {
   const config = {};
   const env = { ...process.env };
   delete env.UPDATE_PRIVATE_KEY;
-  let key = null;
   if (process.env.UPDATE_PRIVATE_KEY) {
-    key = createPrivateKey(Buffer.from(process.env.UPDATE_PRIVATE_KEY, 'base64').toString('utf8'));
+    const key = createPrivateKey(Buffer.from(process.env.UPDATE_PRIVATE_KEY, 'base64').toString('utf8'));
     if (key.asymmetricKeyType !== 'ed25519') throw new Error('Expected an Ed25519 private key');
     const keys = tauriKeys(key);
     Object.assign(env, { TAURI_SIGNING_PRIVATE_KEY: keys.secret, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' });
@@ -122,15 +118,6 @@ function build(args) {
   take(`nsis/${productName}_${version}_x64-setup.exe`, `${productName}-Setup-${version}.exe`);
   take(`dmg/${productName}_${version}_aarch64.dmg`, `${productName}-${version}-arm64.dmg`);
   take(`macos/${productName}.app.tar.gz`, `${productName}-${version}-arm64.app.tar.gz`);
-
-  if (process.platform === 'darwin' && key) {
-    const file = `${productName}-${version}-arm64.zip`;
-    execFileSync('ditto', ['-c', '-k', '--keepParent', join(bundle, 'macos', productName + '.app'), join(out, file)]);
-    const sha256 = createHash('sha256').update(readFileSync(join(out, file))).digest('hex');
-    const payload = JSON.stringify({ version, file, sha256 });
-    const signature = sign(null, Buffer.from(payload), key).toString('base64');
-    writeFileSync(join(out, 'mac-update.json'), JSON.stringify({ payload, signature }));
-  }
   console.log(readdirSync(out).join('\n'));
 }
 
@@ -146,14 +133,6 @@ function feeds(folder, released) {
   }
   const android = url(`${productName}-${released}.apk`); // src-tauri/core/src/release.rs
   writeFileSync(at('latest.json'), JSON.stringify({ version: released, pub_date: date, platforms, android }, null, 2) + '\n');
-
-  // What electron-updater reads.
-  const sha512 = createHash('sha512').update(readFileSync(at(setup))).digest('base64');
-  const size = statSync(at(setup)).size;
-  writeFileSync(
-    at('latest.yml'),
-    `version: ${released}\nfiles:\n  - url: ${setup}\n    sha512: ${sha512}\n    size: ${size}\npath: ${setup}\nsha512: ${sha512}\nreleaseDate: '${date}'\n`,
-  );
 }
 
 const [command, ...args] = process.argv.slice(2);

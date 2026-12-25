@@ -6,7 +6,6 @@ publish = false
 
 [dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["http2", "gzip", "brotli", "deflate", "system-proxy"] }
-rusty-leveldb = "4"
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

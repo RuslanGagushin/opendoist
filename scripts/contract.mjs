@@ -111,7 +111,7 @@ async function main() {
     const tests = files.map((f) => join(out, f.replace(/\.ts$/, '.mjs')));
     // Force exit: the store's own timers would otherwise keep a finished test file alive for seconds.
     const code = await new Promise((done) => {
-      const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', '--test-concurrency=1', ...tests], {
+      const p = spawn(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', '--test-timeout=60000', '--test-concurrency=1', ...tests], {
         stdio: 'inherit',
         env: { ...process.env, OT_SERVER: server, OT_EMAIL: account.email, OT_PASSWORD: account.password },
       });

@@ -28,7 +28,7 @@ try {
   });
   const tests = files.map((f) => join(out, f.replace(/\.tsx?$/, '.mjs')));
   // Force exit: the store's request timeouts would otherwise keep a finished test file alive for 30 s.
-  const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', ...tests], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(here, 'setup.mjs')).href, '--test', '--test-force-exit', '--test-timeout=60000', ...tests], { stdio: 'inherit' });
   process.exitCode = r.status ?? 1;
 } finally {
   rmSync(out, { recursive: true, force: true });

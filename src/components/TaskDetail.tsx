@@ -50,6 +50,7 @@ export function TaskDetail() {
   const [desc, setDesc] = useState('');
   const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more' | 'deadline' | 'estimate'; a: Anchor } | null>(null);
   const [comments, setComments] = useState<Comment[] | null>(null);
+  const [commentsFailed, setCommentsFailed] = useState(false);
   const [draft, setDraft] = useState('');
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
@@ -81,6 +82,34 @@ export function TaskDetail() {
     return () => ro.disconnect();
   }, [id]);
 
+  // What was typed into the title or description and not yet saved, with the task it belongs to.
+  // Closing, going back or moving elsewhere removes or refills the fields without a blur event.
+  const typed = useRef<{ id: string; title?: string; description?: string } | null>(null);
+  const typedIn = (taskId: string) => (typed.current?.id === taskId ? typed.current : (typed.current = { id: taskId }));
+  const flush = () => {
+    const w = typed.current;
+    typed.current = null;
+    if (!w) return;
+    const s = useStore.getState();
+    const cur = s.tasks.find((x) => x.id === currentId(w.id));
+    if (!cur) return;
+    const patch: { title?: string; description?: string } = {};
+    const tt = w.title?.trim();
+    if (tt && tt !== cur.title) patch.title = tt;
+    if (w.description !== undefined && w.description !== (cur.description ?? '')) patch.description = w.description;
+    if (patch.title !== undefined || patch.description !== undefined) void s.updateTask(cur.id, patch);
+  };
+  useLayoutEffect(
+    () => () => {
+      // The server naming a new task changes the id, not the task: keep typing.
+      const w = typed.current;
+      if (w && currentId(w.id) === useStore.getState().detailTaskId) w.id = currentId(w.id);
+      else flush();
+    },
+    [id],
+  );
+  useLayoutEffect(() => () => flush(), []);
+
   // Take the task's text, but never over what is being typed: a sync can bring a change to
   // either field while the other, or the same one, is being edited here.
   const shown = useRef({ id: '', title: '', desc: '' });
@@ -89,38 +118,33 @@ export function TaskDetail() {
     const now = { id: task?.id ?? '', title: task?.title ?? '', desc: task?.description ?? '' };
     shown.current = now;
     const same = currentId(was.id) === now.id; // a new task's own id replaces its temporary one
-    if (!same || title === was.title) setTitle(now.title);
-    if (!same || desc === was.desc) setDesc(now.desc);
+    // A field that takes the task's text holds nothing of the user's any more.
+    const mine = typed.current?.id === now.id ? typed.current : null;
+    if (!same || title === was.title) {
+      setTitle(now.title);
+      if (mine && title === was.title && was.title !== now.title) delete mine.title;
+    }
+    if (!same || desc === was.desc) {
+      setDesc(now.desc);
+      if (mine && desc === was.desc && was.desc !== now.desc) delete mine.description;
+    }
   }, [task?.id, task?.title, task?.description]);
 
   useEffect(() => {
     setComments(null);
+    setCommentsFailed(false);
     if (!id || id.startsWith('tmp:')) return;
     let live = true;
     store
       .client()
       .comments(id)
       .then((c) => live && setComments(c))
-      .catch(() => live && setComments([]));
+      .catch(() => live && setCommentsFailed(true));
     return () => {
       live = false;
     };
   }, [id]);
 
-  // Unsaved title and description, kept where closing can read them: closing removes the
-  // fields without a blur event, so typed text would otherwise be lost.
-  const edits = useRef({ title: '', desc: '' });
-  edits.current = { title, desc };
-  const flush = () => {
-    const s = useStore.getState();
-    const cur = s.tasks.find((x) => x.id === s.detailTaskId);
-    if (!cur) return;
-    const { title: tt, desc: dd } = edits.current;
-    const patch: { title?: string; description?: string } = {};
-    if (tt.trim() && tt.trim() !== cur.title) patch.title = tt.trim();
-    if (dd !== (cur.description ?? '')) patch.description = dd;
-    if (patch.title !== undefined || patch.description !== undefined) void s.updateTask(cur.id, patch);
-  };
   const close = () => {
     flush();
     useStore.getState().set({ detailTaskId: null });
@@ -161,12 +185,9 @@ export function TaskDetail() {
   const idx = siblings.findIndex((x) => x.id === task.id);
 
   const saveTitle = () => {
-    const next = title.trim();
-    if (!next) return;
-    setTitle(next);
-    if (next !== task.title) void store.updateTask(task.id, { title: next });
+    if (title.trim()) setTitle(title.trim());
+    flush();
   };
-  const saveDesc = () => desc !== task.description && store.updateTask(task.id, { description: desc });
 
   const sendComment = async () => {
     const body = draft.trim();
@@ -192,6 +213,11 @@ export function TaskDetail() {
       <div className="blk-h">
         {t('comments')} {comments && comments.length > 0 && <span className="c">{comments.length}</span>}
       </div>
+      {commentsFailed && (
+        <p className="hint" role="alert">
+          {t('commentsFailed')}
+        </p>
+      )}
       {comments
         ?.filter((c) => !c.deleted_at)
         .map((c) => {
@@ -332,7 +358,9 @@ export function TaskDetail() {
               aria-label={t('taskName')}
               value={title}
               onChange={(e) => {
-                setTitle(e.target.value.replace(/\n/g, ''));
+                const next = e.target.value.replace(/\n/g, '');
+                typedIn(task.id).title = next;
+                setTitle(next);
                 autosize(e.target);
               }}
               onBlur={saveTitle}
@@ -347,10 +375,11 @@ export function TaskDetail() {
               placeholder={t('description')}
               value={desc}
               onChange={(e) => {
+                typedIn(task.id).description = e.target.value;
                 setDesc(e.target.value);
                 autosize(e.target);
               }}
-              onBlur={saveDesc}
+              onBlur={flush}
             />
 
             <div className="blk">

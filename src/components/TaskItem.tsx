@@ -20,7 +20,6 @@ export const TaskItem = memo(function TaskItem({
   day,
   depth = 0,
   nested = true,
-  dragHandle = false,
   moveBefore,
   moveUpBefore,
   moveDownBefore,
@@ -34,7 +33,6 @@ export const TaskItem = memo(function TaskItem({
   day?: string;
   depth?: number;
   nested?: boolean;
-  dragHandle?: boolean;
   moveBefore?: (id: string, before: string | null) => void;
   moveUpBefore?: string;
   moveDownBefore?: string | null;
@@ -180,7 +178,7 @@ export const TaskItem = memo(function TaskItem({
             e.touches.length !== 1 ||
             window.innerWidth >= 768 ||
             useStore.getState().selected.size ||
-            (e.target as Element).closest('.card, .check, .hover-acts, .drag-grip, .tree')
+            (e.target as Element).closest('.card, .check, .hover-acts, .tree')
           )
             return swipeCancel();
           swipeStart(e);
@@ -205,16 +203,6 @@ export const TaskItem = memo(function TaskItem({
             }}
           >
             <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} size={16} />
-          </button>
-        )}
-        {dragHandle && (
-          <button
-            className="drag-grip"
-            tabIndex={-1} // touch-only lift point; the row body stays a normal tap/scroll target
-            aria-label={t('reorderTask', { name: task.title })}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Icon name="grip" size={20} />
           </button>
         )}
         <Checkbox task={task} inRow />

@@ -34,14 +34,29 @@ public class WidgetApiTest {
         WidgetStore.clear(c);
     }
 
-    @Test
-    public void aCompletionThatCannotBeSentIsHandedToTheApp() throws Exception {
+    private void offlineAccount() throws Exception {
         int port;
         try (ServerSocket s = new ServerSocket(0)) {
             port = s.getLocalPort(); // closed again: nothing answers there
         }
         WidgetStore.setAccount(c, "http://127.0.0.1:" + port, "ot_secret", false);
         WidgetStore.setData(c, "[{\"id\":\"a\",\"title\":\"A\"}]", "[]");
+    }
+
+    @Test
+    public void aRetryThatFailsIsHandedToTheAppToo() throws Exception {
+        offlineAccount();
+        WidgetStore.addPending(c, Collections.singletonList("a"));
+        List<Boolean> claimable = new ArrayList<>();
+        WidgetApi.onCompletions = () -> claimable.add(WidgetStore.claim(c, "a"));
+        WidgetApi.refresh(c);
+        assertEquals(Collections.singletonList(true), claimable);
+        assertTrue(WidgetStore.pending(c).contains("a"));
+    }
+
+    @Test
+    public void aCompletionThatCannotBeSentIsHandedToTheApp() throws Exception {
+        offlineAccount();
         List<Boolean> claimable = new ArrayList<>();
         WidgetApi.onCompletions = () -> claimable.add(WidgetStore.claim(c, "a"));
         WidgetApi.completeNow(c, "a");

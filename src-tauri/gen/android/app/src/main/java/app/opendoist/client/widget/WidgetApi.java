@@ -13,6 +13,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The few OpenTodo REST calls the widget makes on its own: send completions and
@@ -166,13 +167,12 @@ public final class WidgetApi {
         String token = WidgetStore.token(c);
         if (token == null) return;
         try {
-            boolean sent = false;
+            Set<String> waiting = WidgetStore.pending(c);
             try {
-                for (String id : WidgetStore.pending(c)) {
-                    if (complete(c, token, id)) sent = true;
-                }
+                for (String id : waiting) complete(c, token, id);
             } finally {
-                if (sent) completionsSettled();
+                // Failed ones too: the app passed them over while they were being sent.
+                if (!waiting.isEmpty()) completionsSettled();
             }
             Response tasks = call(c, token, "GET", "/tasks", null);
             Response projects = call(c, token, "GET", "/projects", null);

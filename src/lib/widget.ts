@@ -186,32 +186,39 @@ export function initWidget() {
   });
   push();
 
+  // The widget reloads on its own and may know a task, or a repeating task's date, that this
+  // copy does not have yet: what could not be taken over at once is tried again after a pull.
+  const adopt = () => adoptWidgetCompletions(Widget).catch(() => {});
+  const catchUp = async (onStartup = false) => {
+    void adopt();
+    await useStore.getState().pull({ onStartup });
+    await adopt();
+  };
+
   // What the widget asked for: at start, on return to the app, and while the app is open.
   const check = async () => {
     try {
       handle(await Widget.getLaunchAction());
-      await adoptWidgetCompletions(Widget);
     } catch {
       // the native side is missing (an old build): nothing to do
     }
   };
   // The app may come back while the widget is still sending: then neither the queue nor the
   // server has the completion yet, and the widget says when it is through.
-  const adopt = () => adoptWidgetCompletions(Widget).catch(() => {});
-  onAppResume(() => void adopt());
-  void addPluginListener('opendoist', 'completions', () => {
-    void adopt();
-    void useStore.getState().pull();
-  }).catch(() => {});
+  onAppResume(() => void catchUp());
+  void addPluginListener('opendoist', 'completions', () => void catchUp()).catch(() => {});
   void addPluginListener<LaunchAction>('opendoist', 'widgetAction', handle);
   // System Back closes what is open inside the app first; with nothing left, the app goes to the background.
   void onBackButtonPress(() => {
     if (!handleBack()) void Widget.exitApp().catch(() => {});
   });
   void check();
+  void catchUp(true);
   document.addEventListener('visibilitychange', () => {
     if (timer) clearTimeout(timer);
     push();
-    if (!document.hidden) void check();
+    if (document.hidden) return;
+    void check();
+    void catchUp();
   });
 }

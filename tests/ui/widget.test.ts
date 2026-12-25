@@ -20,7 +20,10 @@ test('completions made on the widget are taken in when the app comes back and wh
       if (command.endsWith('|register_listener')) listeners.set(args.event, { id: args.handler.id, index: 0 });
       if (command === 'plugin:opendoist|get_launch_action') return {};
       if (command === 'plugin:opendoist|claim_pending_completions') return { items: queue.splice(0) };
-      if (command === 'plugin:opendoist|finish_completion') finished.push(args);
+      if (command === 'plugin:opendoist|finish_completion') {
+        finished.push(args);
+        if (!args.saved) queue.push({ id: args.id }); // stays pending
+      }
     },
   };
   const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -33,10 +36,15 @@ test('completions made on the widget are taken in when the app comes back and wh
   const done = (id: string) => !!useStore.getState().tasks.find((x) => x.id === id)?.completed_at;
 
   let pulls = 0;
+  let arriving: ReturnType<typeof task>[] = [];
   useStore.setState({
     server: 'https://todo.example', token: 'ot_x', loaded: true,
     tasks: [task({ id: 'a' }), task({ id: 'b' })],
-    pull: async () => void pulls++,
+    pull: async () => {
+      pulls++;
+      await new Promise((r) => setTimeout(r, 5));
+      useStore.setState((s) => ({ tasks: [...s.tasks, ...arriving.splice(0)] }));
+    },
   });
   initWidget();
   await settle();
@@ -49,8 +57,17 @@ test('completions made on the widget are taken in when the app comes back and wh
   await emit('resume');
   assert.ok(!done('b'));
   queue = [{ id: 'b' }];
+  pulls = 0;
   await emit('completions');
   assert.ok(done('b'));
   assert.equal(pulls, 1, 'what the widget did send is read from the server');
   assert.deepEqual(finished.map((x) => [x.id, x.saved]), [['a', true], ['b', true]]);
+
+  // A task made on another device: the widget has it already, this copy only after the pull.
+  for (const [id, event] of [['c', 'resume'], ['d', 'completions']]) {
+    queue = [{ id }];
+    arriving = [task({ id })];
+    await emit(event);
+    assert.ok(done(id), id + ' after ' + event);
+  }
 });

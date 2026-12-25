@@ -357,7 +357,8 @@
     color: var(--d-today);
     font-weight: 700;
   }
-  .cal-cell.sel .cal-day-number {
+  /* .cal-date: as strong as the past day's rule, so a chosen past day keeps the disc's ink */
+  .cal-cell.sel .cal-date .cal-day-number {
     background: var(--accent);
     color: var(--on-today);
     font-weight: 700;

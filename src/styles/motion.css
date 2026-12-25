@@ -287,6 +287,12 @@
   .task:not(.done) .body > .title {
     padding-right: var(--sp-10);
   }
+  /* a touch phone has no "more" button, so the title has the whole line */
+  @media (hover: none) and (pointer: coarse) {
+    .task:not(.done) .body > .title {
+      padding-right: 0;
+    }
+  }
   .task .meta .m,
   .task .meta .proj,
   .task .task-label {

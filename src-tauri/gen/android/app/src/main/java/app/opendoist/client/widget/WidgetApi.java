@@ -22,7 +22,15 @@ import java.util.List;
 public final class WidgetApi {
     private static final int TIMEOUT_MS = 8000;
 
+    /** Set while the app's page is alive: completions were sent, or could not be and wait for the app. */
+    static volatile Runnable onCompletions;
+
     private WidgetApi() {}
+
+    private static void completionsSettled() {
+        Runnable listener = onCompletions;
+        if (listener != null) listener.run();
+    }
 
     static final class Response {
         final int status;
@@ -143,6 +151,7 @@ public final class WidgetApi {
                 // stays pending
             }
         }
+        completionsSettled();
         if (sent) {
             refresh(c); // a repeating task comes back with its next date
             TaskWidgetProvider.updateAll(c);
@@ -157,8 +166,13 @@ public final class WidgetApi {
         String token = WidgetStore.token(c);
         if (token == null) return;
         try {
-            for (String id : WidgetStore.pending(c)) {
-                complete(c, token, id);
+            boolean sent = false;
+            try {
+                for (String id : WidgetStore.pending(c)) {
+                    if (complete(c, token, id)) sent = true;
+                }
+            } finally {
+                if (sent) completionsSettled();
             }
             Response tasks = call(c, token, "GET", "/tasks", null);
             Response projects = call(c, token, "GET", "/projects", null);

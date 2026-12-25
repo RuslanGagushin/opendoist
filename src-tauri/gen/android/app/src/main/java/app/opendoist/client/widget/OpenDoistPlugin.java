@@ -41,6 +41,7 @@ import app.tauri.plugin.Plugin;
  *  - setData: the app hands over its account and current tasks and projects,
  *  - clear: sign-out,
  *  - claimPendingCompletions: completions made on the widget while offline,
+ *  - "completions" event: the widget or a notification finished sending completions, or failed to,
  *  - getLaunchAction / "widgetAction" event: what the widget asked the app to open.
  */
 @TauriPlugin(
@@ -52,6 +53,7 @@ public class OpenDoistPlugin extends Plugin {
     public OpenDoistPlugin(Activity activity) {
         super(activity);
         this.activity = activity;
+        WidgetApi.onCompletions = () -> activity.runOnUiThread(() -> trigger("completions", new JSObject()));
     }
 
     private Context context() {

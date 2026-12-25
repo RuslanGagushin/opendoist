@@ -195,6 +195,14 @@ export function initWidget() {
       // the native side is missing (an old build): nothing to do
     }
   };
+  // The app may come back while the widget is still sending: then neither the queue nor the
+  // server has the completion yet, and the widget says when it is through.
+  const adopt = () => adoptWidgetCompletions(Widget).catch(() => {});
+  onAppResume(() => void adopt());
+  void addPluginListener('opendoist', 'completions', () => {
+    void adopt();
+    void useStore.getState().pull();
+  }).catch(() => {});
   void addPluginListener<LaunchAction>('opendoist', 'widgetAction', handle);
   // System Back closes what is open inside the app first; with nothing left, the app goes to the background.
   void onBackButtonPress(() => {

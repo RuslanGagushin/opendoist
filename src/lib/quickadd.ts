@@ -38,7 +38,8 @@ function monthDate(now: Date, m: number, d: number, y?: number): Date | null {
   const r = new Date(year, m, d);
   if (r.getMonth() !== m || r.getDate() !== d) return null; // Feb 30 and the like
   // Without a year, a date already gone this year means next year's.
-  if (y === undefined && ymd(r) < ymd(now)) r.setFullYear(year + 1);
+  // 29 February has no next year's day: it stays words rather than become 1 March.
+  if (y === undefined && ymd(r) < ymd(now)) return monthDate(now, m, d, year + 1);
   return r;
 }
 

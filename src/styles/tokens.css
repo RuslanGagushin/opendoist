@@ -56,7 +56,6 @@
   --lane: #f5f5f7; /* the page: the main column, a soft grey the white list cards stand off */
   /* the sidebar: flush with the window, a hairline on its right */
   --side-line: #e4e4ea;
-  --card-grey: #f1f1f4; /* board cards: grey plates without a shadow */
   --panel: #f1f1f4; /* plates: chips, segment tracks, the quick-add field */
   --panel-strong: #e4e4ea;
   --bg-hover: #f1f1f4;
@@ -64,14 +63,12 @@
   --sel-nav: #dbeafe; /* the sidebar's current place: the accent's soft tint */
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
-  --bg-chrome: rgba(255, 255, 255, 0.92);
   /* text: --text, --text-2 (readable on every plate), --text-3 (on white, the page and grey
      plates, not on the accent's tint) */
   --ink: #16161c;
   --text: #16161c;
   --text-2: #5c5c66;
   --text-3: #6c6c76;
-  --tag: #3d3d47;
   /* lines */
   --line: #e4e4ea;
   --line-2: #d9d9e0;
@@ -95,7 +92,6 @@
   --shadow-2: 0 4px 12px color-mix(in srgb, var(--shade) calc(8% * var(--sh-k)), transparent);
   --shadow-3: 0 8px 30px color-mix(in srgb, var(--shade) calc(12% * var(--sh-k)), transparent);
   --shadow-4: 0 16px 40px color-mix(in srgb, var(--shade) calc(16% * var(--sh-k)), transparent);
-  --shadow-sm: var(--shadow-1);
   --shadow: 0 0 0 1px var(--line), var(--shadow-3);
   --shadow-lg: 0 0 0 1px var(--line), var(--shadow-4);
   --ring: 0 0 0 3px var(--accent-soft);
@@ -144,7 +140,6 @@
   --bg-nav: #15151a;
   --lane: #0f0f12;
   --side-line: #2b2b34;
-  --card-grey: #26262e;
   --panel: #26262e;
   --panel-strong: #33333d;
   --bg-hover: #26262e;
@@ -152,12 +147,10 @@
   --sel-nav: #1e2f57;
   --bg-elev: #1b1b21;
   --bg-input: #1b1b21;
-  --bg-chrome: rgba(27, 27, 33, 0.92);
   --ink: #f3f3f6;
   --text: #f3f3f6;
   --text-2: #a9a9b5;
   --text-3: #8d8d99;
-  --tag: #d4d4dd;
   --line: #2b2b34;
   --line-2: #363640;
   --line-input: #6f6f7c;

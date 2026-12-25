@@ -42,6 +42,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     static final String EXTRA_WHEN = "ot_when";
     /** The repeating task's date the notification showed (WidgetStore.occurrenceOf). */
     static final String EXTRA_OCCURRENCE = "ot_occurrence";
+    /** Which time this delivery is for, so that it happens once (ReminderLedger). */
+    static final String EXTRA_KEY = "ot_key";
 
     private static final String CHANNEL = "reminders";
 
@@ -57,22 +59,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         switch (action) {
             case ACTION_FIRE:
-                if (reminderId == null || taskId == null) return;
-                long when = intent.getLongExtra(EXTRA_WHEN, System.currentTimeMillis());
-                if (reminderId.startsWith("auto:")) {
-                    JSONObject task = WidgetStore.taskObjects(app).get(taskId);
-                    if (task == null || WidgetStore.pending(app).contains(taskId)) return;
-                    long expected = ReminderScheduler.automaticTime(task, WidgetStore.autoMinutes(app));
-                    boolean snoozed = intent.getData() != null && "snooze".equals(intent.getData().getHost());
-                    if (expected <= 0 || (snoozed ? expected > when : expected != when)) return;
-                } else {
-                    taskId = wantedTask(app, reminderId, taskId);
-                    if (taskId == null) return;
-                }
-                String current = WidgetStore.occurrenceOf(WidgetStore.taskObjects(app).get(taskId));
-                // Snoozed, and the repeating task has moved on to another date meanwhile.
-                if (occurrence != null && !occurrence.isEmpty() && !current.isEmpty() && !occurrence.equals(current)) return;
-                show(app, reminderId, taskId, title, when, current);
+                deliver(app, intent);
                 break;
             case ACTION_DONE: {
                 cancel(app, reminderId);
@@ -111,6 +98,39 @@ public class ReminderReceiver extends BroadcastReceiver {
                 // BOOT_COMPLETED, an app update or a clock change: alarms must be set again.
                 ReminderScheduler.reschedule(app);
         }
+    }
+
+    /**
+     * Shows a reminder that is due, whether its alarm came or it was missed: only while it
+     * is still wanted, not too late, and once for each time.
+     */
+    static void deliver(Context app, Intent intent) {
+        String reminderId = intent.getStringExtra(EXTRA_REMINDER);
+        String taskId = intent.getStringExtra(TaskWidgetProvider.EXTRA_TASK);
+        if (reminderId == null || taskId == null) return;
+        String occurrence = intent.getStringExtra(EXTRA_OCCURRENCE);
+        boolean timed = intent.hasExtra(EXTRA_WHEN);
+        long when = intent.getLongExtra(EXTRA_WHEN, ReminderScheduler.clock());
+        boolean snoozed = intent.getData() != null && "snooze".equals(intent.getData().getHost());
+        if (snoozed) ReminderLedger.unsnooze(app, reminderId, when);
+        if (reminderId.startsWith("auto:")) {
+            JSONObject task = WidgetStore.taskObjects(app).get(taskId);
+            if (task == null || WidgetStore.pending(app).contains(taskId)) return;
+            long expected = ReminderScheduler.automaticTime(task, WidgetStore.autoMinutes(app));
+            if (expected <= 0 || (snoozed ? expected > when : expected != when)) return;
+        } else {
+            taskId = wantedTask(app, reminderId, taskId);
+            if (taskId == null) return;
+        }
+        String current = WidgetStore.occurrenceOf(WidgetStore.taskObjects(app).get(taskId));
+        // Snoozed, and the repeating task has moved on to another date meanwhile.
+        if (occurrence != null && !occurrence.isEmpty() && !current.isEmpty() && !occurrence.equals(current)) return;
+        if (timed) {
+            if (ReminderScheduler.clock() - when > ReminderScheduler.LATE_LIMIT) return;
+            String key = intent.getStringExtra(EXTRA_KEY);
+            if (!ReminderLedger.claim(app, reminderId, key != null ? key : "at " + when, when)) return;
+        }
+        show(app, reminderId, taskId, intent.getStringExtra(EXTRA_TITLE), when, current);
     }
 
     /**

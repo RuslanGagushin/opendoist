@@ -163,6 +163,7 @@ public final class WidgetStore {
         SharedPreferences.Editor edit = prefs(c).edit();
         for (String id : pending(c)) edit.remove("occurrence_" + id);
         claimed.clear();
+        ReminderLedger.clear(c);
         edit.remove(K_SERVER).remove(K_TOKEN).remove(K_TASKS).remove(K_PROJECTS).remove(K_PENDING).remove(K_REMINDERS).remove(K_LOCAL).remove(K_AUTO).remove(K_KEEP_OPEN).apply();
     }
 

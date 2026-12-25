@@ -2,8 +2,9 @@
 import { useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { t, type Key } from '../lib/i18n';
+import { redateTasks } from '../lib/taskDrag';
 import { useStore } from '../store/store';
-import { Modal } from './Dialogs';
+import { confirmAsk, Modal } from './Dialogs';
 import { Icon } from './Icon';
 import { DatePicker, PriorityPicker, ProjectPicker } from './Pickers';
 import { askDelete } from './TaskParts';
@@ -14,6 +15,7 @@ export function BulkBar() {
   const pop = useStore((s) => s.bulkPop);
   const set = useStore((s) => s.set);
   const live = useStore(useShallow((s) => s.tasks.filter((x) => selected.has(x.id) && !x.completed_at).map((x) => x.id)));
+  const dated = useStore((s) => s.tasks.some((x) => selected.has(x.id) && !x.completed_at && (x.due || x.recurrence)));
   const dateRef = useRef<HTMLButtonElement>(null);
   const prioRef = useRef<HTMLButtonElement>(null);
   const moveRef = useRef<HTMLButtonElement>(null);
@@ -52,7 +54,19 @@ export function BulkBar() {
         <Icon name="close" size={18} />
       </button>
 
-      {pop === 'date' && <DatePicker anchor={rect(dateRef)} onClose={close} due={null} recurrence={null} onChange={(due, recurrence) => each({ due, recurrence })} />}
+      {pop === 'date' && (
+        <DatePicker
+          anchor={rect(dateRef)}
+          onClose={close}
+          due={null}
+          recurrence={null}
+          clearable={dated}
+          onChange={(due, recurrence, picked) => {
+            close();
+            void redateTasks(live, due, recurrence, picked, (title, n) => confirmAsk(live.length === 1 ? t('clearRepeatingDate', { title }) : t('clearRepeatingDates', { n }), t('clearDate')));
+          }}
+        />
+      )}
       {pop === 'priority' && <PriorityPicker anchor={rect(prioRef)} onClose={close} value={4} onChange={(p) => each({ priority: p })} />}
       {pop === 'move' && (
         <ProjectPicker

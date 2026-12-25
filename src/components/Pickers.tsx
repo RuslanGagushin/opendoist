@@ -12,6 +12,9 @@ import { MonthGrid, TimePicker } from './TimePicker';
 
 // ---------------------------------------------------------------- date
 
+/** Which parts of a change the user chose; the rest of `due` and `recurrence` only carries what the picker had. */
+export type DatePick = { day?: boolean; time?: boolean; repeat?: boolean };
+
 export function DatePicker({
   anchor,
   onClose,
@@ -19,12 +22,15 @@ export function DatePicker({
   recurrence,
   onChange,
   dateOnly = false,
+  clearable = false,
 }: {
   anchor: Anchor;
   onClose: () => void;
   due: Due | null;
   recurrence: string | null;
-  onChange: (due: Due | null, recurrence: string | null) => void;
+  onChange: (due: Due | null, recurrence: string | null, picked: DatePick) => void;
+  /** Offer "No date" although no single date is shown (several tasks at once). */
+  clearable?: boolean;
   /** A plain day (a deadline): no time and no repeat. */
   dateOnly?: boolean;
 }) {
@@ -36,16 +42,16 @@ export function DatePicker({
   const today = todayYmd();
 
   const set = (date: string | null) => {
-    onChange(date ? { date, ...(time ? { time } : {}) } : null, date ? recurrence : null);
+    onChange(date ? { date, ...(time ? { time } : {}) } : null, date ? recurrence : null, { day: true, time: !!time });
     onClose();
   };
   // A time without a day lands on today; the picker stays open so a day can follow.
   const pickTime = (v: string) => {
     setTime(v);
     const date = (due ?? { date: today }).date;
-    onChange(v ? { date, time: v } : { date }, recurrence);
+    onChange(v ? { date, time: v } : { date }, recurrence, { time: true });
   };
-  const pickRepeat = (r: string | null) => onChange(due ?? (r ? { date: today } : null), r);
+  const pickRepeat = (r: string | null) => onChange(due ?? (r ? { date: today } : null), r, { repeat: true });
 
   const quick = [
     { label: t('today'), icon: 'calendar', tone: 'tone-today', date: today },
@@ -79,25 +85,24 @@ export function DatePicker({
   if (recurrence && !repeats.some(([r]) => r === recurrence)) repeats.push([recurrence, recurrence]);
   const repeatLabel = repeats.find(([r]) => r === recurrence)?.[1] ?? t('noRepeat');
 
+  // A typed date keeps the current repeat unless it names one of its own.
+  const takeTyped = (due: Due, repeat: string | null | undefined) => {
+    // A line that is only a time, or only a repeat, has not chosen a day.
+    const local = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
+    const noDay = local.title === 'x' && local.chips.every((c) => c.kind === 'time' || (c.kind === 'recurrence' && !/(mon|tues|wednes|thurs|fri|satur|sun)day$/.test(local.fields.recurrence ?? '')));
+    setTime(due.time ?? '');
+    onChange(due, repeat ?? recurrence, { day: !noDay, time: !!due.time, repeat: !!repeat });
+    onClose();
+  };
   const submitTyped = async () => {
     if (!typed.trim()) return;
     try {
       const r = await client().parse(`x ${typed}`);
-      if (r.fields.due) {
-        setTime(r.fields.due.time ?? '');
-        onChange(r.fields.due, r.fields.recurrence ?? null);
-        onClose();
-        return;
-      }
+      if (r.fields.due) return takeTyped(r.fields.due, r.fields.recurrence);
     } catch {
       // No connection: the device's own parser knows the common forms.
       const r = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
-      if (r.fields.due) {
-        setTime(r.fields.due.time ?? '');
-        onChange(r.fields.due, r.fields.recurrence ?? null);
-        onClose();
-        return;
-      }
+      if (r.fields.due) return takeTyped(r.fields.due, r.fields.recurrence);
     }
     setTypedErr(true); // not understood: say so instead of doing nothing
   };
@@ -133,7 +138,7 @@ export function DatePicker({
           <span className="hint">{cap(weekdayName(parseYmd(q.date), 'short'))}</span>
         </button>
       ))}
-      {due && (
+      {(due || clearable) && (
         <button className="menu-item" onClick={() => set(null)}>
           <span style={{ color: 'var(--text-3)' }}>
             <Icon name="noDate" size={18} />

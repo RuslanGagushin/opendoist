@@ -360,10 +360,6 @@ export function TaskList({
       const el = e.target as Element;
       const r = el.closest<HTMLElement>('.dnd-row');
       if (!r || r.parentElement !== root || el.closest('input, textarea, .editor')) return;
-      // When a layout shows a grip, the row body is a tap/scroll surface only: a finger that
-      // pauses while scrolling must never lift the row. The grip is the explicit lift point.
-      const gripped = !!r.querySelector('.drag-grip');
-      if (gripped && !el.closest('.drag-grip')) return;
       id = r.dataset.id ?? null;
       row = r;
       moved = false;
@@ -381,16 +377,14 @@ export function TaskList({
         place();
         raf = requestAnimationFrame(tick);
       };
-      // The grip lifts on touch straight away (no hold-to-scroll race). Layouts without a
-      // grip keep the old 380 ms hold so touch reordering still works there.
-      if (gripped) lift();
-      else timer = window.setTimeout(lift, 380);
+      // A hold lifts the row; a finger that moves first is scrolling.
+      timer = window.setTimeout(lift, 380);
     };
     const move = (e: TouchEvent) => {
       if (!id) return;
       const t = e.touches[0];
       if (!active) {
-        // Without a grip, moving before the hold completes is a scroll, not a drag.
+        // Moving before the hold completes is a scroll, not a drag.
         if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) reset();
         return;
       }

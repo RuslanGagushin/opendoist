@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act } from 'react';
-import { SettingsHost } from '../../src/components/Dialogs';
+import { SettingsHost } from '../../src/components/Settings';
 import { focusClickedControls } from '../../src/lib/a11y';
 import { useStore } from '../../src/store/store';
 import { $, render } from './helpers';

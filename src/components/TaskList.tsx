@@ -2,7 +2,7 @@ import { Children, isValidElement, useCallback, useEffect, useLayoutEffect, useR
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
 import { t } from '../lib/i18n';
-import { rowKey, useStore, type NewTask } from '../store/store';
+import { currentId, rowKey, useStore, type NewTask } from '../store/store';
 import { reducedMotion } from '../lib/motion';
 import { RowMotion } from '../lib/rowMotion';
 import { copyOnDrop, draggingSubTask, startTaskDrag, taskDragOver } from '../lib/taskDrag';
@@ -220,6 +220,9 @@ export function TaskList({
   const moveTo = (id: string, before: string | null) => {
     setOver(null);
     setDragging(null);
+    // A new task may have got its server id during the drag.
+    id = currentId(id);
+    before = before && currentId(before);
     const store = useStore.getState();
     const task = store.tasks.find((x) => x.id === id);
     if (!task || !reorder || id === before) return;
@@ -281,11 +284,29 @@ export function TaskList({
     let startScroll = 0;
     // Where the rows stand without the drag, from the list's top.
     let slots: { el: HTMLElement; top: number; height: number }[] = [];
+    let home = 0; // the lifted row's own place when it was lifted
 
     const rows = () => [...root.querySelectorAll<HTMLElement>(':scope > .dnd-row')];
+    // Offsets leave the drag's own transforms out, so this is right in the middle of one too.
+    const measure = () => {
+      const base = root.contains(row?.offsetParent ?? null) ? 0 : root.offsetTop;
+      slots = rows().map((el) => ({ el, top: el.offsetTop - base, height: el.offsetHeight }));
+    };
+    const topOf = (el: HTMLElement | null) => slots.find((s) => s.el === el)?.top ?? 0;
+    /** A sync has added, removed or moved rows since they were measured. */
+    const stale = () => {
+      const now = rows();
+      return now.length !== slots.length || now.some((el, i) => el !== slots[i].el);
+    };
     const place = () => {
       if (!row) return;
-      const dy = lastY - startY + (scroller ? scroller.scrollTop - startScroll : 0);
+      if (!row.isConnected) return reset(); // deleted elsewhere
+      if (stale()) {
+        for (const s of slots) if (s.el !== row) s.el.style.transform = '';
+        measure();
+      }
+      // It stays under the finger, also when rows above it came or went.
+      const dy = lastY - startY + (scroller ? scroller.scrollTop - startScroll : 0) - (topOf(row) - home);
       row.style.transform = `translateY(${dy}px) scale(1.02)`;
       target = null;
       const y = lastY - root.getBoundingClientRect().top;
@@ -303,7 +324,10 @@ export function TaskList({
     };
     // Near the top or bottom edge the list scrolls under the lifted row.
     const tick = () => {
-      if (!active || !scroller) return;
+      if (!active) return;
+      if (!row?.isConnected) return reset();
+      if (stale()) place();
+      if (!scroller) return void (raf = requestAnimationFrame(tick));
       const b = scroller.getBoundingClientRect();
       const bottom = Math.min(b.bottom, window.innerHeight - ((document.querySelector('.tabbar') as HTMLElement | null)?.offsetHeight ?? 0));
       const edge = 72;
@@ -349,11 +373,8 @@ export function TaskList({
         if (!row) return;
         active = true;
         startScroll = scroller?.scrollTop ?? 0;
-        const top = root.getBoundingClientRect().top;
-        slots = rows().map((el) => {
-          const b = el.getBoundingClientRect();
-          return { el, top: b.top - top, height: b.height };
-        });
+        measure();
+        home = topOf(row);
         row.classList.add('lifted');
         document.body.classList.add('reordering');
         navigator.vibrate?.(8);
@@ -381,7 +402,9 @@ export function TaskList({
     const end = (e: TouchEvent) => {
       if (!active) return reset();
       e.preventDefault(); // no click (which would open the task) after a drop
-      const dragId = moved ? id : null;
+      place(); // the rows may have changed since the last move
+      if (!active) return;
+      const dragId = moved ? row?.dataset.id : null;
       const before = target ?? root.dataset.nextTask ?? null;
       motion.current?.hold(row ?? undefined);
       reset();
@@ -420,7 +443,7 @@ export function TaskList({
             e.stopPropagation();
             setOver(null);
             if (copyOnDrop(e, { ...reorder, rows: tasks, before: target })) return;
-            const id = e.dataTransfer.getData('text/x-task');
+            const id = currentId(e.dataTransfer.getData('text/x-task'));
             const row = [...(listRef.current?.children ?? [])].find((el): el is HTMLElement => (el as HTMLElement).dataset.id === id);
             if (row) motion.current?.hold(row, e.clientY - row.offsetHeight / 2);
             if (id) moveTo(id, target);

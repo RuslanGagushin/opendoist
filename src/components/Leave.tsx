@@ -25,8 +25,11 @@ function copyState(from: HTMLElement, to: HTMLElement) {
  */
 export function Leave({ of }: { of: RefObject<HTMLElement> }) {
   const seen = useRef<HTMLElement | null>(null);
+  const under = useRef<HTMLElement | null>(null); // a popover's own backdrop
   useEffect(() => {
-    seen.current = of.current; // React empties refs before the clean-up below
+    // React empties refs, and takes the backdrop off the page, before the clean-up below.
+    seen.current = of.current;
+    under.current = of.current?.matches('.pop') ? (of.current.previousElementSibling as HTMLElement | null) : null;
   });
   useLayoutEffect(
     () => () => {
@@ -34,7 +37,7 @@ export function Leave({ of }: { of: RefObject<HTMLElement> }) {
       if (!panel?.isConnected || !panel.animate || document.hidden) return;
       const toast = panel.matches('.toast');
       const scrim = panel.closest<HTMLElement>('.scrim');
-      const layer = panel.matches('.pop') ? (panel.previousElementSibling as HTMLElement | null) : null;
+      const layer = under.current;
       if (!toast && !scrim && !layer) return; // docked beside the list
 
       const root = scrim ?? panel;
@@ -42,8 +45,7 @@ export function Leave({ of }: { of: RefObject<HTMLElement> }) {
       const restoreScroll = copyState(root, copy);
       const rect = panel.getBoundingClientRect();
       const { opacity, transform } = getComputedStyle(panel);
-      const back = scrim ?? layer;
-      const { backgroundColor, opacity: backOpacity } = back ? getComputedStyle(back) : { backgroundColor: '', opacity: '1' };
+      const backOpacity = scrim ? getComputedStyle(scrim).opacity : '1';
       const ghost = document.createElement('div');
       ghost.className = 'ghost';
       ghost.setAttribute('aria-hidden', 'true');
@@ -68,6 +70,7 @@ export function Leave({ of }: { of: RefObject<HTMLElement> }) {
           : sheet
             ? { opacity, transform: 'translateY(100%)' }
             : { opacity: 0, transform: layer ? 'scale(0.98)' : 'translateY(4px) scale(0.985)' };
+        const backgroundColor = backCopy && getComputedStyle(backCopy).backgroundColor;
         backCopy?.animate([{ backgroundColor, opacity: backOpacity }, { backgroundColor: 'transparent', opacity: backOpacity }], timing);
         panelCopy.animate([{ opacity, transform }, end], timing);
         setTimeout(() => ghost.remove(), duration);

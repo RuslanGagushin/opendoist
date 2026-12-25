@@ -36,7 +36,18 @@ export function swipeStart(e: TouchEvent<HTMLElement>) {
   settling.get(row)?.cancel();
   clear(row);
   const { clientX: x, clientY: y } = e.touches[0];
-  if (x > EDGE && x < innerWidth - EDGE) at = { row, x, y, dx: 0, on: false };
+  if (x <= EDGE || x >= innerWidth - EDGE) return;
+  const mine = (at = { row, x, y, dx: 0, on: false });
+  // A sync can take away the very element under the finger (a date, a label). Its events then no
+  // longer reach React, only the element itself; after React's turn, a swipe still on is let go.
+  const { target } = e;
+  const up = () => {
+    target.removeEventListener('touchend', up);
+    target.removeEventListener('touchcancel', up);
+    setTimeout(() => at === mine && swipeCancel(), 0);
+  };
+  target.addEventListener('touchend', up);
+  target.addEventListener('touchcancel', up);
 }
 
 export function swipeMove(e: TouchEvent<HTMLElement>) {

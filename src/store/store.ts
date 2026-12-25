@@ -828,6 +828,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     async toggleTask(id, quiet = false) {
+      id = currentId(id); // the row may have been ticked just before the server named the task
       const task = get().tasks.find((x) => x.id === id);
       if (!task) return;
       if (task.completed_at) {

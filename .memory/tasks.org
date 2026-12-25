@@ -235,3 +235,24 @@
 :CREATED: [2026-12-24]
 :CLOSED: [2026-12-24]
 :END:
+
+* DONE task-027 Свайп: строка едет за пальцем
+:PROPERTIES:
+:ID: task-027
+:CREATED: [2026-12-25]
+:CLOSED: [2026-12-25]
+:END:
+
+* DONE task-028 Плавная перестановка строк и появление новой задачи
+:PROPERTIES:
+:ID: task-028
+:CREATED: [2026-12-25]
+:CLOSED: [2026-12-25]
+:END:
+
+* DONE task-029 Закрытие окон, шторок, меню и тостов с анимацией
+:PROPERTIES:
+:ID: task-029
+:CREATED: [2026-12-25]
+:CLOSED: [2026-12-25]
+:END:

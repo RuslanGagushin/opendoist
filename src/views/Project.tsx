@@ -11,7 +11,7 @@ import { usePlanDialogs } from '../components/PlanDialogs';
 import { t, tn } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks } from '../lib/sort';
-import { byPos, openTasks, projectPath, roots, useStore, useSlice } from '../store/store';
+import { rowKey, byPos, openTasks, projectPath, roots, useStore, useSlice } from '../store/store';
 import { Empty, Header, ViewMenu, SortNote, byCompleted, DoneGroup } from './shared';
 
 function SectionBlock({ section, tasks, projectId, manual }: { section: Section | null; tasks: Task[]; projectId: string; manual: boolean }) {
@@ -257,7 +257,7 @@ export function ProjectView({ id }: { id: string }) {
                   </h2>
                 </div>
                 {list.map((x) => (
-                  <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
+                  <div key={rowKey(x.id)} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
                     <TaskItem task={x} nested={false} />
                   </div>
                 ))}

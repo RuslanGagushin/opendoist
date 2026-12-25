@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
 import { t } from '../lib/i18n';
-import { useStore, type NewTask } from '../store/store';
+import { rowKey, useStore, type NewTask } from '../store/store';
+import { reducedMotion } from '../lib/motion';
+import { RowMotion } from '../lib/rowMotion';
 import { copyOnDrop, draggingSubTask, startTaskDrag, taskDragOver } from '../lib/taskDrag';
 import { Icon } from './Icon';
 import { TaskEditor } from './TaskEditor';
@@ -47,11 +49,15 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
 
 /** One card for a list's rows (a day, a section), split by hairlines. Its rows form a named list. */
 export function TaskGroup({ children, label }: { children: ReactNode; label?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const order = Children.toArray(children).map((c) => (isValidElement(c) ? c.key : '')).join('|');
   return (
     <InTaskGroup.Provider value={true}>
-      <div className="task-group" role="list" aria-label={label}>
-        {children}
-      </div>
+      <RowMotion order={order} root={ref}>
+        <div ref={ref} className="task-group" role="list" aria-label={label}>
+          {children}
+        </div>
+      </RowMotion>
     </InTaskGroup.Provider>
   );
 }
@@ -120,6 +126,7 @@ export function TaskList({
   reorder,
   pageLabel,
   footer,
+  sort,
 }: {
   tasks: Task[];
   showProject?: boolean;
@@ -128,13 +135,21 @@ export function TaskList({
   pageLabel?: string;
   /** The last row of the list's card, usually its "Add task". */
   footer?: ReactNode;
+  /** How the rows are sorted: another order starts at the first page. */
+  sort?: string;
 }) {
   const [over, setOver] = useState<string | null>(null); // a task id, or '__end'
   const [dragging, setDragging] = useState<string | null>(null);
   const [moveStatus, setMoveStatus] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
+  const motion = useRef<RowMotion>(null);
 
   const [requestedPage, setPage] = useState(0);
+  const [sorted, setSorted] = useState(sort);
+  if (sorted !== sort) {
+    setSorted(sort);
+    setPage(0);
+  }
   const lastPage = pageLabel ? Math.max(0, Math.ceil(tasks.length / TASK_PAGE_SIZE) - 1) : 0;
   const page = Math.min(requestedPage, lastPage);
   const startIndex = page * TASK_PAGE_SIZE;
@@ -264,6 +279,8 @@ export function TaskList({
     let startY = 0;
     let lastY = 0;
     let startScroll = 0;
+    // Where the rows stand without the drag, from the list's top.
+    let slots: { el: HTMLElement; top: number; height: number }[] = [];
 
     const rows = () => [...root.querySelectorAll<HTMLElement>(':scope > .dnd-row')];
     const place = () => {
@@ -271,15 +288,18 @@ export function TaskList({
       const dy = lastY - startY + (scroller ? scroller.scrollTop - startScroll : 0);
       row.style.transform = `translateY(${dy}px) scale(1.02)`;
       target = null;
-      for (const r of rows()) {
-        if (r === row) continue;
-        const b = r.getBoundingClientRect();
-        if (lastY < b.top + b.height / 2) {
-          target = r.dataset.id ?? null;
-          break;
-        }
-      }
-      setOver(target ?? '__end');
+      const y = lastY - root.getBoundingClientRect().top;
+      let to = slots.findIndex((s) => s.el !== row && y < s.top + s.height / 2);
+      if (to < 0) to = slots.length;
+      else target = slots[to].el.dataset.id ?? null;
+      if (reducedMotion()) return setOver(target ?? '__end');
+      // The other rows make room where this one would land.
+      const from = slots.findIndex((s) => s.el === row);
+      slots.forEach((s, i) => {
+        if (i === from) return;
+        const dy = i > from && i < to ? -slots[from].height : i < from && i >= to ? slots[from].height : 0;
+        s.el.style.transform = dy ? `translateY(${dy}px)` : '';
+      });
     };
     // Near the top or bottom edge the list scrolls under the lifted row.
     const tick = () => {
@@ -301,6 +321,8 @@ export function TaskList({
         row.style.transform = '';
         row.classList.remove('lifted');
       }
+      for (const s of slots) s.el.style.transform = '';
+      slots = [];
       document.body.classList.remove('reordering');
       id = null;
       row = null;
@@ -327,6 +349,11 @@ export function TaskList({
         if (!row) return;
         active = true;
         startScroll = scroller?.scrollTop ?? 0;
+        const top = root.getBoundingClientRect().top;
+        slots = rows().map((el) => {
+          const b = el.getBoundingClientRect();
+          return { el, top: b.top - top, height: b.height };
+        });
         row.classList.add('lifted');
         document.body.classList.add('reordering');
         navigator.vibrate?.(8);
@@ -356,8 +383,9 @@ export function TaskList({
       e.preventDefault(); // no click (which would open the task) after a drop
       const dragId = moved ? id : null;
       const before = target ?? root.dataset.nextTask ?? null;
+      motion.current?.hold(row ?? undefined);
       reset();
-      if (dragId) moveRef.current(dragId, before);
+      if (!dragId || !moveRef.current(dragId, before)) motion.current?.release();
     };
     const menu = (e: Event) => id && e.preventDefault(); // the long press must not open the WebView's context menu
 
@@ -393,6 +421,8 @@ export function TaskList({
             setOver(null);
             if (copyOnDrop(e, { ...reorder, rows: tasks, before: target })) return;
             const id = e.dataTransfer.getData('text/x-task');
+            const row = [...(listRef.current?.children ?? [])].find((el): el is HTMLElement => (el as HTMLElement).dataset.id === id);
+            if (row) motion.current?.hold(row, e.clientY - row.offsetHeight / 2);
             if (id) moveTo(id, target);
           },
         }
@@ -403,12 +433,13 @@ export function TaskList({
       {reorder && <ReorderHint id="list">{t('reorderHint')}</ReorderHint>}
       {pageControls(true)}
       <TaskGroup label={pageLabel}>
+      <RowMotion ref={motion} order={visibleTasks.map((x) => rowKey(x.id)).join('|')} root={listRef}>
       <div role="none" ref={listRef} className="dnd-list" data-next-task={nextPageTask ?? undefined} onKeyDownCapture={onBoundaryKey}>
         {visibleTasks.map((x, indexOnPage) => {
           const index = startIndex + indexOnPage;
           return (
             <div
-              key={x.id}
+              key={rowKey(x.id)}
               data-id={x.id}
               role="none"
               className={'dnd-row' + (over === x.id ? ' drop-before' : '') + (dragging === x.id ? ' dragging' : '')}
@@ -450,6 +481,7 @@ export function TaskList({
           </div>
         )}
       </div>
+      </RowMotion>
       </TaskGroup>
       {footer}
       {pageControls(false)}

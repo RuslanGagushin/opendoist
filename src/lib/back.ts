@@ -1,3 +1,4 @@
+import { openLayers } from '../components/Leave';
 import { navDepth, useStore } from '../store/store';
 
 /**
@@ -9,10 +10,10 @@ import { navDepth, useStore } from '../store/store';
 export function handleBack(): boolean {
   const escape = (el: Element) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
-  const pops = document.querySelectorAll('.pop');
+  const pops = openLayers('.pop');
   if (pops.length) return escape(pops[pops.length - 1]), true;
 
-  const modals = document.querySelectorAll('.scrim .modal');
+  const modals = openLayers('.scrim .modal');
   if (modals.length) return escape(modals[modals.length - 1]), true;
 
   const active = document.activeElement;

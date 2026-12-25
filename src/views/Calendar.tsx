@@ -21,7 +21,7 @@ import { locale, t, tn } from "../lib/i18n";
 import { useDetailLayout } from "../store/layout";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
-import { byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
+import { rowKey, byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
 import { Header } from "./shared";
 
 /** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
@@ -559,7 +559,7 @@ export function CalendarView() {
                 <div className="cal-agenda-list" onClickCapture={() => date !== selected && select(date)}>
                   <TaskGroup label={fullDate(date)}>
                     {rows.map((task) => (
-                      <TaskItem key={task.id} task={task} showProject day={date} nested={false} />
+                      <TaskItem key={rowKey(task.id)} task={task} showProject day={date} nested={false} />
                     ))}
                   </TaskGroup>
                 </div>

@@ -4,7 +4,8 @@ import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
 import { cap, dueLabel } from '../lib/dates';
 import { locale, t } from '../lib/i18n';
-import { childrenOf, useStore, type NewTask } from '../store/store';
+import { childrenOf, rowKey, useStore, type NewTask } from '../store/store';
+import { swipeCancel, swipeEnd, swipeMove, swipeStart } from '../lib/rowSwipe';
 import { laterChoices, putOff, startTaskDrag, toSomeday } from '../lib/taskDrag';
 import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
@@ -42,7 +43,6 @@ export const TaskItem = memo(function TaskItem({
   const store = useStore.getState();
   // A top-level row is one item of the list; its sub-tasks are read inside it.
   const inList = useContext(InTaskGroup) && depth === 0;
-  const swipe = useRef<{ x: number; y: number } | null>(null);
   const lastDue = useRef(task.due?.date + '/' + task.due?.time);
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -173,9 +173,8 @@ export const TaskItem = memo(function TaskItem({
           // A sub-task is not one of the list's rows: its drag must not reorder the list.
           if (depth > 0) e.stopPropagation();
         }}
+        // On a phone a swipe completes (right) or reschedules (left); see rowSwipe.
         onTouchStart={(e) => {
-          swipe.current = null;
-          delete e.currentTarget.dataset.swipe;
           if (
             task.completed_at ||
             e.touches.length !== 1 ||
@@ -183,32 +182,15 @@ export const TaskItem = memo(function TaskItem({
             useStore.getState().selected.size ||
             (e.target as Element).closest('.card, .check, .hover-acts, .drag-grip, .tree')
           )
-            return;
-          const { clientX: x, clientY: y } = e.touches[0];
-          if (x > 22 && x < innerWidth - 22) swipe.current = { x, y };
+            return swipeCancel();
+          swipeStart(e);
         }}
-        onTouchMove={(e) => {
-          if (!swipe.current) return;
-          const dx = e.touches[0].clientX - swipe.current.x;
-          if (Math.abs(e.touches[0].clientY - swipe.current.y) > 32 || e.touches.length !== 1) {
-            swipe.current = null;
-            delete e.currentTarget.dataset.swipe;
-          } else if (Math.abs(dx) > 64) e.currentTarget.dataset.swipe = dx > 0 ? 'Complete' : 'Reschedule';
-          else delete e.currentTarget.dataset.swipe;
-        }}
-        onTouchCancel={(e) => {
-          swipe.current = null;
-          delete e.currentTarget.dataset.swipe;
-        }}
+        onTouchMove={swipeMove}
+        onTouchCancel={swipeCancel}
         onTouchEnd={(e) => {
-          const action = e.currentTarget.dataset.swipe;
-          delete e.currentTarget.dataset.swipe;
-          const start = swipe.current;
-          swipe.current = null;
-          if (!start || !action || Math.abs(e.changedTouches[0].clientX - start.x) < 65) return;
-          e.preventDefault();
+          const action = swipeEnd(e);
           if (action === 'Complete') e.currentTarget.querySelector<HTMLButtonElement>('.check')?.click();
-          else setPop({ kind: 'date', a: anchorOf(e) });
+          else if (action) setPop({ kind: 'date', a: anchorOf(e) });
         }}
       >
         {kids.length > 0 && (
@@ -319,7 +301,7 @@ export const TaskItem = memo(function TaskItem({
           </div>
         )}
       </div>
-      {!collapsed && kids.map((k) => <TaskItem key={k.id} task={k} depth={depth + 1} showProject={false} />)}
+      {!collapsed && kids.map((k) => <TaskItem key={rowKey(k.id)} task={k} depth={depth + 1} showProject={false} />)}
 
       {pop?.kind === 'date' && (
         <DatePicker

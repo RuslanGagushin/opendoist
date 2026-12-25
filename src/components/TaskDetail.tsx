@@ -6,9 +6,10 @@ import { dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
 import { useChrome } from '../store/chrome';
 import { useFocusTrap } from '../lib/a11y';
 import { locale, t } from '../lib/i18n';
-import { byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
+import { rowKey, byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
 import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
+import { Leave, openLayers } from './Leave';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
 import { TaskItem } from './TaskItem';
@@ -133,8 +134,7 @@ export function TaskDetail() {
       if (
         e.key === 'Escape' &&
         !e.defaultPrevented &&
-        !document.querySelector('.detail-dock ~ .scrim, .scrim.sheet, .pop') &&
-        !document.querySelector('.scrim.center')
+        !openLayers('.detail-dock ~ .scrim, .scrim.sheet, .pop, .scrim.center').length
       )
         closeRef.current();
     };
@@ -358,7 +358,7 @@ export function TaskDetail() {
                 {t('subtasks')} {kids.length > 0 && <span className="c">{kids.length - openKids.length}/{kids.length}</span>}
               </div>
               {openKids.map((k) => (
-                <TaskItem key={k.id} task={k} />
+                <TaskItem key={rowKey(k.id)} task={k} />
               ))}
               <AddTaskRow label={t('addSubtask')} defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }} />
             </div>
@@ -559,6 +559,7 @@ export function TaskDetail() {
             ]}
           />
         )}
+        <Leave of={dlgRef} />
       </div>
     </div>
   );
@@ -582,11 +583,12 @@ export function QuickAdd() {
         onKeyDown={(e) => {
           trap(e);
           // Escape anywhere in the sheet closes it (the title field also handles it itself).
-          if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pop')) close();
+          if (e.key === 'Escape' && !e.defaultPrevented && !openLayers('.pop').length) close();
         }}
       >
         <QuickAddEditor onClose={close} />
         <p className="quick-example">{t('quickAddExample')}</p>
+        <Leave of={ref} />
       </div>
     </div>
   );

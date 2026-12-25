@@ -10,6 +10,7 @@ import { useStore, useSlice } from '../store/store';
 import type { Theme, Toast } from '../store/store';
 import { serverHost } from '../lib/dates';
 import { Icon } from './Icon';
+import { Leave, openLayers } from './Leave';
 import { projectTree } from './Pickers';
 import { androidNotifications } from '../lib/widget';
 import type { Task } from '../api/types';
@@ -90,6 +91,7 @@ function ConfirmDialog({ q }: { q: Ask }) {
             {q.ok}
           </button>
         </div>
+        <Leave of={ref} />
       </div>
     </div>
   );
@@ -154,7 +156,7 @@ export function Modal({
   closeRef.current = onClose;
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.pop')) closeRef.current();
+      if (e.key === 'Escape' && !openLayers('.pop').length) closeRef.current();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
@@ -182,6 +184,7 @@ export function Modal({
         </div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
+        <Leave of={ref} />
       </div>
     </div>
   );
@@ -717,6 +720,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const before = useRef<HTMLElement | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const held = hovered || focused || toast.stays;
   useEffect(() => {
     if (held) return;
@@ -730,6 +734,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   };
   return (
     <div
+      ref={ref}
       className="toast"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
@@ -755,6 +760,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button className="icon-btn" aria-label={t('dismiss')} onClick={close}>
         <Icon name="close" size={14} />
       </button>
+      <Leave of={ref} />
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { locale, t } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks } from '../lib/sort';
 import { useChrome } from '../store/chrome';
-import { byPos, liveTasks, roots, useStore, useSlice } from '../store/store';
+import { rowKey, byPos, liveTasks, roots, useStore, useSlice } from '../store/store';
 import { DayTitle, Header, ViewMenu, SortNote, Planned } from './shared';
 
 /** A long list or board opens with its first rows; the rest follow in steps, without holding up the screen. */
@@ -229,7 +229,7 @@ export function UpcomingView() {
     // The columns stand side by side, so each takes its share of the rows mounted so far.
     const perColumn = Math.ceil(mounted / 8);
     const card = (x: Task, day?: string) => (
-      <div key={x.id} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
+      <div key={rowKey(x.id)} className="card" data-id={x.id} draggable onDragStart={(e) => e.target === e.currentTarget && startTaskDrag(e, x.id)}>
         <TaskItem task={x} showProject day={day} nested={false} />
       </div>
     );
@@ -322,7 +322,7 @@ export function UpcomingView() {
           </div>
           <TaskGroup label={t('overdue')}>
             {lateRows.map((x) => (
-              <TaskItem key={x.id} task={x} showProject nested={false} />
+              <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} />
             ))}
           </TaskGroup>
         </div>
@@ -352,7 +352,7 @@ export function UpcomingView() {
             </div>
             <TaskGroup label={dayHeading(d)}>
               {rows.map((x) => (
-                <TaskItem key={x.id} task={x} showProject day={d} nested={false} />
+                <TaskItem key={rowKey(x.id)} task={x} showProject day={d} nested={false} />
               ))}
             </TaskGroup>
             <AddTaskRow defaults={{ due: { date: d } }} />

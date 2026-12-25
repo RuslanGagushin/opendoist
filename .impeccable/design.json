@@ -582,6 +582,16 @@
         "purpose": "The sidebar and the phone's sheets; never longer."
       },
       {
+        "name": "leave",
+        "value": "120-160ms cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Closed menus, dialogs, sheets and toasts (a picture of the layer, Leave.tsx); a swiped row returning takes 160ms."
+      },
+      {
+        "name": "rows",
+        "value": "220ms",
+        "purpose": "Rows sliding to a new place and new rows fading in, only for changes made here (rowMotion.ts)."
+      },
+      {
         "name": "reduced-motion",
         "value": "fade 120-160ms",
         "purpose": "Under prefers-reduced-motion overlays and leaving rows fade instead of moving; colour and state changes stay."

@@ -69,17 +69,21 @@ export function Checkbox({ task, big, inRow }: { task: Task; big?: boolean; inRo
           done = true;
           clearTimeout(fallback);
           finish();
+          // Held closed until the list is drawn without the row; a row that stays (done, on Calendar) opens again.
+          setTimeout(() => {
+            closing.cancel();
+            if (block.isConnected) block.animate([{ height: '0px', overflow: 'hidden' }, { height: block.offsetHeight + 'px', overflow: 'hidden' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+          }, 0);
         };
         // A backgrounded renderer may suspend the animation before its promise settles.
         const fallback = window.setTimeout(once, 900);
-        block
-          .animate([{ height: h + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], {
-            delay: 340,
-            duration: Math.min(200, 120 + h),
-            easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-          })
-          .finished.catch(() => {})
-          .finally(once);
+        const closing = block.animate([{ height: h + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], {
+          delay: 340,
+          duration: Math.min(200, 120 + h),
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+          fill: 'forwards',
+        });
+        closing.finished.catch(() => {}).finally(once);
       }}
     >
       <Icon name="check" />

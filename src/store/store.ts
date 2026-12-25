@@ -1,3 +1,4 @@
+import { markLocalChange } from '../lib/rowMotion';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { ApiError, OpenDoistClient, newKey } from '../api/client';
@@ -205,6 +206,10 @@ export function deviceId(): string {
 }
 let clientCache: OpenDoistClient | null = null;
 
+/** The key a task's row is drawn under: a new task keeps its first one when the server names it, so its row stays the same row. */
+const firstIds = new Map<string, string>();
+export const rowKey = (id: string) => firstIds.get(id) ?? id;
+
 export function currentId(id: string): string {
   return outbox.idMap[id] ?? id;
 }
@@ -302,6 +307,7 @@ export const useStore = create<State>((set, get) => {
     outbox.ops.push(...ops);
     const saved = saveOutbox();
     const next = applyOps(lists(), ops);
+    markLocalChange();
     set({ ...next, ...queued() });
     persist();
     void get().flush();
@@ -323,6 +329,7 @@ export const useStore = create<State>((set, get) => {
   const mapId = (tmpId: string, realId: string) => {
     const ids = outbox.idMap;
     ids[tmpId] = realId;
+    firstIds.set(realId, tmpId);
     setTimeout(() => delete ids[tmpId], 6000);
     const m = { [tmpId]: realId };
     outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
@@ -405,7 +412,9 @@ export const useStore = create<State>((set, get) => {
         const body = withoutDeadRefs(resolveIds(op, outbox.idMap));
         if (!body) return void refusals++;
         const item = await c.patch<Item>(op.coll, target, body);
-        if (session === epoch) reconcile(op.coll, item, op.id);
+        if (session !== epoch) return;
+        if (op.occurrence) markLocalChange(); // the repeating task just completed comes back with its next date
+        reconcile(op.coll, item, op.id);
       } catch (e) {
         if (op.undo?.record && session === epoch && !retryable(e) && e instanceof ApiError && e.status !== 401) {
           await c.patch('tasks', op.undo.record, { deleted_at: null }).catch(() => {});
@@ -651,6 +660,7 @@ export const useStore = create<State>((set, get) => {
     },
     setSort(key, pref) {
       const sortPrefs = { ...get().sortPrefs, [key]: pref };
+      markLocalChange();
       set({ sortPrefs });
       save('ot.prefs', { ...load('ot.prefs', {}), sortPrefs });
     },

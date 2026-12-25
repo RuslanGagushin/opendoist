@@ -163,17 +163,45 @@
 .task[data-swipe]::after {
   content: attr(data-swipe);
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  width: 100vw;
   display: flex;
   align-items: center;
-  padding: 0 var(--sp-4);
-  border-radius: inherit;
-  background: var(--accent-strong);
-  color: var(--on-accent);
-  z-index: 1;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  background: var(--panel-strong);
+  color: var(--text);
+}
+/* the action's pane comes in behind the row, on the side the finger leaves; it takes the
+   accent once letting go would do it */
+.task[data-swipe='Complete']::after {
+  right: 100%;
+  justify-content: flex-end;
 }
 .task[data-swipe='Reschedule']::after {
-  justify-content: flex-end;
+  left: 100%;
+}
+.task[data-armed]::after {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.task-group:has(.task[data-swipe]),
+.task-wrap:has(> .task[data-swipe]) {
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  /* sideways is the row's own swipe, up and down still scrolls */
+  .task-group .task {
+    touch-action: pan-y;
+  }
+}
+/* a closed layer's picture on its way out (Leave.tsx): only that movement plays */
+.ghost,
+.ghost * {
+  animation: none !important;
+  transition: none !important;
+  pointer-events: none !important;
 }
 @media (prefers-reduced-motion: no-preference) {
   .task-wrap > .task-wrap {

@@ -19,7 +19,7 @@ export function InboxView() {
         <ViewMenu sortKey="inbox" extra={[{ label: t('addSeveral'), icon: <Icon name="list" size={18} />, run: () => usePlanDialogs.setState({ several: { project_id: null, section_id: null } }) }]} />
       </Header>
       <QuickEntry defaults={{ project_id: null }} />
-      <TaskList key={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
+      <TaskList sort={`${pref.by}:${pref.dir}`} tasks={open} pageLabel={t('inbox')} reorder={pref.by === 'manual' ? { project_id: null, section_id: null } : undefined}
       />
       {!open.length && <Empty title={t('inboxEmpty')} hint={t('inboxEmptyHint')} />}
       <DoneGroup tasks={done} openKey="inbox" open={showDone} />

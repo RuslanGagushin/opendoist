@@ -6,7 +6,7 @@ import { TaskItem } from '../components/TaskItem';
 import { QuickEntry, TaskGroup } from '../components/TaskList';
 import { t } from '../lib/i18n';
 import { sortTasks } from '../lib/sort';
-import { byPos, liveTasks, useSlice } from '../store/store';
+import { rowKey, byPos, liveTasks, useSlice } from '../store/store';
 import { Empty, Header, ViewMenu, SortNote } from './shared';
 
 export function LabelView({ id }: { id: string }) {
@@ -30,7 +30,7 @@ export function LabelView({ id }: { id: string }) {
       <QuickEntry defaults={{ labels: [id] }} />
       <TaskGroup label={label?.name}>
         {list.map((x) => (
-          <TaskItem key={x.id} task={x} showProject nested={false} />
+          <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} />
         ))}
       </TaskGroup>
       {!list.length && <Empty title={t('noTasks')} />}

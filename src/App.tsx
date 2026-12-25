@@ -1,6 +1,7 @@
 import { PanelGrip } from './components/PanelGrip';
 import { useLayout } from './store/layout';
 import { useEffect, useState } from 'react';
+import { openLayers } from './components/Leave';
 import { confirmAsk, ConfirmHost, LabelDialogHost, ProjectDialogHost, SettingsHost, Toasts } from './components/Dialogs';
 import { PlanDialogsHost } from './components/PlanDialogs';
 import { Icon } from './components/Icon';
@@ -60,7 +61,7 @@ function useShortcuts() {
         return;
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (document.querySelector('.scrim, .pop')) return;
+      if (openLayers('.scrim, .pop').length) return;
       if (e.key === 'Escape' && s.selected.size) {
         s.set({ selected: new Set() });
         return;

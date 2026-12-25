@@ -257,6 +257,7 @@ Rules:
 - The Board Rule. Board columns are all one width (280px, the first without its left padding narrower by it so the cards match), split by hairlines; "Add section" after them is only as wide as its button.
 - The Centred Column Rule. A list (Today, Upcoming, Inbox, a project's list, Labels, Completed, Search) is a column of up to 860px, its head and quick add with it, centred in the room beside the sidebar and the docked task panel. Calendar and boards take the full width, so their title starts at the left: the change says the view is a wide one.
 - The Type Scale Rule. Every font size comes from the `--fs-*` tokens in px (10, 11, 12, 12.5, 13, 13.5, 14, 15, 17, 20, 22, 24), the same on every screen: titles 24px, task titles and section heads 15px, body 14px, controls and chips 13px, meta 12.5px, caps labels and tab labels 12px. No phone-only enlargement, and the app does not scale text from the system font size.
+- The Motion Rule. Movement explains what the user just did: a row follows the finger, makes room, slides to its new place or fades in lit; a closed layer leaves as a picture of itself. A change from the server never moves rows with an animation. Focus, keys and clicks never wait: the state changes at once and the movement only follows. Nothing takes longer than 360ms, a list never comes in row by row, and with reduced motion things only fade.
 
 Don't:
 - Don't add gradients, glass blur, glows or a second accent (masks for fades and progress rings are geometry, not decoration).

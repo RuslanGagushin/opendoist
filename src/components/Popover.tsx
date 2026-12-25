@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../lib/a11y';
 import { Icon } from './Icon';
+import { Leave } from './Leave';
 
 export type Anchor = DOMRect | null;
 
@@ -95,6 +96,7 @@ export function Popover({
         }}
       >
         {children}
+        <Leave of={ref} />
       </div>
     </>,
     document.body,

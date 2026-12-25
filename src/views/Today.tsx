@@ -8,7 +8,7 @@ import { cap, plannedLabel, todayYmd } from '../lib/dates';
 import { moveTasksToToday } from '../lib/taskDrag';
 import { locale, t } from '../lib/i18n';
 import { sortTasks } from '../lib/sort';
-import { byPos, liveTasks, roots, useStore } from '../store/store';
+import { rowKey, byPos, liveTasks, roots, useStore } from '../store/store';
 import { Empty, Header, ViewMenu, SortNote, Planned } from './shared';
 
 /** The day in full, in the locale's own order ("Monday, December 21"): one format on every screen. */
@@ -101,7 +101,7 @@ export function TodayView() {
             </div>
             <TaskGroup label={t('overdue')}>
               {overdue.map((x) => (
-                <TaskItem key={x.id} task={x} showProject nested={false} />
+                <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} />
               ))}
             </TaskGroup>
           </div>
@@ -116,7 +116,7 @@ export function TodayView() {
           )}
           <TaskGroup label={t('today')}>
             {todays.map((x) => (
-              <TaskItem key={x.id} task={x} showProject day={today} nested={false} />
+              <TaskItem key={rowKey(x.id)} task={x} showProject day={today} nested={false} />
             ))}
           </TaskGroup>
         </div>

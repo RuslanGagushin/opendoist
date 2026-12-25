@@ -140,6 +140,11 @@
   transition: box-shadow 0.2s var(--ease);
   will-change: transform;
 }
+@media (prefers-reduced-motion: no-preference) {
+  body.reordering .dnd-row:not(.lifted) {
+    transition: transform 0.18s var(--ease);
+  }
+}
 .dnd-row.lifted .task {
   border-bottom-color: transparent;
 }

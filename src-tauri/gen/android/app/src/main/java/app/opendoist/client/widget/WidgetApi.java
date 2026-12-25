@@ -134,11 +134,24 @@ public final class WidgetApi {
      * it up into its own queue.
      */
     static void completeNow(Context c, String taskId) {
+        completeNow(c, taskId, false, null);
+    }
+
+    /**
+     * "Done" in a notification: nothing happens when its repeating task has moved on
+     * since the notification was shown. Must run off the main thread.
+     */
+    static void completeFromNotification(Context c, String taskId, String shown) {
+        completeNow(c, taskId, true, shown);
+    }
+
+    private static void completeNow(Context c, String taskId, boolean notification, String shown) {
         String token;
         List<String> ids;
         synchronized (WidgetStore.class) {
             token = WidgetStore.token(c);
             if (token == null) return;
+            if (notification && !WidgetStore.stillShown(c, taskId, shown)) return;
             ids = WidgetStore.withOpenSubtasks(c, taskId);
             WidgetStore.addPending(c, ids);
         }

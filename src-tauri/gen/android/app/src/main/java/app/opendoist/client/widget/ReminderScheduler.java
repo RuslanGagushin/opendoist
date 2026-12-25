@@ -106,15 +106,19 @@ public final class ReminderScheduler {
     }
 
     /** Snooze: the same reminder again in ten minutes. */
-    static void snooze(Context c, String reminderId, String taskId, String title) {
+    static void snooze(Context c, String reminderId, String taskId, String title, String occurrence) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         long when = System.currentTimeMillis() + 10 * 60_000;
-        set(am, when, fireIntent(c, reminderId, taskId, title, when, true));
+        set(am, when, fireIntent(c, reminderId, taskId, title, when, true, occurrence));
     }
 
     /** One PendingIntent per reminder (and one more for its snooze), told apart by their data URI. */
     static PendingIntent fireIntent(Context c, String reminderId, String taskId, String title, long when, boolean snoozed) {
+        return fireIntent(c, reminderId, taskId, title, when, snoozed, null);
+    }
+
+    private static PendingIntent fireIntent(Context c, String reminderId, String taskId, String title, long when, boolean snoozed, String occurrence) {
         Intent i = new Intent(c, ReminderReceiver.class)
                 .setAction(ReminderReceiver.ACTION_FIRE)
                 .setData(Uri.parse("opendoist-reminder://" + (snoozed ? "snooze/" : "fire/") + reminderId));
@@ -122,6 +126,7 @@ public final class ReminderScheduler {
         if (taskId != null) i.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
         if (title != null) i.putExtra(ReminderReceiver.EXTRA_TITLE, title);
         i.putExtra(ReminderReceiver.EXTRA_WHEN, when);
+        if (occurrence != null) i.putExtra(ReminderReceiver.EXTRA_OCCURRENCE, occurrence);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
     }
 

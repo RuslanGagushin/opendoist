@@ -76,6 +76,11 @@ public final class WidgetStore {
     private static String openedFrom;
     private static String opened;
 
+    /** A saved account, even when the Keystore cannot open its token just now. */
+    static boolean signedIn(Context c) {
+        return prefs(c).getString(K_TOKEN, null) != null;
+    }
+
     public static synchronized String token(Context c) {
         String saved = prefs(c).getString(K_TOKEN, null);
         if (saved == null) return null;
@@ -187,12 +192,30 @@ public final class WidgetStore {
         Map<String, JSONObject> tasks = taskObjects(c);
         SharedPreferences.Editor edit = prefs(c).edit();
         for (String id : ids) {
-            if (!pending.add(id)) continue;
-            JSONObject task = tasks.get(id);
-            if (task == null || task.isNull("recurrence") || task.optJSONObject("due") == null) continue;
-            edit.putString("occurrence_" + id, task.optJSONObject("due").optString("date", null));
+            // A mark still waiting moves to the date now completed, unless it is being sent.
+            if (!pending.add(id) && claimed.contains(id)) continue;
+            String date = occurrenceOf(tasks.get(id));
+            if (!date.isEmpty()) edit.putString("occurrence_" + id, date);
         }
         edit.putStringSet(K_PENDING, pending).apply();
+    }
+
+    /** The date a repeating task stands on; "" for a task that does not repeat. */
+    static String occurrenceOf(JSONObject task) {
+        if (task == null || task.isNull("recurrence") || task.optString("recurrence").isEmpty()) return "";
+        JSONObject due = task.optJSONObject("due");
+        return due == null ? "" : due.optString("date");
+    }
+
+    /**
+     * Whether "Done" in a notification still means what it showed. shown is what occurrenceOf
+     * gave then, or null for a notification from before the app's update: that one is taken
+     * only for a task known not to repeat.
+     */
+    static boolean stillShown(Context c, String taskId, String shown) {
+        JSONObject task = taskObjects(c).get(taskId);
+        if (shown == null) return task != null && occurrenceOf(task).isEmpty();
+        return shown.equals(occurrenceOf(task));
     }
 
     private static void removePending(Context c, String id) {

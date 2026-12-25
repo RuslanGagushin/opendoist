@@ -12,11 +12,14 @@ import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Map;
 
 import app.opendoist.client.MainActivity;
 import app.opendoist.client.R;
@@ -37,6 +40,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     static final String EXTRA_REMINDER = "ot_reminder_id";
     static final String EXTRA_TITLE = "ot_title";
     static final String EXTRA_WHEN = "ot_when";
+    /** The repeating task's date the notification showed (WidgetStore.occurrenceOf). */
+    static final String EXTRA_OCCURRENCE = "ot_occurrence";
 
     private static final String CHANNEL = "reminders";
 
@@ -46,7 +51,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (action == null) return;
         final String reminderId = intent.getStringExtra(EXTRA_REMINDER);
-        final String taskId = intent.getStringExtra(TaskWidgetProvider.EXTRA_TASK);
+        String taskId = intent.getStringExtra(TaskWidgetProvider.EXTRA_TASK);
+        final String occurrence = intent.getStringExtra(EXTRA_OCCURRENCE);
         final String title = intent.getStringExtra(EXTRA_TITLE);
 
         switch (action) {
@@ -59,21 +65,31 @@ public class ReminderReceiver extends BroadcastReceiver {
                     long expected = ReminderScheduler.automaticTime(task, WidgetStore.autoMinutes(app));
                     boolean snoozed = intent.getData() != null && "snooze".equals(intent.getData().getHost());
                     if (expected <= 0 || (snoozed ? expected > when : expected != when)) return;
+                } else {
+                    taskId = wantedTask(app, reminderId, taskId);
+                    if (taskId == null) return;
                 }
-                show(app, reminderId, taskId, title, when);
+                String current = WidgetStore.occurrenceOf(WidgetStore.taskObjects(app).get(taskId));
+                // Snoozed, and the repeating task has moved on to another date meanwhile.
+                if (occurrence != null && !occurrence.isEmpty() && !current.isEmpty() && !occurrence.equals(current)) return;
+                show(app, reminderId, taskId, title, when, current);
                 break;
-            case ACTION_DONE:
+            case ACTION_DONE: {
                 cancel(app, reminderId);
                 // The same path as the widget's checkbox: shown done at once, sent now
                 // or with the next refresh, and adopted by the app if still pending.
-                if (taskId != null) background(app, () -> WidgetApi.completeNow(app, taskId));
+                final String done = taskId;
+                if (done != null) background(app, () -> WidgetApi.completeFromNotification(app, done, occurrence));
                 break;
-            case ACTION_COMPLETE:
-                if (taskId != null) background(app, () -> WidgetApi.completeNow(app, taskId));
+            }
+            case ACTION_COMPLETE: {
+                final String checked = taskId;
+                if (checked != null) background(app, () -> WidgetApi.completeNow(app, checked));
                 break;
+            }
             case ACTION_SNOOZE:
                 cancel(app, reminderId);
-                ReminderScheduler.snooze(app, reminderId, taskId, title);
+                ReminderScheduler.snooze(app, reminderId, taskId, title, occurrence);
                 break;
             case ACTION_DISMISS:
                 cancel(app, reminderId);
@@ -95,6 +111,44 @@ public class ReminderReceiver extends BroadcastReceiver {
                 // BOOT_COMPLETED, an app update or a clock change: alarms must be set again.
                 ReminderScheduler.reschedule(app);
         }
+    }
+
+    /**
+     * The task a manual reminder still belongs to, or null when it is no longer wanted:
+     * signed out, the reminder deleted or dismissed, its task gone or completed. A snooze
+     * alarm is not removed by rescheduling, so this is asked when it fires. In doubt
+     * (a local "tmp:" id the server has since replaced) the reminder is shown.
+     */
+    private static String wantedTask(Context c, String reminderId, String taskId) {
+        if (!WidgetStore.signedIn(c)) return null;
+        JSONObject reminder = null;
+        boolean taskHasReminders = false;
+        try {
+            JSONArray all = new JSONArray(WidgetStore.remindersJson(c));
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject r = all.getJSONObject(i);
+                boolean live = r.optLong("deleted_at", 0) <= 0 && r.optLong("dismissed_at", 0) <= 0;
+                if (reminderId.equals(r.optString("id"))) {
+                    if (!live) return null;
+                    reminder = r;
+                } else if (live && taskId.equals(r.optString("task_id"))) {
+                    taskHasReminders = true;
+                }
+            }
+        } catch (JSONException error) {
+            return taskId;
+        }
+        Map<String, JSONObject> tasks = WidgetStore.taskObjects(c);
+        boolean replaced = reminder == null && reminderId.startsWith("tmp:");
+        if (reminder == null && !replaced) return null;
+        String id = reminder == null ? taskId : reminder.optString("task_id", taskId);
+        JSONObject task = tasks.get(id);
+        if (WidgetStore.pending(c).contains(id)) return null;
+        // A local task and its reminder got server ids: nothing here says which they are now.
+        if (task == null) return replaced && id.startsWith("tmp:") ? id : null;
+        if (task.optLong("completed_at", 0) > 0 || task.optLong("deleted_at", 0) > 0) return null;
+        // The local reminder is gone: replaced by a server one, unless the task has none left.
+        return replaced && !taskHasReminders ? null : id;
     }
 
     private void background(Context app, Runnable work) {
@@ -125,17 +179,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         nm.createNotificationChannel(ch);
     }
 
-    private static PendingIntent action(Context c, String action, String reminderId, String taskId, String title, int code) {
+    private static PendingIntent action(Context c, String action, String reminderId, String taskId, String title, String occurrence, int code) {
         Intent i = new Intent(c, ReminderReceiver.class)
                 .setAction(action)
                 .setData(Uri.parse("opendoist-reminder://" + action + "/" + reminderId));
         i.putExtra(EXTRA_REMINDER, reminderId);
         i.putExtra(TaskWidgetProvider.EXTRA_TASK, taskId);
         i.putExtra(EXTRA_TITLE, title);
+        i.putExtra(EXTRA_OCCURRENCE, occurrence);
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | TaskWidgetProvider.immutableFlag());
     }
 
-    private static void show(Context c, String reminderId, String taskId, String title, long when) {
+    private static void show(Context c, String reminderId, String taskId, String title, long when, String occurrence) {
         if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
         ensureChannel(c);
 
@@ -160,10 +215,10 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setContentIntent(content);
         // A local task has no server endpoint yet.
         if (!taskId.startsWith("tmp:")) {
-            b.addAction(0, c.getString(R.string.reminder_done), action(c, ACTION_DONE, reminderId, taskId, title, 1));
+            b.addAction(0, c.getString(R.string.reminder_done), action(c, ACTION_DONE, reminderId, taskId, title, occurrence, 1));
         }
-        b.addAction(0, c.getString(R.string.reminder_snooze), action(c, ACTION_SNOOZE, reminderId, taskId, title, 2))
-                .addAction(0, c.getString(R.string.reminder_dismiss), action(c, ACTION_DISMISS, reminderId, taskId, title, 3));
+        b.addAction(0, c.getString(R.string.reminder_snooze), action(c, ACTION_SNOOZE, reminderId, taskId, title, occurrence, 2))
+                .addAction(0, c.getString(R.string.reminder_dismiss), action(c, ACTION_DISMISS, reminderId, taskId, title, occurrence, 3));
         try {
             NotificationManagerCompat.from(c).notify(notificationId(reminderId), b.build());
         } catch (SecurityException ignored) {

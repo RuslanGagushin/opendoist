@@ -1,7 +1,6 @@
 //! OpenDoist's own side of the app: the page (../src) asks it for what a page cannot do itself,
 //! through src/lib/tauri.ts. On Android the widget, the alarms and the Keystore are in Java
 //! (gen/android/app/src/main/java).
-mod legacy;
 mod net;
 mod update;
 mod window;
@@ -33,7 +32,6 @@ pub fn run() {
             net::request,
             net::stream_open,
             net::stream_close,
-            legacy::legacy_storage,
             update::update_state,
             update::check_update,
             update::download_update,
@@ -72,7 +70,6 @@ pub fn run() {
             net::request,
             net::stream_open,
             net::stream_close,
-            legacy::legacy_storage,
             notify::set_reminders,
             session::load_session,
             session::save_session,
@@ -86,7 +83,6 @@ pub fn run() {
         ])
         .setup(|app| {
             let app = app.handle();
-            legacy::adopt_settings(app);
             app.manage(net::Net::new()?);
             app.manage(settings::Settings::read(app));
             app.manage(notify::Reminders::default());

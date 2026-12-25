@@ -35,25 +35,6 @@ mod imp {
     }
 }
 
-/// The session the Electron version kept: encrypted with a key that Windows keeps for this account.
-#[cfg(windows)]
-pub fn electron_session(profile: &std::path::Path) -> std::io::Result<String> {
-    use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit, Nonce};
-    use base64::{prelude::BASE64_STANDARD, Engine};
-    use std::{fs, io::Error};
-
-    let bad = || Error::from(std::io::ErrorKind::InvalidData);
-    let sealed = fs::read(profile.join("session.bin"))?;
-    let state: serde_json::Value = serde_json::from_slice(&fs::read(profile.join("Local State"))?)?;
-    let key = BASE64_STANDARD.decode(state["os_crypt"]["encrypted_key"].as_str().ok_or_else(bad)?).map_err(Error::other)?;
-    let key = imp::crypt(key.strip_prefix(b"DPAPI").ok_or_else(bad)?, false)?;
-    // "v10", a nonce of 12 bytes, the text and its tag.
-    let (nonce, text) = sealed.strip_prefix(b"v10").and_then(|s| s.split_at_checked(12)).ok_or_else(bad)?;
-    let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| bad())?;
-    let plain = cipher.decrypt(Nonce::from_slice(nonce), text).map_err(|_| bad())?;
-    String::from_utf8(plain).map_err(Error::other)
-}
-
 #[cfg(windows)]
 mod imp {
     use std::io::{Error, ErrorKind, Result};
@@ -88,7 +69,7 @@ mod imp {
     }
 
     /// Encrypts or decrypts with the key Windows keeps for the signed-in user (DPAPI).
-    pub fn crypt(data: &[u8], protect: bool) -> Result<Vec<u8>> {
+    fn crypt(data: &[u8], protect: bool) -> Result<Vec<u8>> {
         let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr().cast_mut() };
         let mut output = CRYPT_INTEGER_BLOB { cbData: 0, pbData: ptr::null_mut() };
         // SAFETY: `input` describes `data`, which outlives the call and is only read; on success

@@ -232,9 +232,6 @@ jobs:
           one "artifacts/$WINDOWS/OpenDoist-Setup-*.exe.sig" "out/OpenDoist-Setup-$VERSION.exe.sig"
           one "artifacts/$MACOS/OpenDoist-*-arm64.app.tar.gz" "out/OpenDoist-$VERSION-arm64.app.tar.gz"
           one "artifacts/$MACOS/OpenDoist-*-arm64.app.tar.gz.sig" "out/OpenDoist-$VERSION-arm64.app.tar.gz.sig"
-          # The versions up to 0.11 update from these on macOS, and from latest.yml on Windows.
-          one "artifacts/$MACOS/OpenDoist-*-arm64.zip" "out/OpenDoist-$VERSION-arm64.zip"
-          one "artifacts/$MACOS/mac-update.json" "out/mac-update.json"
           node scripts/release.mjs feeds out "$VERSION"
           rm out/*.sig # latest.json has them
 

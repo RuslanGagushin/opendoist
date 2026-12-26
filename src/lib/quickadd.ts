@@ -66,6 +66,30 @@ export function markedChips(result: QuickAddResult, local: QuickAddResult | null
   return [...chips, ...local.chips.filter((c) => c.kind === 'time' && chips.every((x) => c.end <= x.start || c.start >= x.end))];
 }
 
+/** Whether the words name this time and nothing else: "23:00", "at 5pm", "by 9.30", "at 5", "noon", "um 17:00". */
+function saysTime(words: string, time: string): boolean {
+  const w = words.trim().toLowerCase().replace(/([ap])\.m\.?$/, '$1m');
+  if (/^(?:(?:at|by) )?(?:noon|midday)$/.test(w)) return time === '12:00';
+  if (/^(?:(?:at|by) )?midnight$/.test(w)) return time === '00:00';
+  const m = /^(?:\p{L}+\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/u.exec(w);
+  // A number alone may be a day of the month: it needs "at" or "by" to be an hour.
+  if (!m || (!m[2] && !m[3] && !/^(?:at|by)\s/.test(w))) return false;
+  return clock(+m[1], m[2] ? +m[2] : 0, m[3]) === time;
+}
+
+/**
+ * Whether the line gives a time but no day. Both parsers still answer with a date then (today, or
+ * tomorrow once the time has passed), which must not replace a day chosen before typing.
+ * The server marks a time without a date as "due", the kind it also uses for dates, so its words decide.
+ */
+export function timeWithoutDay(line: string, { fields, chips }: QuickAddResult): boolean {
+  const time = fields.due?.time;
+  // "tonight" and "this morning" name today; a repeat has a first day of its own.
+  if (!time || fields.recurrence || chips.some((c) => ['date', 'evening', 'daypart'].includes(c.kind))) return false;
+  const dues = chips.filter((c) => c.kind === 'time' || c.kind === 'due');
+  return dues.length > 0 && dues.every((c) => c.kind === 'time' || saysTime(line.slice(c.start, c.end), time));
+}
+
 export function parseQuickAdd(
   line: string,
   ctx: { projects: Project[]; sections: Section[]; labels: Label[] },

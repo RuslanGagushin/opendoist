@@ -1,9 +1,9 @@
 import { DEFAULT_COLOR } from '../lib/colors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
-import { dueLabel, dueTone } from '../lib/dates';
+import { dueLabel, dueTone, todayYmd } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { markedChips, parseQuickAdd } from '../lib/quickadd';
+import { markedChips, parseQuickAdd, timeWithoutDay } from '../lib/quickadd';
 import { currentId, useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
@@ -79,10 +79,16 @@ export function TaskEditor({
   const sectionFrom = (f: QuickAddResult['fields']) =>
     touched.has('project') || !f.project_id ? sectionId : typeof f.section_id === 'string' ? f.section_id : null;
   // An open quick entry follows the selected day until the user picks or clears a date.
-  const resolveDue = (fields: QuickAddResult['fields']) =>
-    touched.has('due') ? due : (fields.due ?? (mode === 'new' ? initial.due ?? null : due));
+  const resolveDue = (r: QuickAddResult | null): Due | null => {
+    if (touched.has('due')) return due;
+    const base = mode === 'new' ? initial.due ?? null : due;
+    const typed = r?.fields.due;
+    if (!r || !typed) return base;
+    // A time alone goes on the selected day. On today the parser's day stays: a time already past means tomorrow.
+    return base && base.date !== todayYmd() && timeWithoutDay(title, r) ? { date: base.date, time: typed.time } : typed;
+  };
   const eff = {
-    due: resolveDue(pf),
+    due: resolveDue(result),
     recurrence: touched.has('due') ? recurrence : (pf.recurrence ?? recurrence),
     priority: touched.has('priority') ? priority : (pf.priority ?? priority),
     projectId: touched.has('project') ? projectId : (pf.project_id ?? projectId),
@@ -122,7 +128,7 @@ export function TaskEditor({
       const out: NewTask = {
         title: (mode === 'new' && r?.title) || title.trim(),
         description: desc,
-        due: resolveDue(f),
+        due: resolveDue(r),
         recurrence: touched.has('due') ? recurrence : (f.recurrence ?? recurrence),
         priority: touched.has('priority') ? priority : (f.priority ?? priority),
         labels: labelIds,

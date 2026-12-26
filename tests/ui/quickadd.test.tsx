@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { act } from 'react';
+import type { Due, QuickAddResult } from '../../src/api/types';
 import { TaskEditor } from '../../src/components/TaskEditor';
-import { markedChips, parseQuickAdd } from '../../src/lib/quickadd';
+import { addDays, todayYmd, ymd } from '../../src/lib/dates';
+import { markedChips, parseQuickAdd, timeWithoutDay } from '../../src/lib/quickadd';
+import { useStore, type NewTask } from '../../src/store/store';
 import { $, render, type } from './helpers';
 
 const line = 'Call mum tomorrow 5pm p1';
@@ -32,4 +36,49 @@ test('a new task opens bare; the rest comes with the first letter and stays', ()
   type('.hl-wrap input', '');
   assert.equal($('.editor.bare'), null);
   remove();
+});
+
+/** Adds a line in an entry opened on a day; `answer` is the server's, none when offline. */
+async function add(text: string, day: string, answer?: QuickAddResult) {
+  useStore.setState({ token: 'x', client: (() => ({ parse: () => (answer ? Promise.resolve(answer) : Promise.reject(new Error('offline'))) })) as never });
+  let saved: NewTask | undefined;
+  const remove = render(<TaskEditor mode="new" initial={{ due: { date: day } }} onSubmit={(f) => void (saved = f)} onCancel={() => {}} />);
+  type('.hl-wrap input', text);
+  await act(async () => $<HTMLButtonElement>('.send-btn')!.click());
+  remove();
+  return saved!;
+}
+const today = todayYmd();
+const tomorrow = ymd(addDays(new Date(), 1));
+const answer = (text: string, words: string, due: Due, more: QuickAddResult['chips'] = []): QuickAddResult => ({
+  title: 'Test task', fields: { due }, unmatched: [],
+  chips: [{ kind: 'due', text: 'x', start: text.indexOf(words), end: text.indexOf(words) + words.length }, ...more],
+});
+
+test('a time alone keeps the day the entry was opened on', async () => {
+  const line = 'Test task 23:00';
+  assert.deepEqual((await add(line, '2030-03-02')).due, { date: '2030-03-02', time: '23:00' });
+  // the server names today, or tomorrow for a time already past
+  for (const date of [today, tomorrow]) {
+    const saved = await add(line, '2030-03-02', answer(line, '23:00', { date, time: '23:00' }));
+    assert.deepEqual([saved.title, saved.due], ['Test task', { date: '2030-03-02', time: '23:00' }]);
+  }
+  // on today, a time already past still means tomorrow
+  assert.deepEqual((await add(line, today, answer(line, '23:00', { date: tomorrow, time: '23:00' }))).due, { date: tomorrow, time: '23:00' });
+});
+
+test('a typed day wins over the day the entry was opened on', async () => {
+  const line = 'Test task tomorrow 23:00';
+  const due = { date: tomorrow, time: '23:00' };
+  assert.deepEqual((await add(line, '2030-03-02')).due, due);
+  assert.deepEqual((await add(line, '2030-03-02', answer(line, 'tomorrow', due))).due, due);
+});
+
+test('which server answers are a time without a day', () => {
+  const alone = (text: string, words: string, time: string, more?: QuickAddResult['chips']) => timeWithoutDay(text, answer(text, words, { date: today, time }, more));
+  for (const [words, time] of [['at 5pm', '17:00'], ['by 9.30', '09:30'], ['at 5', '05:00'], ['noon', '12:00'], ['um 17:00', '17:00'], ['5 p.m.', '17:00']])
+    assert.equal(alone('Call ' + words, words, time), true, words);
+  assert.equal(alone('Call in 2 hours', 'in 2 hours', '17:00'), false);
+  assert.equal(alone('Call 28 dec 17:00', '28 dec', '17:00'), false);
+  assert.equal(alone('Call tonight 23:00', '23:00', '23:00', [{ kind: 'evening', text: 'Evening', start: 5, end: 12 }]), false);
 });

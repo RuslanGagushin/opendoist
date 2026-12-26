@@ -119,7 +119,14 @@ test('a typed date keeps the repeat unless it names another', async () => {
   remove();
   remove = await row(three[0]);
   await typeDate('every day');
-  assert.equal(get('r').recurrence, 'every day');
+  assert.deepEqual(facts('r'), { due: { date: '2030-03-01', time: '09:00' }, recurrence: 'every day' });
+  remove();
+});
+
+test('a typed time keeps the day of the task', async () => {
+  const remove = await row(three[1]);
+  await typeDate('23:00');
+  assert.deepEqual(get('p').due, { date: '2030-03-02', time: '23:00' });
   remove();
 });
 

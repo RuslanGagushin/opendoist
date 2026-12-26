@@ -5,6 +5,7 @@ import { before, test } from 'node:test';
 import { ApiError, OpenDoistClient, newKey } from '../../src/api/client';
 import type { Label, Project, Reminder, Section, Task } from '../../src/api/types';
 import { openStream } from '../../src/api/transport';
+import { timeWithoutDay } from '../../src/lib/quickadd';
 import { EMAIL, PASSWORD, SERVER, orDefault, signedIn, until, ymd } from './helpers';
 
 let c: OpenDoistClient;
@@ -158,6 +159,11 @@ test('quick add parses date, time, priority, project, label and recurrence', asy
   assert.equal(typeof r.fields.recurrence, 'string');
   assert.ok(r.fields.labels?.some((l) => l.name === 'errand'));
   assert.ok(Array.isArray(r.chips) && r.chips.every((x) => typeof x.start === 'number' && typeof x.end === 'number'));
+});
+
+test('quick add: a time without a day is told from a typed day', async () => {
+  for (const [line, alone] of [['Call 23:00', true], ['Call at 5pm', true], ['Call noon', true], ['Call tomorrow 23:00', false], ['Call tonight 23:00', false], ['Call every day 23:00', false], ['Call in 2 hours', false]] as const)
+    assert.equal(timeWithoutDay(line, await c.parse(line)), alone, line);
 });
 
 test('sync: push-only gives the head of the log; a pull after it brings later writes as ops', async () => {

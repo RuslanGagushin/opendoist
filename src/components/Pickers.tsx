@@ -86,12 +86,14 @@ export function DatePicker({
   const repeatLabel = repeats.find(([r]) => r === recurrence)?.[1] ?? t('noRepeat');
 
   // A typed date keeps the current repeat unless it names one of its own.
-  const takeTyped = (due: Due, repeat: string | null | undefined) => {
+  const takeTyped = (typedDue: Due, repeat: string | null | undefined) => {
     // A line that is only a time, or only a repeat, has not chosen a day.
     const local = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
     const noDay = local.title === 'x' && local.chips.every((c) => c.kind === 'time' || (c.kind === 'recurrence' && !/(mon|tues|wednes|thurs|fri|satur|sun)day$/.test(local.fields.recurrence ?? '')));
-    setTime(due.time ?? '');
-    onChange(due, repeat ?? recurrence, { day: !noDay, time: !!due.time, repeat: !!repeat });
+    // It keeps the day the task has.
+    const next = noDay && due ? { ...due, ...typedDue, date: due.date } : typedDue;
+    setTime(next.time ?? '');
+    onChange(next, repeat ?? recurrence, { day: !noDay, time: !!typedDue.time, repeat: !!repeat });
     onClose();
   };
   const submitTyped = async () => {

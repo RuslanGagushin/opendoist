@@ -1,10 +1,10 @@
 import { DEFAULT_COLOR } from '../lib/colors';
 import { useState } from 'react';
-import type { Due, Project, Section } from '../api/types';
+import type { Due, Project, QuickAddResult, Section } from '../api/types';
 import { isTouch } from '../lib/a11y';
 import { addDays, cap, monthDay, nextWeekday, parseYmd, todayYmd, weekdayName, ymd } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { parseQuickAdd } from '../lib/quickadd';
+import { parseQuickAdd, timeWithoutDay } from '../lib/quickadd';
 import { byPos, useStore } from '../store/store';
 import { Icon } from './Icon';
 import { anchorOf, Menu, Popover, type Anchor } from './Popover';
@@ -86,10 +86,13 @@ export function DatePicker({
   const repeatLabel = repeats.find(([r]) => r === recurrence)?.[1] ?? t('noRepeat');
 
   // A typed date keeps the current repeat unless it names one of its own.
-  const takeTyped = (typedDue: Due, repeat: string | null | undefined) => {
+  const takeTyped = (r: QuickAddResult) => {
+    const typedDue = r.fields.due!;
+    const repeat = r.fields.recurrence;
     // A line that is only a time, or only a repeat, has not chosen a day.
     const local = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
-    const noDay = local.title === 'x' && local.chips.every((c) => c.kind === 'time' || (c.kind === 'recurrence' && !/(mon|tues|wednes|thurs|fri|satur|sun)day$/.test(local.fields.recurrence ?? '')));
+    const plain = local.title === 'x' && local.chips.every((c) => c.kind === 'time' || (c.kind === 'recurrence' && !/(mon|tues|wednes|thurs|fri|satur|sun)day$/.test(local.fields.recurrence ?? '')));
+    const noDay = plain || (r.title === 'x' && timeWithoutDay(`x ${typed}`, r));
     // It keeps the day the task has.
     const next = noDay && due ? { ...due, ...typedDue, date: due.date } : typedDue;
     setTime(next.time ?? '');
@@ -100,11 +103,11 @@ export function DatePicker({
     if (!typed.trim()) return;
     try {
       const r = await client().parse(`x ${typed}`);
-      if (r.fields.due) return takeTyped(r.fields.due, r.fields.recurrence);
+      if (r.fields.due) return takeTyped(r);
     } catch {
       // No connection: the device's own parser knows the common forms.
       const r = parseQuickAdd(`x ${typed}`, { projects: [], sections: [], labels: [] });
-      if (r.fields.due) return takeTyped(r.fields.due, r.fields.recurrence);
+      if (r.fields.due) return takeTyped(r);
     }
     setTypedErr(true); // not understood: say so instead of doing nothing
   };

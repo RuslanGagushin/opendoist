@@ -76,9 +76,11 @@ test('a typed day wins over the day the entry was opened on', async () => {
 
 test('which server answers are a time without a day', () => {
   const alone = (text: string, words: string, time: string, more?: QuickAddResult['chips']) => timeWithoutDay(text, answer(text, words, { date: today, time }, more));
-  for (const [words, time] of [['at 5pm', '17:00'], ['by 9.30', '09:30'], ['at 5', '05:00'], ['noon', '12:00'], ['um 17:00', '17:00'], ['5 p.m.', '17:00']])
+  for (const [words, time] of [['at 5pm', '17:00'], ['by 9.30', '09:30'], ['at 5', '05:00'], ['noon', '12:00'], ['um 17:00', '17:00'], ['5 p.m.', '17:00'],
+    ['at 23:00,', '23:00'], ['5pm;', '17:00'], ["at 5 o'clock", '05:00'], ['um 17 Uhr', '17:00'], ['à 17h', '17:00'], ['17h30', '17:30'], ['a las 5', '05:00'], ['w południe', '12:00']])
     assert.equal(alone('Call ' + words, words, time), true, words);
   assert.equal(alone('Call in 2 hours', 'in 2 hours', '17:00'), false);
+  assert.equal(alone('Call 28 17:00', '28', '17:00'), false);
   assert.equal(alone('Call 28 dec 17:00', '28 dec', '17:00'), false);
   assert.equal(alone('Call tonight 23:00', '23:00', '23:00', [{ kind: 'evening', text: 'Evening', start: 5, end: 12 }]), false);
 });

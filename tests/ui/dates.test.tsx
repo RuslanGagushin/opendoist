@@ -130,6 +130,20 @@ test('a typed time keeps the day of the task', async () => {
   remove();
 });
 
+test('a typed time only the server reads keeps the day too', async () => {
+  const parse = (line: string) => Promise.resolve({ title: 'x', fields: { due: { date: tomorrow, time: '12:00' } }, chips: [{ kind: 'due', text: '', start: 2, end: line.length }], unmatched: [] });
+  useStore.setState({ client: (() => ({ ...offline(), parse })) as never });
+  let remove = await row(three[1]);
+  await typeDate('noon');
+  assert.deepEqual(get('p').due, { date: '2030-03-02', time: '12:00' });
+  remove();
+  ({ remove } = await bulk());
+  await typeDate('noon');
+  assert.deepEqual(['r', 'p', 'n'].map((id) => get(id).due), ['2030-03-01', '2030-03-02', today].map((date) => ({ date, time: '12:00' })));
+  remove();
+  useStore.setState({ client: offline as never });
+});
+
 test("a calendar plate can be dropped on the sidebar's Today", async () => {
   useStore.setState({ tasks: [task({ id: 'c', due: { date: tomorrow } })], selected: new Set(), sidebarOpen: true, view: { kind: 'calendar' }, toasts: [] });
   const remove = render(

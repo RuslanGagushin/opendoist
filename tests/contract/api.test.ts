@@ -162,7 +162,7 @@ test('quick add parses date, time, priority, project, label and recurrence', asy
 });
 
 test('quick add: a time without a day is told from a typed day', async () => {
-  for (const [line, alone] of [['Call 23:00', true], ['Call at 5pm', true], ['Call noon', true], ['Call tomorrow 23:00', false], ['Call tonight 23:00', false], ['Call every day 23:00', false], ['Call in 2 hours', false]] as const)
+  for (const [line, alone] of [['Call 23:00', true], ['Call at 5pm', true], ['Call noon', true], ['Call at 23:00, then John', true], ["Call at 5 o'clock", true], ['Call tomorrow 23:00', false], ['Call tonight 23:00', false], ['Call every day 23:00', false], ['Call in 2 hours', false]] as const)
     assert.equal(timeWithoutDay(line, await c.parse(line)), alone, line);
 });
 

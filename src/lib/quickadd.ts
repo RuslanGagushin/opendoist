@@ -66,20 +66,28 @@ export function markedChips(result: QuickAddResult, local: QuickAddResult | null
   return [...chips, ...local.chips.filter((c) => c.kind === 'time' && chips.every((x) => c.end <= x.start || c.start >= x.end))];
 }
 
-/** Whether the words name this time and nothing else: "23:00", "at 5pm", "by 9.30", "at 5", "noon", "um 17:00". */
+// How the server's languages (en, de, fr, it, es, pt, nl, tr, pl) say a time, without accents:
+// the account's language decides which of them it reads, not this app's.
+const AT = "(?:at|by|um|bis|a|a las?|alle|all'?|entro|as|ate|om|uiterlijk|saat|o|do|w)";
+const NOON = new RegExp(`^(?:${AT} )?(?:noon|midday|mittags?|midi|mezzogiorno|mediodia|meio-dia|oglen?|poludnie)$`);
+const MIDNIGHT = new RegExp(`^(?:${AT} )?(?:midnight|mitternacht|minuit|mezzanotte|medianoche|meia-noite|middernacht|gece yarisi|polnocy?)$`);
+const HOUR = new RegExp(`^(${AT} )?(\\d{1,2})(?:[:.h](\\d{2}))? ?(am|pm|h|o'clock|uhr|heures?|horas|hs|uur)?$`);
+
+/** Whether the words name this time and nothing else: "23:00", "at 5pm,", "by 9.30", "at 5", "noon", "um 17 Uhr". */
 function saysTime(words: string, time: string): boolean {
-  const w = words.trim().toLowerCase().replace(/([ap])\.m\.?$/, '$1m');
-  if (/^(?:(?:at|by) )?(?:noon|midday)$/.test(w)) return time === '12:00';
-  if (/^(?:(?:at|by) )?midnight$/.test(w)) return time === '00:00';
-  const m = /^(?:\p{L}+\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/u.exec(w);
-  // A number alone may be a day of the month: it needs "at" or "by" to be an hour.
-  if (!m || (!m[2] && !m[3] && !/^(?:at|by)\s/.test(w))) return false;
-  return clock(+m[1], m[2] ? +m[2] : 0, m[3]) === time;
+  const w = words.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/’/g, "'")
+    .replace(/\s+/g, ' ').replace(/([ap])\.m\b\.?/, '$1m').replace(/[\s,;.:!?)]+$/, '').trim();
+  if (NOON.test(w)) return time === '12:00';
+  if (MIDNIGHT.test(w)) return time === '00:00';
+  const m = HOUR.exec(w);
+  // A number alone may be a day of the month: something must say it is an hour.
+  if (!m || !(m[1] || m[3] || m[4])) return false;
+  return clock(+m[2], m[3] ? +m[3] : 0, m[4] === 'am' || m[4] === 'pm' ? m[4] : undefined) === time;
 }
 
 /**
- * Whether the line gives a time but no day. Both parsers still answer with a date then (today, or
- * tomorrow once the time has passed), which must not replace a day chosen before typing.
+ * Whether the line gives a time but no day. Both parsers still answer with a date then (today; the
+ * server says tomorrow once the time has passed), which must not replace a day chosen before typing.
  * The server marks a time without a date as "due", the kind it also uses for dates, so its words decide.
  */
 export function timeWithoutDay(line: string, { fields, chips }: QuickAddResult): boolean {
@@ -169,7 +177,7 @@ export function parseQuickAdd(
   }
 
   // A bare "at 5" is left alone: 05:00 or 17:00 is a guess, so it needs am/pm or minutes.
-  take('(?:at )?(\\d{1,2})(?::(\\d{2}))? ?(am|pm)|(?:at )?(\\d{1,2}):(\\d{2})', 'time', (m) => {
+  take('(?:(?:at|by) )?(\\d{1,2})(?::(\\d{2}))? ?(am|pm)|(?:(?:at|by) )?(\\d{1,2}):(\\d{2})', 'time', (m) => {
     time = m[1] ? clock(+m[1], m[2] ? +m[2] : 0, m[3]) : clock(+m[4], +m[5]);
     return !!time;
   });

@@ -84,7 +84,7 @@ export function TaskEditor({
     const base = mode === 'new' ? initial.due ?? null : due;
     const typed = r?.fields.due;
     if (!r || !typed) return base;
-    // A time alone goes on the selected day. On today the parser's day stays: a time already past means tomorrow.
+    // A time alone goes on the selected day. On today the parser's day stays: the server says tomorrow for a time already past.
     return base && base.date !== todayYmd() && timeWithoutDay(title, r) ? { date: base.date, time: typed.time } : typed;
   };
   const eff = {

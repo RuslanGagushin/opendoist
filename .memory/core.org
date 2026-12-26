@@ -108,6 +108,7 @@
 - macos-latest (arm64) у GitHub бывает перегружен: задача 15 мин в очереди и снимается («not acquired by Runner… after multiple attempts»)
 - Это не ошибка кода; Windows и APK при этом готовы
 - Лечится: gh run cancel <id>, затем gh run rerun <id> --failed — пересобирается только mac; после успеха Release публикуется сам по workflow_run
+- 0.12.11: раннер нашёлся только с 4-й попытки; перезапускать упавшее: gh api -X POST …/actions/runs/<id>/rerun-failed-jobs
 
 * fact-010 Где что в коде после разбиения файлов
 :PROPERTIES:

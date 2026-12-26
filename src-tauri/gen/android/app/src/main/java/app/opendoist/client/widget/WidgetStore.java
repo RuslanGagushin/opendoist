@@ -391,20 +391,18 @@ public final class WidgetStore {
 
     /**
      * The task and its open sub-tasks at any depth, as the app completes them together.
-     * A repeating task only moves to its next date, so its sub-tasks stay.
+     * A repeating task, at any depth, only moves to its next date, so its sub-tasks stay.
      */
     public static List<String> withOpenSubtasks(Context c, String id) {
         List<String> out = new ArrayList<>();
         out.add(id);
         if (prefs(c).getBoolean(K_KEEP_OPEN, false)) return out;
         Map<String, JSONObject> all = taskObjects(c);
-        JSONObject task = all.get(id);
-        if (task != null) {
-            Object rec = task.opt("recurrence");
-            if (rec instanceof String && !((String) rec).isEmpty()) return out;
-        }
         for (int i = 0; i < out.size(); i++) {
             String parent = out.get(i);
+            JSONObject task = all.get(parent);
+            Object rec = task == null ? null : task.opt("recurrence");
+            if (rec instanceof String && !((String) rec).isEmpty()) continue;
             for (JSONObject o : all.values()) {
                 if (o.isNull("parent_id") || !parent.equals(o.optString("parent_id"))) continue;
                 if (o.optLong("completed_at", 0) > 0 || o.optLong("deleted_at", 0) > 0) continue;

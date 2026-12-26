@@ -210,6 +210,7 @@ let clientCache: OpenDoistClient | null = null;
 const firstIds = new Map<string, string>();
 export const rowKey = (id: string) => firstIds.get(id) ?? id;
 
+/** An item's id now. Whoever held an id while the server named the item (an open question, a drag) may still pass the old one. */
 export function currentId(id: string): string {
   return outbox.idMap[id] ?? id;
 }
@@ -366,7 +367,10 @@ export const useStore = create<State>((set, get) => {
     const m = { [tmpId]: realId };
     outbox.ops = outbox.ops.map((op) => resolveIds(op, m));
     const s = get();
-    const fix = <T extends { id: string }>(xs: T[]) => uniqueById(xs.map((x) => resolveIds(x, m)));
+    const fix = <T extends { id: string }>(xs: T[]) => {
+      const out = resolveIds(xs, m);
+      return out === xs ? xs : uniqueById(out);
+    };
     const view = mappedView(s.view, m);
     if (view !== s.view) history.replaceState(history.state, '', hashOf(view)); // the state holds the Back depth
     // A new project's or label's settings follow it. Saved before the rows redraw and read them.
@@ -635,7 +639,7 @@ export const useStore = create<State>((set, get) => {
     const session = epoch;
     const all = get().tasks;
     const byId = new Map(all.map((task) => [task.id, task]));
-    const chosen = new Set(ids.filter((id) => byId.has(id) && !byId.get(id)!.completed_at));
+    const chosen = new Set(ids.map(currentId).filter((id) => byId.has(id) && !byId.get(id)!.completed_at));
     if (!chosen.size) return;
     const count = chosen.size;
     const children = new Map<string, string[]>();
@@ -894,6 +898,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     async duplicateTask(id, due) {
+      id = currentId(id);
       const task = get().tasks.find((x) => x.id === id);
       if (!task) return;
       await get().addTask({
@@ -914,7 +919,7 @@ export const useStore = create<State>((set, get) => {
 
     async deleteTask(id) {
       const all = get().tasks;
-      const ids = new Set(Array.isArray(id) ? id : [id]);
+      const ids = new Set((Array.isArray(id) ? id : [id]).map(currentId));
       for (const parent of ids) for (const x of all) if (x.parent_id === parent) ids.add(x.id);
       const detail = get().detailTaskId;
       if (detail && ids.has(detail)) set({ detailTaskId: null });
@@ -944,11 +949,13 @@ export const useStore = create<State>((set, get) => {
     },
 
     async updateProject(id, patch) {
+      id = currentId(id);
       if (!get().projects.some((x) => x.id === id)) return;
       enqueue({ id: newKey(), kind: 'patch', coll: 'projects', target: id, body: patch });
     },
 
     async archiveProject(id, archived) {
+      id = currentId(id);
       const p = get().projects.find((x) => x.id === id);
       if (!p) return;
       await get().updateProject(id, { archived });
@@ -957,7 +964,7 @@ export const useStore = create<State>((set, get) => {
 
     async deleteProject(id) {
       const s = get();
-      const ids = [id];
+      const ids = [currentId(id)];
       for (let i = 0; i < ids.length; i++) for (const p of s.projects) if (p.parent_id === ids[i] && !ids.includes(p.id)) ids.push(p.id);
       if (s.view.kind === 'project' && ids.includes(s.view.id)) get().go({ kind: 'inbox' });
       const open = s.tasks.filter((x) => x.project_id && ids.includes(x.project_id) && !x.completed_at);
@@ -970,6 +977,7 @@ export const useStore = create<State>((set, get) => {
     // ---- sections ----------------------------------------------------------
 
     async addSection(projectId, name) {
+      projectId = currentId(projectId);
       const key = newKey();
       const tmpId = 'tmp:' + key;
       const siblings = get().sections.filter((x) => x.project_id === projectId);
@@ -985,10 +993,12 @@ export const useStore = create<State>((set, get) => {
       enqueue({ id: newKey(), kind: 'create', coll: 'sections', tmpId, key, body: { name, project_id: projectId }, local });
     },
     async updateSection(id, patch) {
+      id = currentId(id);
       if (!get().sections.some((x) => x.id === id)) return;
       enqueue({ id: newKey(), kind: 'patch', coll: 'sections', target: id, body: patch });
     },
     async deleteSection(id) {
+      id = currentId(id);
       const open = get().tasks.filter((x) => x.section_id === id && !x.completed_at);
       enqueue(...open.map((x) => remove('tasks', x.id)), remove('sections', id));
     },
@@ -1003,6 +1013,7 @@ export const useStore = create<State>((set, get) => {
       return local;
     },
     async updateLabel(id, patch) {
+      id = currentId(id);
       if (!get().labels.some((x) => x.id === id)) return;
       enqueue({ id: newKey(), kind: 'patch', coll: 'labels', target: id, body: patch });
     },
@@ -1028,10 +1039,11 @@ export const useStore = create<State>((set, get) => {
       enqueue({ id: newKey(), kind: 'create', coll: 'reminders', tmpId, key, body, local });
     },
     async deleteReminder(id) {
-      enqueue(remove('reminders', id));
+      enqueue(remove('reminders', currentId(id)));
     },
 
     async deleteLabel(id) {
+      id = currentId(id);
       if (get().view.kind === 'label') get().go({ kind: 'filters' });
       const ops: Op[] = [remove('labels', id)];
       for (const x of get().tasks)

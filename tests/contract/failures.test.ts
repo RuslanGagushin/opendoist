@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict';
 import { before, test, type TestContext } from 'node:test';
 import { newKey } from '../../src/api/client';
-import type { RawRequest, RawResponse } from '../../src/api/transport';
+import type { RawRequest, RawResponse, StreamMessage } from '../../src/api/transport';
 import type { Task } from '../../src/api/types';
+import { startLive } from '../../src/lib/live';
+import { moveTasksToToday } from '../../src/lib/taskDrag';
 import { currentId, useStore } from '../../src/store/store';
 import { SERVER, signedIn, ymd } from './helpers';
 
@@ -209,4 +211,69 @@ test('Undo works long after a new task got its server id', async (t) => {
   await state().flush();
   assert.ok(!task(id)?.completed_at);
   assert.ok(!(await state().client().tasks()).find((x) => x.id === id)?.completed_at);
+});
+
+test('an id held since before the server named the item still reaches it, with all it holds', async () => {
+  const project = (await state().addProject({ name: 'Held', color: '#64748b', parent_id: null }))!;
+  await state().addSection(project.id, 'Held section');
+  const section = state().sections.find((x) => x.project_id === project.id)!;
+  const parent = (await state().addTask({ title: 'Held parent', project_id: project.id }))!;
+  await state().addTask({ title: 'Held child', project_id: project.id, parent_id: parent.id });
+  await state().addTask({ title: 'Held in section', project_id: project.id, section_id: section.id });
+  await state().addTask({ title: 'Held last', project_id: project.id });
+  await state().flush();
+  assert.notEqual(currentId(project.id), project.id);
+  const titles = () => state().tasks.filter((x) => x.project_id === currentId(project.id)).map((x) => x.title).sort();
+
+  await state().updateProject(project.id, { name: 'Held, renamed' });
+  assert.equal(state().projects.find((x) => x.id === currentId(project.id))?.name, 'Held, renamed');
+  moveTasksToToday([parent.id]);
+  assert.equal(task(currentId(parent.id))?.due?.date, ymd(0));
+  await state().deleteTask(parent.id);
+  assert.deepEqual(titles(), ['Held in section', 'Held last']);
+  await state().deleteSection(section.id);
+  assert.deepEqual(titles(), ['Held last']);
+  await state().deleteProject(project.id);
+  assert.deepEqual(titles(), []);
+  await state().flush();
+  assert.equal(state().pending, 0);
+  assert.ok(!(await state().client().tasks()).some((x) => x.title.startsWith('Held') && !x.deleted_at));
+});
+
+test('the server naming one task leaves the other rows as they are', async () => {
+  const other = await create('Not touched');
+  await state().refresh();
+  await state().addTask({ title: 'Named now' });
+  const before = task(other.id);
+  await state().flush();
+  assert.ok(state().tasks.some((x) => x.title === 'Named now' && !x.id.startsWith('tmp:')));
+  assert.equal(task(other.id), before);
+});
+
+test('a 401 on the live channel is asked about and tried again', async (t) => {
+  const native = window.otNative!;
+  const saved = { streamOpen: native.streamOpen, streamClose: native.streamClose, onStream: native.onStream };
+  let tell: (m: StreamMessage) => void = () => {};
+  const opened: string[] = [];
+  Object.assign(native, {
+    onStream: (cb: typeof tell) => ((tell = cb), () => {}),
+    streamOpen: (id: string) => opened.push(id),
+    streamClose: () => {},
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let asked = 0;
+  let up = 0;
+  const stop = startLive(() => state().client().liveRequest('test'), { onUp: () => up++, onCursor() {}, onDown() {}, onUnauthorized: () => asked++ })!;
+  try {
+    tell({ id: opened[0], type: 'open', status: 401 });
+    tell({ id: opened[0], type: 'end' });
+    assert.equal(asked, 1);
+    t.mock.timers.tick(1_000);
+    assert.equal(opened.length, 2);
+    tell({ id: opened[1], type: 'open', status: 200 });
+    assert.equal(up, 1);
+  } finally {
+    stop();
+    Object.assign(native, saved);
+  }
 });

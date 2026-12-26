@@ -140,7 +140,7 @@ function useSync() {
       onUp: () => (useStore.setState({ live: true }), pull()),
       onCursor: pull,
       onDown: () => useStore.setState({ live: false }),
-      onUnauthorized: () => useStore.setState({ live: false }),
+      onUnauthorized: pull, // signs out if it was OpenTodo that refused
     });
     // Every 30 s on screen without the channel; every 5 min with it, or while hidden (e.g. in
     // the tray), so reminders added on another device still reach this one.

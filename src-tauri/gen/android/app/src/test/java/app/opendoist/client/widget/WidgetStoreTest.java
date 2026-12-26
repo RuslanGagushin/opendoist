@@ -40,6 +40,16 @@ public class WidgetStoreTest {
         assertEquals("c", ids(WidgetStore.LIST_INBOX));
     }
 
+    @Test
+    public void subTasksOfARepeatingTaskStayOpenAtAnyDepth() {
+        WidgetStore.setData(c,
+                "[{\"id\":\"p\"},{\"id\":\"r\",\"parent_id\":\"p\",\"recurrence\":\"every day\"},{\"id\":\"g\",\"parent_id\":\"r\"},"
+                        + "{\"id\":\"s\",\"parent_id\":\"p\",\"recurrence\":null},{\"id\":\"t\",\"parent_id\":\"s\"}]",
+                "[]");
+        assertEquals("p,r,s,t", WidgetStore.withOpenSubtasks(c, "p").stream().sorted().collect(Collectors.joining(",")));
+        assertEquals("r", String.join(",", WidgetStore.withOpenSubtasks(c, "r")));
+    }
+
     // Robolectric has no AndroidKeyStore: this is the path of a device whose Keystore fails.
     @Test
     public void withoutAKeystoreTheTokenIsStillKept() {

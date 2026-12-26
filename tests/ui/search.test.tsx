@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act } from 'react';
+import { handleBack } from '../../src/lib/back';
 import { t } from '../../src/lib/i18n';
 import { useStore } from '../../src/store/store';
 import { SearchView } from '../../src/views/Search';
@@ -31,4 +32,15 @@ test('a search finds every match and says how many there are', () => {
 
 test('a name with "$&" is written as typed', () => {
   assert.equal(t('noResults', { q: '$& $1' }), 'Nothing matches “$& $1”');
+});
+
+test('typing a search keeps the way back', (tc) => {
+  history.replaceState({ otDepth: 2 }, '', '#/search/');
+  const back = tc.mock.method(history, 'back', () => {});
+  const remove = render(<SearchView q="" />);
+  type('.search-field input', 'report');
+  assert.equal(location.hash, '#/search/report');
+  assert.equal(handleBack(), true);
+  assert.equal(back.mock.callCount(), 1);
+  remove();
 });

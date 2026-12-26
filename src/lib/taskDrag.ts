@@ -48,7 +48,7 @@ export function droppedTasks(e: React.DragEvent): string[] {
 
 const tasksById = (ids: string[]) => {
   const byId = new Map(useStore.getState().tasks.map((x) => [x.id, x]));
-  return ids.map((id) => byId.get(id)).filter((x): x is Task => !!x);
+  return ids.map((id) => byId.get(currentId(id))).filter((x): x is Task => !!x);
 };
 
 /** Copies of tasks, each with a change: the copy keeps everything else, sub-tasks aside. */
@@ -73,6 +73,7 @@ async function copyTasks(tasks: Task[], patch: (task: Task, index: number) => Pa
 
 /** Moves (or copies) tasks to a project (null: the Inbox), out of any section or parent, with an undo toast. */
 export function moveTasksToProject(ids: string[], projectId: string | null, copy = false) {
+  if (projectId) projectId = currentId(projectId);
   const s = useStore.getState();
   const where = projectId ? s.projects.find((p) => p.id === projectId)?.name ?? '' : t('inbox');
   const patch = { project_id: projectId, section_id: null, parent_id: null };
@@ -135,7 +136,7 @@ export async function redateTasks(
   const s = useStore.getState();
   const changes: { id: string; patch: Partial<Task> }[] = [];
   const before: { id: string; patch: Partial<Task> }[] = [];
-  for (const x of tasksById(ids.map(currentId))) {
+  for (const x of tasksById(ids)) {
     const patch: Partial<Task> = {};
     if (clearing) {
       if (x.due || x.recurrence) Object.assign(patch, { due: null, recurrence: null });

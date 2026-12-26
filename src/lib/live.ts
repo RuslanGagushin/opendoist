@@ -11,7 +11,10 @@ export interface LiveHandlers {
   onCursor(cursor: number): void;
   /** Disconnected; it reconnects by itself. */
   onDown(): void;
-  /** The server refused the token. */
+  /**
+   * Answered 401, by the server or by something in between (a proxy, a Wi-Fi sign-in page): only a
+   * request with a readable answer can tell. The channel keeps trying until stop().
+   */
   onUnauthorized(): void;
 }
 
@@ -37,12 +40,8 @@ export function startLive(request: () => RawRequest, h: LiveHandlers): ((() => v
     let buf = '';
     const c = openStream(request(), {
       onOpen(status) {
-        if (status === 401) {
-          stopped = true;
-          h.onUnauthorized();
-          return;
-        }
-        if (status !== 200) return;
+        if (status === 401) h.onUnauthorized();
+        if (status !== 200) return; // tried again once the stream ends
         attempt = 0;
         up = true;
         h.onUp();

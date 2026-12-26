@@ -81,3 +81,33 @@ test('comments that did not load are not shown as none', async () => {
   assert.match($('p[role="alert"]')?.textContent ?? '', /load comments/);
   remove();
 });
+
+test('a comment the server would not delete returns to its own task only', async () => {
+  const { client } = useStore.getState();
+  let refuse: () => void = () => {};
+  const comment = { id: 'c', task_id: 'a', author_id: 'me', body: 'Of the first task', created_at: 1, deleted_at: null };
+  await set({
+    user: { id: 'me', name: 'Me' } as never,
+    client: (() => ({
+      patch: () => new Promise(() => {}),
+      comments: async (id: string) => (id === 'a' ? [comment] : []),
+      deleteComment: () => new Promise((_, no) => (refuse = () => no(new Error('refused')))),
+    })) as never,
+  });
+  const shown = () => document.querySelectorAll('.comment').length;
+  const remove = await open();
+  await act(async () => {});
+  assert.equal(shown(), 1);
+  const del = () => act(async () => $<HTMLButtonElement>('.comment .del')!.click());
+  await del();
+  assert.equal(shown(), 0);
+  await act(async () => refuse());
+  assert.equal(shown(), 1); // still here: put back
+  await del();
+  await set({ detailTaskId: 'b' });
+  await act(async () => {});
+  await act(async () => refuse());
+  assert.equal(shown(), 0);
+  remove();
+  await set({ client });
+});

@@ -32,7 +32,7 @@ export function SearchView({ q }: { q: string }) {
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            history.replaceState(null, '', '#/search/' + encodeURIComponent(e.target.value));
+            history.replaceState(history.state, '', '#/search/' + encodeURIComponent(e.target.value));
           }}
         />
       </label>

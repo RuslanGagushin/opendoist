@@ -244,8 +244,10 @@ export function TaskDetail() {
                     try {
                       await store.client().deleteComment(c.id);
                     } catch (e) {
-                      // Not deleted on the server: put it back where it was.
-                      setComments((cs) => (cs ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
+                      // Not deleted on the server: put it back where it was, unless another task is open by now
+                      // or the comments were loaded again.
+                      if (useStore.getState().detailTaskId === task.id)
+                        setComments((cs) => (cs && !cs.some((x) => x.id === c.id) ? [...cs, c].sort((a, b) => a.created_at - b.created_at) : cs));
                       store.toast(t('commentDeleteFailed', { msg: String((e as Error).message) }));
                     }
                   }}

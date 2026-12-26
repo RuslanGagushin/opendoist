@@ -19,14 +19,24 @@ export const isTmp = (id: unknown): id is string => typeof id === 'string' && id
 
 export const ID_KEYS = /^(id|target|labels|parentId|.*_id)$/;
 
-/** Replace every tmp id that has a server id, in id fields at any depth (items, op bodies, local copies). */
+/**
+ * Replace every tmp id that has a server id, in id fields at any depth (items, op bodies, local copies).
+ * What holds none comes back as the same object, so rows that did not change are not drawn again.
+ */
 export function resolveIds<T>(v: T, map: Record<string, string>, idField = true): T {
   if (typeof v === 'string') return (idField ? (map[v] ?? v) : v) as T;
-  if (Array.isArray(v)) return v.map((x) => resolveIds(x, map, idField)) as T;
+  if (Array.isArray(v)) {
+    const out = v.map((x) => resolveIds(x, map, idField));
+    return out.some((x, i) => x !== v[i]) ? (out as T) : v;
+  }
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) out[k] = resolveIds(x, map, ID_KEYS.test(k));
-    return out as T;
+    let changed = false;
+    for (const [k, x] of Object.entries(v)) {
+      out[k] = resolveIds(x, map, ID_KEYS.test(k));
+      if (out[k] !== x) changed = true;
+    }
+    return changed ? (out as T) : v;
   }
   return v;
 }

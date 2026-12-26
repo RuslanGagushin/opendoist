@@ -58,7 +58,7 @@ Download the file for your platform from the [latest release](https://github.com
 | --- | --- | --- |
 | Windows x64 | `OpenDoist-Setup-<version>.exe` | Run the installer. |
 | macOS, Apple silicon | `OpenDoist-<version>-arm64.dmg` | Open the disk image and drag OpenDoist into Applications. |
-| Android 6.0+ | `OpenDoist-<version>.apk` | Open the APK on your phone and allow installs from that source if Android prompts you. |
+| Android 6.0+, 64-bit | `OpenDoist-<version>.apk` | Open the APK on your phone and allow installs from that source if Android prompts you. |
 
 On first launch, enter your [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server address and sign in with your email and password. OpenDoist supports two-factor authentication and creates an API token when you sign in. You can also paste an existing token from **Settings → Integrations → API tokens** on your server.
 
@@ -171,7 +171,7 @@ cd src-tauri; cargo test --workspace
 - `src-tauri/gen/android` is the Android project. The widget, the reminder alarms, and the Keystore are Java code there.
 - After a build, `./gradlew testX86_64DebugUnitTest` in that folder runs the Android unit tests.
 
-The app supports Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
+The app supports 64-bit phones and tablets with Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
 
 ## GitHub Actions builds
 

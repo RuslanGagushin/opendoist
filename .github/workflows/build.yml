@@ -44,6 +44,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # Compiled dependencies. Saved only after a successful build, for each lock file and compiler;
+      # the app's own part is taken out below, so every build compiles that anew.
+      - id: rustc
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/core/Cargo.toml') }}
       - name: Package and sign installer
         id: package
         env:
@@ -84,6 +95,12 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 30
+      - name: Leave only the dependencies for the cache
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          cargo clean --release -p opendoist -p opendoist-core
+          rm -rf target/release/bundle
 
   macos:
     name: macOS disk image (Apple silicon)
@@ -99,6 +116,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # Compiled dependencies. Saved only after a successful build, for each lock file and compiler;
+      # the app's own part is taken out below, so every build compiles that anew.
+      - id: rustc
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/core/Cargo.toml') }}
       - name: Package, sign and notarize
         id: package
         env:
@@ -138,6 +166,12 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 30
+      - name: Leave only the dependencies for the cache
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          cargo clean --release -p opendoist -p opendoist-core
+          rm -rf target/release/bundle
 
   android:
     name: Android APK
@@ -157,7 +191,24 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: npm ci
-      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: rustup target add aarch64-linux-android
+      # Compiled dependencies. Saved only after a successful build, for each lock file and compiler;
+      # the app's own part is taken out below, so every build compiles that anew.
+      - id: rustc
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+            src-tauri/gen/android/tauri.settings.gradle
+            src-tauri/gen/android/app/tauri.build.gradle.kts
+            src-tauri/gen/android/app/tauri.properties
+            src-tauri/gen/android/app/proguard-tauri.pro
+            src-tauri/gen/android/app/src/main/assets/tauri.conf.json
+            src-tauri/gen/android/app/src/main/java/app/opendoist/client/generated
+          key: rust-${{ runner.os }}-${{ runner.arch }}-${{ steps.rustc.outputs.version }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/core/Cargo.toml') }}
       - name: Package and sign APK
         id: package
         env:
@@ -198,3 +249,8 @@ jobs:
           path: OpenDoist-*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Leave only the dependencies for the cache
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          cargo clean --release --target aarch64-linux-android -p opendoist -p opendoist-core

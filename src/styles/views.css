@@ -36,7 +36,7 @@
 /* ---------- upcoming ---------- */
 .week-strip {
   position: sticky;
-  top: 0;
+  top: 52px; /* under the floating title */
   z-index: 2;
   background: var(--lane);
   padding: var(--sp-1) 0 var(--sp-2);
@@ -55,15 +55,29 @@
   flex: 1;
   padding-left: var(--sp-1-5);
 }
-/* fills the gap above the stuck strip, so the list does not show through it */
+/* the page behind the floating title, so the list does not show above the stuck strip */
 .week-strip::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 8px;
+  inset: auto 0 100%;
+  height: 52px;
   background: var(--lane);
+  pointer-events: none;
+  opacity: 0;
+}
+/* over a board it reaches the window's edges, as the columns do */
+.view.wide > .week-strip {
+  margin-right: calc(-1 * var(--view-pad-r));
+  padding-right: var(--view-pad-r);
+}
+@media (max-width: 767px) {
+  .view.wide > .week-strip {
+    margin-left: calc(-1 * var(--sp-4));
+    padding-left: var(--sp-4);
+  }
+}
+.main:has(> .topbar.condensed) .week-strip::before {
+  opacity: 1;
 }
 .week-days {
   display: grid;

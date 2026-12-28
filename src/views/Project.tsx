@@ -158,7 +158,6 @@ export function ProjectView({ id }: { id: string }) {
   const header = (
     <Header
       title={project.name}
-      kind={t('project')}
       sub={
         (path.length > 1 || pref.by !== 'manual') && (
           <>

@@ -29,17 +29,14 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-// `kind` goes to the top bar's breadcrumb only; the page itself leads with its title.
 export function Header({
   title,
-  kind = '',
   children,
   sub,
   aside,
   caption,
 }: {
   title: React.ReactNode;
-  kind?: string;
   children?: React.ReactNode;
   sub?: React.ReactNode;
   /** A quiet line right under the title phone heads ("Dec 2026"). */
@@ -52,9 +49,9 @@ export function Header({
   const set = useStore((s) => s.set);
   const pending = useStore((s) => s.pending);
   const plain = typeof title === 'string' ? title : '';
-  // When the large title scrolls away, the top bar takes it over.
+  // When the large title scrolls away, the pill over the list takes it over.
   useEffect(() => {
-    useChrome.setState({ title: plain, kind });
+    useChrome.setState({ title: plain });
     const el = h1.current;
     if (!el) return;
     const root = el.closest('.content');
@@ -67,7 +64,7 @@ export function Header({
       io.disconnect();
       useChrome.setState({ condensed: false });
     };
-  }, [plain, kind]);
+  }, [plain]);
   return (
     <>
       <div className="view-h">

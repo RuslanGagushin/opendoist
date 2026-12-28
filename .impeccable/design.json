@@ -786,7 +786,7 @@
       "refersTo": "tab-bar",
       "description": "The phone's four places in one glass capsule floating over the list, the current one on a grey pill, and the round add button beside it.",
       "html": "<div class=\"ds-phone\"><nav class=\"ds-tabs\" aria-label=\"Menu\"><button class=ds-on aria-current=page><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4\"/></svg></span>Today</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4M8 15h7.5M13 12.5l2.5 2.5-2.5 2.5\"/></svg></span>Upcoming</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4\"/></svg></span>Calendar</button><button><span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg></span>Lists</button></nav><button class=\"ds-fab\" aria-label=\"Add task\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div>",
-      "css": ".ds-phone{display:flex;gap:10px;align-items:center;width:362px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-fab{display:grid;place-items:center;flex:none;width:62px;height:62px;padding:0;border:0;border-radius:50%;background:var(--accent-strong);color:var(--on-accent);box-shadow:0 6px 24px color-mix(in srgb,#000 16%,transparent);cursor:pointer;transition:transform .18s var(--ease)}.ds-fab:active{transform:scale(.92)}.ds-tabs{flex:1;display:flex;box-sizing:border-box;height:62px;padding:4px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}.ds-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:0;border:0;border-radius:999px;background:none;color:var(--text);font-weight:500;font-size:11px;line-height:1.45;font-family:inherit;cursor:pointer}.ds-tabs span{display:grid;place-items:center;height:28px}.ds-tabs .ds-on{background:var(--press);color:var(--accent-text);font-weight:600}.ds-tabs button:active svg{transform:scale(.88)}.ds-fab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ds-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
+      "css": ".ds-phone{display:flex;gap:10px;align-items:center;width:362px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter Variable',Inter,Roboto,sans-serif;}.ds-fab{display:grid;place-items:center;flex:none;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent-strong);color:var(--on-accent);box-shadow:0 6px 24px color-mix(in srgb,#000 16%,transparent);cursor:pointer;transition:transform .18s var(--ease)}.ds-fab:active{transform:scale(.92)}.ds-tabs{flex:1;display:flex;box-sizing:border-box;height:56px;padding:4px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float)}.ds-tabs button{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:54px;padding:0;border:0;border-radius:999px;background:none;color:var(--text);font-weight:500;font-size:11px;line-height:1.45;font-family:inherit;cursor:pointer}.ds-tabs span{display:grid;place-items:center;height:26px}.ds-tabs .ds-on{background:var(--press);color:var(--accent-text)}.ds-tabs button:active svg{transform:scale(.88)}.ds-fab:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.ds-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}"
     },
     {
       "name": "Phone Month Week",
@@ -819,7 +819,7 @@
       },
       {
         "name": "The Glass Rule",
-        "body": "Glass (`--glass` with `--blur`) is only for what a list scrolls under: the phone's tab bar, the condensed top bar and the closed or open \"To plan\" sheet. Everywhere else a floating part is solid, because there is nothing to see through it. Text on glass is ink, `--text-2` or `--accent-text`, never `--text-3`. Under the tab bar the list fades into the page, the one gradient in the app. With `prefers-reduced-transparency` glass turns solid.",
+        "body": "Glass (`--glass` with `--blur`) is only for what a list scrolls under: the phone's tab bar, the condensed title and the closed or open \"To plan\" sheet. Everywhere else a floating part is solid, because there is nothing to see through it. Text on glass is ink, `--text-2` or `--accent-text`, never `--text-3`. Under the tab bar and behind the floating title the list fades into the page, the only gradients in the app. With `prefers-reduced-transparency` glass turns solid.",
         "section": "elevation"
       },
       {
@@ -839,12 +839,12 @@
       },
       {
         "name": "The No Topbar Rule",
-        "body": "Desktop has no top bar: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu, always the last button. A touch screen hides back, forward and key hints in the sidebar. The desktop window is at least 768px wide, so it always has the desktop layout. A phone has no strip above the head: a glass bar, unseen until the large title scrolls away, then holds the condensed title alone.",
+        "body": "Desktop has no toolbar at the top: back, forward and collapse sit in the sidebar brand row, search is the first sidebar row (`/`), and the view title line carries the date (Today) and an icon-only view menu, always the last button. A touch screen hides back, forward and key hints in the sidebar. The desktop window is at least 768px wide, so it always has the desktop layout. No screen has a strip above the head: once the large title scrolls away, a glass pill (36px, 10px from the top, as the sidebar) floats over the middle of the list with the condensed title alone, on desktop as on a phone. Quick add scrolls away with the list (`Q` adds from anywhere); only Upcoming's week strip sticks, under that pill.",
         "section": "layout"
       },
       {
         "name": "The Four Tabs Rule",
-        "body": "A phone has four tabs: Today (sun), Upcoming (calendar with an arrow forward), Calendar (plain calendar) and Lists. They stand in one glass capsule, 62px tall and 14px in from the edges, with the round add button of the same height beside it. The current tab, icon and label together, sits on a grey pill (`--press`) and is written in the accent; the others are in ink. The bar never hides or moves while the list scrolls. Today and Search belong to Today; Inbox, projects, Labels and Completed to Lists. A phone opens at Today. Today has the same sun icon in the sidebar.",
+        "body": "A phone has four tabs: Today (sun), Upcoming (calendar with an arrow forward), Calendar (plain calendar) and Lists. They stand in one glass capsule, 56px tall and 14px in from the edges, with the round add button of the same height beside it. A tab is as wide as its name asks, at least 54px (48px on a 320px screen). The current one, icon and label together, sits on a grey pill (`--press`), never taller than wide and clear of the name, and is written in the accent at the same weight; the others are in ink. The bar never hides or moves while the list scrolls. Today and Search belong to Today; Inbox, projects, Labels and Completed to Lists. A phone opens at Today. Today has the same sun icon in the sidebar.",
         "section": "components"
       },
       {
@@ -864,7 +864,7 @@
       },
       {
         "name": "The Upcoming Strip Rule",
-        "body": "Upcoming's sticky week strip is Calendar's week: caps weekdays, the numbers on discs with the chosen one filled in the accent, project-coloured dots, and Calendar's Today (a pill on a phone). It sticks right under the top bar, and a day with no tasks is its heading alone. A day's heading leads with what it is called: \"Today · Thu, Dec 24\", \"Dec 26 · Saturday\".",
+        "body": "Upcoming's sticky week strip is Calendar's week: caps weekdays, the numbers on discs with the chosen one filled in the accent, project-coloured dots, and Calendar's Today (a pill on a phone). It sticks right under the floating title, and a day with no tasks is its heading alone. A day's heading leads with what it is called: \"Today · Thu, Dec 24\", \"Dec 26 · Saturday\".",
         "section": "components"
       },
       {
@@ -939,7 +939,7 @@
       },
       {
         "name": "The One Grid Rule",
-        "body": "Quick add stands 24px over the list, the step between the list's blocks. Every padding, margin and gap is a `--sp-*` token (4px steps with 2, 6, 10 and 14 between); control heights are 24, 28, 32, 36, 40 or 44px, on a phone also 52px (rows of Lists) and 62px (the bar and the add button); corners are a `--r-*` token; tracking is a `--ls-*` token; line height is a `--lh-*` token (three ratios for wrapping text, the title's, and fixed lines for rows); colours are the theme's variables, a project's colour falling back to `DEFAULT_COLOR`. A raw px value is left only for geometry (an offset, a hairline, a fixed width).",
+        "body": "Quick add stands 24px over the list, the step between the list's blocks. Every padding, margin and gap is a `--sp-*` token (4px steps with 2, 6, 10 and 14 between); control heights are 24, 28, 32, 36, 40 or 44px, on a phone also 52px (rows of Lists) and 56px (the bar and the add button); corners are a `--r-*` token; tracking is a `--ls-*` token; line height is a `--lh-*` token (three ratios for wrapping text, the title's, and fixed lines for rows); colours are the theme's variables, a project's colour falling back to `DEFAULT_COLOR`. A raw px value is left only for geometry (an offset, a hairline, a fixed width).",
         "section": "layout"
       },
       {
@@ -965,7 +965,7 @@
     ],
     "dos": [],
     "donts": [
-      "Don't add gradients, glows or a second accent, and don't use glass where nothing scrolls beneath it. The fade under the phone's tab bar is the only gradient (masks and progress rings are geometry, not decoration).",
+      "Don't add gradients, glows or a second accent, and don't use glass where nothing scrolls beneath it. The fades of the list under the phone's tab bar and behind the floating title are the only gradients (masks and progress rings are geometry, not decoration).",
       "Don't copy another task app's look or name it as the model.",
       "Don't give each row its own card, and don't put shadows or outlines on list cards.",
       "Don't run a panel to the window's edge or split it off with a line; it floats, with the page around it.",

@@ -255,22 +255,17 @@ function usePhone() {
 function TopBar() {
   const view = useStore((s) => s.view);
   const { title, condensed } = useChrome();
-  const phone = usePhone();
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
-  // Desktop: no bar at all. Search, back and forward live in the sidebar's head,
-  // the sidebar's own toggle in the list's head when it is closed.
-  if (!phone) return null;
   return (
-    // The bar holds only the condensed title: it floats over the list, invisible until
+    // Only the condensed title, in a pill: it floats over the list, invisible until
     // the large title scrolls away, instead of taking a blank strip.
-    <div className={'topbar float' + (condensed ? ' condensed' : '')}>
+    <div className={'topbar' + (condensed ? ' condensed' : '')}>
       <span className="ttl" aria-hidden={!condensed}>
         {title}
       </span>
-      <span className="sp" />
     </div>
   );
 }

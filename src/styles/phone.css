@@ -52,53 +52,12 @@
   .content {
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   }
-  .topbar {
-    min-height: 48px;
-    padding: 0 var(--sp-1-5);
-  }
-  .topbar .ttl {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    max-width: calc(100% - 120px);
-    transform: translate(-50%, calc(-50% + 6px));
-    font-size: var(--fs-md);
-    font-weight: 600;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s, transform 0.25s var(--ease);
-  }
-  .topbar.condensed .ttl {
-    opacity: 1;
-    transform: translate(-50%, -50%);
-  }
-  /* nothing but the condensed title: no room taken, the list scrolls under it */
-  .topbar.float {
-    z-index: 3;
-    margin-bottom: -49px;
-    background: transparent;
-    border-bottom-color: transparent;
-    pointer-events: none;
-    transition: background-color 0.18s, border-color 0.18s;
-  }
-  .topbar.float.condensed {
-    background: var(--glass);
-    backdrop-filter: var(--blur);
-    border-bottom-color: var(--glass-edge);
-  }
   /* hairlines start at the title here too, over the phone's narrower gap */
   .task-group .task::before {
     left: 44px;
   }
-  /* the stuck strip stays under the floating bar */
   .week-strip {
-    top: 48px;
     border-bottom: 0;
-  }
-  /* the stuck strip's own back reaches the bar, so the list never shows between them */
-  .week-strip::before {
-    height: 0;
   }
   /* no hover "Add task" waits under a day here, so days keep Today's rhythm between blocks;
      a day with nothing on it is a heading alone */

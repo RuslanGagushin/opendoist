@@ -20,6 +20,8 @@
 @media (min-width: 768px) {
   .sidebar {
     width: var(--sidebar-width);
+    position: relative;
+    z-index: 4; /* its shadow falls on the list */
     margin: var(--sp-2-5) 0 var(--sp-2-5) var(--sp-2-5);
     border-radius: var(--r-xl);
     box-shadow: var(--float);
@@ -409,26 +411,55 @@ kbd {
   padding-top: env(safe-area-inset-top);
   position: relative; /* the bulk bar centres on the list, not the window */
 }
-/* the top bar: 48px, white, a hairline under it; a breadcrumb of where the list is */
+/* the title of the list, once its large title has scrolled away: a glass pill floating over the
+   list, in line with the sidebar's top. Until then nothing is there, and no room is taken */
 .topbar {
-  min-height: 48px;
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: 0 var(--sp-3) 0 var(--sp-4);
   position: relative;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  z-index: 3;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+/* the list fades into the page behind the pill, clear of the scrollbar */
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 10px auto 0;
+  height: 72px;
+  background: linear-gradient(var(--lane) 30%, color-mix(in srgb, var(--lane) 0%, transparent));
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.topbar.condensed::before {
+  opacity: 1;
 }
 .topbar .ttl {
-  color: var(--ink);
-  font-weight: 500;
+  position: relative;
+  flex: none;
+  height: 36px;
+  max-width: calc(100% - 2 * var(--sp-7));
+  margin-top: var(--sp-2-5);
+  padding: 0 var(--sp-5);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--float);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 36px;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s, transform 0.25s var(--ease);
 }
-.topbar .sp {
-  flex: 1;
+.topbar.condensed .ttl {
+  opacity: 1;
+  transform: none;
 }
 .content {
   flex: 1;

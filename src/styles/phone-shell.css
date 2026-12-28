@@ -102,9 +102,9 @@
   /* the tab bar: four places in one glass capsule floating over the list, the current one on a grey
      pill of its own */
   :root {
-    --bar-h: 62px;
+    --bar-h: 56px;
     --bar-b: max(16px, calc(env(safe-area-inset-bottom) + 6px));
-    --tabbar-h: 78px;
+    --tabbar-h: 72px;
   }
   .tabbar {
     padding: var(--sp-1);
@@ -113,8 +113,11 @@
     backdrop-filter: var(--blur);
     box-shadow: var(--float);
   }
+  /* a tab is as wide as its name asks, so the pill of the current one is never taller than wide and
+     keeps clear of the name; the weight stays, or the tabs would shift */
   .tabbar button {
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: min(54px, 15vw);
     border-radius: var(--r-pill);
     font-size: var(--fs-2xs);
     font-weight: 500;
@@ -133,12 +136,11 @@
   .tabbar .tb-pill {
     display: grid;
     place-items: center;
-    height: 28px;
+    height: 26px;
   }
   .tabbar button.on {
     background: var(--press);
     color: var(--accent-text);
-    font-weight: 600;
   }
   .tabbar button:active .tb-pill svg {
     transform: scale(0.88);

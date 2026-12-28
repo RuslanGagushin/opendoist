@@ -19,7 +19,7 @@ export function LabelView({ id }: { id: string }) {
   );
   return (
     <div className="view">
-      <Header title={label ? label.name : t('labels')} kind={t('label')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
+      <Header title={label ? label.name : t('labels')} sub={pref.by !== 'manual' && <SortNote sortKey={'label:' + id} />}>
         <ViewMenu sortKey={'label:' + id} />
         {label && (
           <button className="icon-btn" aria-label={t('editLabel')} onClick={() => store.set({ labelDialog: { mode: 'edit', id } })}>

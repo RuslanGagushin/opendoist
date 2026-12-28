@@ -26,7 +26,7 @@
   }
   .topbar .ttl,
   .topbar.condensed .ttl {
-    transform: translate(-50%, -50%);
+    transform: none;
     transition: opacity 0.15s;
   }
   .sidebar {
@@ -341,14 +341,6 @@
 .view > .quick-entry {
   margin: var(--sp-5) 0 var(--sp-6);
 }
-@media (min-width: 768px) {
-  .view:not(.wide):not(.calendar):not(:has(.week-strip)) > .quick-entry {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: var(--lane);
-  }
-}
 .calendar-wrap {
   display: flex;
   min-height: 100%;
@@ -359,6 +351,7 @@
 }
 .cal-plan {
   position: sticky;
+  z-index: 4; /* a panel over the list's title */
   top: var(--sp-2-5);
   align-self: flex-start;
   width: var(--right-width);
@@ -416,8 +409,19 @@
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-.content:has(.quick-entry) .task {
-  scroll-margin-top: 44px;
+/* what the keyboard scrolls to stops under the floating title, and in Upcoming under the stuck week;
+   the margin is on what takes the focus, and the week's own buttons, always in sight, have none */
+.view {
+  --clear-top: 68px;
+}
+.week-strip ~ * {
+  --clear-top: 188px;
+}
+.view :is(button, a, input, textarea, [tabindex]) {
+  scroll-margin-top: var(--clear-top);
+}
+.view .week-strip button {
+  scroll-margin-top: 0;
 }
 @media (hover: hover) {
   .plan-row:hover {

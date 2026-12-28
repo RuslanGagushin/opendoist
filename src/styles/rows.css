@@ -174,14 +174,14 @@
   }
 }
 
-/* quick add at the top of a list: a white line of the cards' own look, ringed in the accent while typing */
+/* quick add at the top of a list: a white pill, ringed in the accent while typing */
 .view > .quick-entry .add-task-row {
   min-height: 44px;
   /* the + stands over the rows' checkboxes, the words over their titles */
   padding: 0 var(--sp-3);
   gap: var(--sp-3-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
   background: var(--bg-card);
   color: var(--text-3);
   font-size: var(--fs-md);

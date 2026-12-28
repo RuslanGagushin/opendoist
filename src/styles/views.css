@@ -123,12 +123,10 @@
 }
 @media (min-width: 768px) {
   .week-nav .today-pill {
-    /* as .btn.secondary, Calendar's Today */
-    padding: 0 var(--sp-3);
-    border-radius: var(--r-s);
+    /* a floating pill, as the view's other controls */
     background: var(--bg);
     color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--line);
+    box-shadow: var(--float);
     font-weight: 500;
   }
   .week-nav .today-pill:hover {

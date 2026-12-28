@@ -44,8 +44,8 @@
 }
 /* the rows of a group on one card, lined apart */
 .settings-card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-f);
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
   background: var(--lane);
 }
 .settings-note {
@@ -171,8 +171,8 @@ label.settings-row {
   display: inline-flex;
   gap: var(--sp-0-5);
   padding: var(--sp-0-5);
-  border-radius: var(--r-s);
-  background: var(--panel);
+  border-radius: var(--r-pill);
+  background: var(--press);
 }
 .seg label {
   position: relative;
@@ -193,7 +193,7 @@ label.settings-row {
   gap: var(--sp-1-5);
   min-height: 32px;
   padding: 0 var(--sp-3);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-pill);
   font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -324,7 +324,7 @@ label.settings-row {
   min-height: 44px;
   padding: 0 var(--sp-3-5);
   margin: 0 0 var(--sp-5);
-  border-radius: var(--r-m);
+  border-radius: var(--r-pill);
   background: var(--bg);
   color: var(--text-3);
   border: 1px solid var(--line-input);

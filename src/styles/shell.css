@@ -3,9 +3,10 @@
   display: flex;
   height: 100%;
   overflow: hidden;
+  background: var(--lane);
 }
-/* the sidebar: near the page's grey, flush with the window, a hairline on its right, with the places, the
-   projects and the account; search and "add" live in the top bar */
+/* the sidebar: a rounded panel floating on the page, with search, the places, the projects and the
+   account */
 .sidebar {
   width: 248px;
   flex: none;
@@ -19,17 +20,20 @@
 @media (min-width: 768px) {
   .sidebar {
     width: var(--sidebar-width);
-    border-right: 1px solid var(--side-line);
+    margin: var(--sp-2-5) 0 var(--sp-2-5) var(--sp-2-5);
+    border-radius: var(--r-xl);
+    box-shadow: var(--float);
   }
   .sidebar.closed {
     margin-left: calc(-1 * var(--sidebar-width));
+    box-shadow: none;
   }
 }
 .sb-brand {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 48px;
+  min-height: 54px;
   padding: 0 var(--sp-2) 0 var(--sp-4);
   flex: none;
 }
@@ -60,12 +64,15 @@ kbd {
   font: 500 var(--fs-xs)/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
   color: var(--text-2);
   background: var(--panel);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-pill);
   padding: var(--sp-1) var(--sp-1-5);
   min-width: 20px;
   text-align: center;
 }
-/* search: a white field under the app's name */
+.sb-search kbd {
+  background: transparent;
+}
+/* search: a grey pill under the app's name */
 .sb-search {
   display: flex;
   align-items: center;
@@ -73,10 +80,10 @@ kbd {
   width: 100%;
   min-height: 36px;
   padding: 0 var(--sp-2) 0 var(--sp-2-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-f);
-  background: var(--bg);
-  color: var(--text-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--press);
+  color: var(--text-2);
   text-align: left;
   transition: border-color 0.12s;
 }
@@ -92,7 +99,6 @@ kbd {
 .sb-foot {
   flex: none;
   padding: var(--sp-1-5) var(--sp-2) var(--sp-2);
-  border-top: 1px solid var(--line);
 }
 .sb-user {
   display: flex;
@@ -100,7 +106,7 @@ kbd {
   gap: var(--sp-2-5);
   width: 100%;
   padding: var(--sp-1-5) var(--sp-2);
-  border-radius: var(--r-s);
+  border-radius: var(--r-pill);
   text-align: left;
   min-width: 0;
 }
@@ -168,7 +174,7 @@ kbd {
 .icon-btn {
   width: 32px;
   height: 32px;
-  border-radius: var(--r-s);
+  border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--text-2);
@@ -199,8 +205,8 @@ kbd {
   width: 100%;
   min-height: 36px;
   margin: 1px 0;
-  padding: var(--sp-1) var(--sp-2-5);
-  border-radius: var(--r-s);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
   transition: background 0.12s, color 0.12s;
   text-align: left;
   color: var(--ink);
@@ -209,9 +215,20 @@ kbd {
 .nav-item:hover {
   background: var(--bg-hover);
 }
+/* the current place: filled, its own controls and focus in white */
 .nav-item.active {
   background: var(--sel-nav);
-  color: var(--accent-text);
+  color: var(--on-accent);
+}
+.nav-item.active .icon-btn,
+.nav-item.active .collapser {
+  color: inherit;
+}
+.nav-item.active :is(.icon-btn, .collapser):hover {
+  background: color-mix(in srgb, var(--on-accent) 20%, transparent);
+}
+.nav-item.active .nav-link:focus-visible {
+  outline-color: currentColor;
 }
 /* a task dragged over a project (or the Inbox): the row takes it, in the accent */
 .nav-item.drop-on,
@@ -235,7 +252,10 @@ kbd {
   color: var(--text-2);
 }
 .nav-item.active .ico {
-  color: var(--accent-text);
+  color: inherit;
+}
+.nav-item.active .proj-dot::before {
+  background: var(--on-accent);
 }
 .nav-link {
   display: flex;
@@ -247,7 +267,7 @@ kbd {
   text-align: left;
   color: inherit;
   font: inherit;
-  border-radius: var(--r-xs);
+  border-radius: var(--r-pill);
 }
 .nav-link:focus-visible {
   outline: 2px solid var(--accent);
@@ -269,7 +289,6 @@ kbd {
   padding: var(--sp-2-5) var(--sp-3);
   border-radius: var(--r-m);
   background: var(--bg);
-  border: 1px solid var(--line);
   color: var(--text-2);
   font-size: var(--fs-base);
   line-height: var(--lh-body);
@@ -289,13 +308,22 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* the open count on a small pill */
 .nav-item .cnt {
+  min-width: 22px;
+  padding: 1px var(--sp-1-5);
+  border-radius: var(--r-pill);
+  background: var(--press);
+  text-align: center;
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  font-weight: 500;
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .nav-item.active .cnt {
-  color: var(--accent-text);
+  background: var(--on-accent);
+  color: var(--accent-strong-hover);
+  font-weight: 600;
 }
 .nav-item .more {
   display: none;
@@ -315,8 +343,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--sp-0-5);
-  padding: 0 0 0 var(--sp-2-5);
-  border-radius: var(--r-s);
+  padding: 0 0 0 var(--sp-3);
+  border-radius: var(--r-pill);
   color: var(--text-2);
   font-weight: 600;
   font-size: var(--fs-meta);
@@ -448,6 +476,27 @@ kbd {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--ink);
+}
+/* what acts on the view floats on its title's line: round buttons, pills */
+@media (min-width: 768px) {
+  .view-h > :is(.icon-btn, .btn) {
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: var(--float);
+  }
+  .view-h > :is(.icon-btn, .btn):hover {
+    background: var(--bg-hover);
+  }
+  @media (pointer: fine) {
+    .view-h > :is(.icon-btn, .btn) {
+      min-width: 36px;
+      min-height: 36px;
+      margin-top: calc((var(--fs-3xl) * 1.4 - 36px) / 2);
+    }
+  }
+  .view-h > .btn {
+    padding-inline: var(--sp-3-5);
+  }
 }
 /* Today's date on the title's line, quiet, before the actions */
 .view-aside {

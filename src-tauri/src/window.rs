@@ -69,8 +69,8 @@ mod desktop {
     use crate::settings::{Settings, Theme};
 
     /// The page's grey (--lane in src/styles/tokens.css), behind it until it is drawn.
-    const LIGHT: Color = Color(0xf5, 0xf5, 0xf7, 0xff);
-    const DARK: Color = Color(0x0f, 0x0f, 0x12, 0xff);
+    const LIGHT: Color = Color(0xf2, 0xf2, 0xf7, 0xff);
+    const DARK: Color = Color(0x00, 0x00, 0x00, 0xff);
 
     /// Gives the window the background of the theme in use.
     pub fn paint(app: &AppHandle) {

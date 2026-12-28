@@ -33,7 +33,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      const bg = dark ? '#0f0f12' : '#f5f5f7';
+      const bg = dark ? '#000000' : '#f2f2f7';
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
       setSystemBars(dark, bg);
@@ -208,7 +208,7 @@ export function tabOf(kind: View['kind']): Tab {
   return 'browse';
 }
 
-/** Phone navigation: four tabs, the current one's icon on a soft accent pill. */
+/** Phone navigation: four tabs in one floating capsule, the current one on a pill of its own. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
@@ -231,30 +231,11 @@ function TabBar() {
   );
 }
 
-/**
- * The phone's add button. It steps aside while a list scrolls down, so it never sits on the
- * row being read, and comes back on the way up or at the end of the list.
- */
+/** The phone's add button, beside the tab bar. */
 function Fab() {
   const set = useStore((s) => s.set);
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    const last = new WeakMap<Element, number>();
-    const onScroll = (e: Event) => {
-      const el = e.target;
-      if (!(el instanceof HTMLElement)) return;
-      const prev = last.get(el) ?? el.scrollTop;
-      last.set(el, el.scrollTop);
-      const delta = el.scrollTop - prev;
-      if (Math.abs(delta) < 6) return;
-      const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
-      setAway(delta > 0 && el.scrollTop > 48 && !atEnd);
-    };
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', onScroll, { capture: true });
-  }, []);
   return (
-    <button className={'fab' + (away ? ' away' : '')} aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
+    <button className="fab" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
       <Icon name="plus" size={28} />
     </button>
   );

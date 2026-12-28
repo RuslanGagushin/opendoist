@@ -148,10 +148,15 @@ function ProjectsGroup() {
 }
 
 /** One list on the phone's Lists tab: a row with its icon, its name and its open tasks. */
-function ListCard({ icon, label, count, depth = 0, onClick, archived }: { icon: React.ReactNode; label: string; count?: number; depth?: number; onClick: () => void; archived?: boolean }) {
+type Tile = 'inbox' | 'labels' | 'done' | 'grey';
+
+/** One row of Lists. `tile` is the colour behind its icon; a project's dot stands on a grey one. */
+function ListCard({ icon, label, count, depth = 0, onClick, archived, tile }: { icon: React.ReactNode; label: string; count?: number; depth?: number; onClick: () => void; archived?: boolean; tile?: Tile }) {
   return (
     <button className={'list-card' + (archived ? ' archived' : '')} style={depth ? ({ '--depth': depth } as React.CSSProperties) : undefined} onClick={onClick}>
-      <span className="ico">{icon}</span>
+      <span className="ico" style={tile && ({ '--tile': `var(--tile-${tile})` } as React.CSSProperties)}>
+        {icon}
+      </span>
       <bdi className="lbl">{label}</bdi>
       {!!count && <span className="cnt">{count}</span>}
     </button>
@@ -183,7 +188,7 @@ export function BrowseView() {
       <Header title={t('lists')} />
       <div className="list-cards">
         <div className="list-group">
-          <ListCard icon={<Icon name="inbox" size={22} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
+          <ListCard tile="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={countOf(null)} onClick={() => store.go({ kind: 'inbox' })} />
           {tree.map(({ p, depth }) => (
             <ListCard key={p.id} icon={dot(p)} label={p.name} count={countOf(p.id)} depth={depth} onClick={() => store.go({ kind: 'project', id: p.id })} />
           ))}
@@ -196,8 +201,8 @@ export function BrowseView() {
         </div>
         {/* the sidebar's other places, so a phone reaches them from the tab as well */}
         <div className="list-group">
-          <ListCard icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
-          <ListCard icon={<Icon name="checkCircle" size={20} />} label={t('completed')} onClick={() => store.go({ kind: 'completed' })} />
+          <ListCard tile="labels" icon={<Icon name="tag" size={20} />} label={t('filtersLabels')} onClick={() => store.go({ kind: 'filters' })} />
+          <ListCard tile="done" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} onClick={() => store.go({ kind: 'completed' })} />
         </div>
         {archived.length > 0 && (
           <>
@@ -208,7 +213,7 @@ export function BrowseView() {
             {!archCollapsed && (
               <div className="list-group">
                 {archived.map((p) => (
-                  <ListCard key={p.id} archived icon={<Icon name="archive" size={20} />} label={p.name} onClick={() => store.go({ kind: 'project', id: p.id })} />
+                  <ListCard key={p.id} archived tile="grey" icon={<Icon name="archive" size={20} />} label={p.name} onClick={() => store.go({ kind: 'project', id: p.id })} />
                 ))}
               </div>
             )}

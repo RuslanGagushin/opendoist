@@ -538,3 +538,12 @@
 - Сделано: файл OpenDoist.figcraft (Documents/FigCraft) — 24 экрана в светлой и тёмной теме, компоненты, переменные из tokens.css
 - Способ: живой DOM из Chrome на демо-данных → слои через figcraft-cli mcp --headless
 - Заметка: node_modules может отставать от package.json (не было @tauri-apps/api) — нужен npm ci
+
+* log-057 [2026-12-28] Новый вид приложения в духе Telegram
+:PROPERTIES:
+:ID: log-057
+:CREATED: [2026-12-28]
+:END:
+- Сделано: src/styles, DESIGN.md, design.json; scripts/figcraft понимает стекло и градиент ([[id:dec-026]])
+- Проверено: 24 экрана в двух темах, контраст, tsc, UI 53/53, сборка Vite
+- Скриншоты README обновлены; ревью: исправлены привязка цветов градиента в build.mjs и радиус плитки Lists

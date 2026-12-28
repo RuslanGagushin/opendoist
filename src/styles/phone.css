@@ -2,11 +2,11 @@
 .fab {
   display: none;
   position: fixed;
-  right: 16px;
-  bottom: calc(16px + var(--tabbar-h) + env(safe-area-inset-bottom));
-  width: 52px;
-  height: 52px;
-  box-shadow: var(--shadow-3);
+  right: var(--sp-3-5);
+  bottom: var(--bar-b);
+  width: var(--bar-h);
+  height: var(--bar-h);
+  box-shadow: 0 6px 24px color-mix(in srgb, #000000 16%, transparent);
   z-index: 30;
   place-items: center;
   transition: transform 0.18s var(--ease);
@@ -28,11 +28,11 @@
   .tabbar {
     display: flex;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--sp-3-5);
+    right: calc(var(--sp-3-5) + var(--bar-h) + var(--sp-2-5)); /* the add button stands beside it */
+    bottom: var(--bar-b);
     z-index: 40;
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    height: var(--bar-h);
   }
   .tabbar button {
     flex: 1;
@@ -83,12 +83,18 @@
     transition: background-color 0.18s, border-color 0.18s;
   }
   .topbar.float.condensed {
-    background: var(--bg);
-    border-bottom-color: var(--line);
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+    border-bottom-color: var(--glass-edge);
+  }
+  /* hairlines start at the title here too, over the phone's narrower gap */
+  .task-group .task::before {
+    left: 44px;
   }
   /* the stuck strip stays under the floating bar */
   .week-strip {
     top: 48px;
+    border-bottom: 0;
   }
   /* the stuck strip's own back reaches the bar, so the list never shows between them */
   .week-strip::before {
@@ -208,7 +214,8 @@
     inset: 0 auto 0 0;
     z-index: 50;
     width: min(320px, 86vw);
-    box-shadow: var(--shadow);
+    border-radius: 0 var(--r-xl) var(--r-xl) 0;
+    box-shadow: var(--float);
   }
   .sidebar.closed {
     margin-left: calc(-1 * min(320px, 86vw) - var(--sp-5));
@@ -278,8 +285,8 @@
     display: grid;
   }
   .toasts {
-    left: 12px;
-    right: 84px;
+    left: var(--sp-3-5);
+    right: var(--sp-3-5);
   }
   .scrim.sheet {
     align-items: flex-end;
@@ -350,7 +357,7 @@
     place-items: center;
     flex: 0 0 44px;
     height: 44px;
-    border-radius: var(--r-m);
+    border-radius: 50%;
     background: var(--accent-strong);
     color: var(--on-accent);
     transition: opacity 0.15s, transform 0.15s var(--ease);

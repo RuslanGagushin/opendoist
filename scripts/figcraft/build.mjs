@@ -231,13 +231,14 @@ function conv(n, d, par) {
     s.img = 1;
     s.type = 'rectangle';
   }
-  // a fade from top to bottom, the only gradient in the app
+  // a fade from top to bottom, the only kind of gradient in the app
   const fade = (b) =>
     b?.startsWith('linear-gradient(rgb') &&
     [...b.matchAll(/(rgba?\([^)]+\))(?: ([\d.]+)%)?/g)].map((q, i) => [[...q[1].match(/[\d.]+/g).map(Number), 1].slice(0, 4), q[2] ? q[2] / 100 : i]);
   const [fl, fd] = [fade(v.bgi), fade(dv.bgi)];
   // a clear stop has no colour of its own in the browser: it takes the other stop's
-  for (const g of [fl, fd]) if (g && !g[0][0][3]) g[0][0] = [...g[1][0].slice(0, 3), 0];
+  for (const g of [fl, fd])
+    if (g) for (const [i, o] of [[0, 1], [g.length - 1, g.length - 2]]) if (!g[i][0][3]) g[i][0] = [...g[o][0].slice(0, 3), 0];
   if (fl && fd) {
     s.props.fills = [{ type: 'linearGradient', from: [0.5, 0], to: [0.5, 1], stops: fl.map(([c, at]) => ({ color: h(c), position: at })) }];
     delete s.props.fill;
@@ -321,9 +322,10 @@ function conv(n, d, par) {
       grow: 0,
     });
   }
-  // paint order: z-index
+  // paint order: z-index. The desktop sidebar's only lets its shadow fall on the list: it stays first in the row
+  const order = (k) => (/^sidebar( |$)/.test(k.cls) && !isAbs(k) ? 0 : k.z || (isAbs(k) ? 0.5 : 0));
   s.kids = N.map((k, i) => [k, i])
-    .sort((a, b) => (a[0].z || (isAbs(a[0]) ? 0.5 : 0)) - (b[0].z || (isAbs(b[0]) ? 0.5 : 0)) || a[1] - b[1])
+    .sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1])
     .map((x) => x[0]);
   const plain = s.props.fill === 'none' && !s.props.fills && !s.props.stroke && !s.props.effects && !s.img && v.op === 1;
   const keep = /^(task|nav-item|btn|check|tb-pill|modal|sidebar|task-group)( |$)/.test(s.cls) || s.tag === 'button' || s.tag === 'body';

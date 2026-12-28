@@ -529,3 +529,12 @@
 - macOS-сборка получила раннер с четвёртой попытки ([[id:fact-009]])
 - Проверено: CI, 5 файлов, latest.json — 0.12.11, контрольные суммы
 - Осталось: [[id:task-048]]
+
+* log-056 [2026-12-28] Интерфейс перенесён в FigCraft
+:PROPERTIES:
+:ID: log-056
+:CREATED: [2026-12-28]
+:END:
+- Сделано: файл OpenDoist.figcraft (Documents/FigCraft) — 24 экрана в светлой и тёмной теме, компоненты, переменные из tokens.css
+- Способ: живой DOM из Chrome на демо-данных → слои через figcraft-cli mcp --headless
+- Заметка: node_modules может отставать от package.json (не было @tauri-apps/api) — нужен npm ci

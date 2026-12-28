@@ -13,6 +13,7 @@
     "test:contract": "cargo build --manifest-path src-tauri/core/Cargo.toml --example bridge && node scripts/contract.mjs",
     "test:ui": "node scripts/ui-tests.mjs",
     "icons": "npx --yes electron@45 scripts/render-icons.cjs",
+    "figcraft": "node scripts/figcraft/index.mjs",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "node scripts/release.mjs build",

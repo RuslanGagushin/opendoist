@@ -50,7 +50,7 @@ const grab = (b, base) => {
   return o;
 };
 const L0 = grab(blk(':root {'), {}),
-  D0 = grab(blk(":root[data-theme='dark']"), L0);
+  D0 = grab(blk(":root[data-theme='dark'] {"), L0);
 const res = (o, v) => (v.startsWith('var(') ? res(o, o[v.slice(6, -1)]) : v);
 const hx = (v) => {
   if (v[0] === '#') return v.toLowerCase();
@@ -148,7 +148,7 @@ function text(n, d, par) {
     hh = multi ? Math.round((n.r.h - n.lh0) / lh + 1) * lh : lh;
   const pr = par?.r;
   const trunc = !multi && pr && n.r.x + n.r.w > pr.x + pr.w + 0.9 && (f.ell || par.v?.clip);
-  const st = `${f.fs}/${f.fw}/${lh}/${r2(f.ls)}/${f.tt}`;
+  const st = `${f.fs}/${f.fw}/${lh}/${r2(f.ls)}/${f.tt}` + (/^Inter/.test(f.ff) ? '' : '/' + f.ff);
   const s = {
     type: 'text',
     name: n.t.slice(0, 40),
@@ -160,7 +160,7 @@ function text(n, d, par) {
     mode: multi ? 'height' : trunc ? 'truncate' : 'hug',
     st,
     props: {
-      fontFamily: 'Inter',
+      fontFamily: /^Inter/.test(f.ff) ? 'Inter' : f.ff,
       fontWeight: f.fw,
       fontSize: f.fs,
       lineHeight: lh,
@@ -172,7 +172,7 @@ function text(n, d, par) {
       ...(f.tn && { features: { tnum: true } }),
     },
   };
-  if (!styles.has(st)) styles.set(st, { fs: f.fs, fw: f.fw, lh, ls: r2(f.ls), tt: f.tt });
+  if (!styles.has(st)) styles.set(st, { fs: f.fs, fw: f.fw, lh, ls: r2(f.ls), tt: f.tt, ff: /^Inter/.test(f.ff) ? '' : f.ff + ' ' });
   if (multi && pr) {
     s.x = pr.x + (par.v?.pl ?? 0);
     if (par.padL != null) s.x = par.padL;
@@ -231,6 +231,23 @@ function conv(n, d, par) {
     s.img = 1;
     s.type = 'rectangle';
   }
+  // a fade from top to bottom, the only gradient in the app
+  const fade = (b) =>
+    b?.startsWith('linear-gradient(rgb') &&
+    [...b.matchAll(/(rgba?\([^)]+\))(?: ([\d.]+)%)?/g)].map((q, i) => [[...q[1].match(/[\d.]+/g).map(Number), 1].slice(0, 4), q[2] ? q[2] / 100 : i]);
+  const [fl, fd] = [fade(v.bgi), fade(dv.bgi)];
+  // a clear stop has no colour of its own in the browser: it takes the other stop's
+  for (const g of [fl, fd]) if (g && !g[0][0][3]) g[0][0] = [...g[1][0].slice(0, 3), 0];
+  if (fl && fd) {
+    s.props.fills = [{ type: 'linearGradient', from: [0.5, 0], to: [0.5, 1], stops: fl.map(([c, at]) => ({ color: h(c), position: at })) }];
+    delete s.props.fill;
+    s.name = 'Fade';
+    // a colour that is the same in both themes and is no token stays as it is
+    fl.forEach(([c], i) => {
+      const p = paint(c, fd[i]?.[0], 'fill', 'fade');
+      if (p?.$var) s.binds.push([`fills/0/stops/${i}/color`, p.$var]);
+    });
+  }
   let ring = null;
   const sh = [];
   v.sh.forEach((q, i) => {
@@ -262,6 +279,7 @@ function conv(n, d, par) {
       return { type: q.inset ? 'innerShadow' : 'dropShadow', color: h(q.c), offset: [q.x, q.y], radius: q.b, spread: q.s };
     });
   }
+  if (v.bf) (s.props.effects ??= []).push({ type: 'backgroundBlur', radius: v.bf });
   if (v.rad.some(Boolean)) {
     const m = Math.min(n.r.w, n.r.h) / 2,
       q = v.rad.map((x) => r2(Math.min(x, m)));
@@ -307,15 +325,21 @@ function conv(n, d, par) {
   s.kids = N.map((k, i) => [k, i])
     .sort((a, b) => (a[0].z || (isAbs(a[0]) ? 0.5 : 0)) - (b[0].z || (isAbs(b[0]) ? 0.5 : 0)) || a[1] - b[1])
     .map((x) => x[0]);
-  const plain = s.props.fill === 'none' && !s.props.stroke && !s.props.effects && !s.img && v.op === 1;
+  const plain = s.props.fill === 'none' && !s.props.fills && !s.props.stroke && !s.props.effects && !s.img && v.op === 1;
   const keep = /^(task|nav-item|btn|check|tb-pill|modal|sidebar|task-group)( |$)/.test(s.cls) || s.tag === 'button' || s.tag === 'body';
   if (plain && !keep && s.kids.length === 1) {
     const k = s.kids[0];
     const same = Math.abs(k.w - s.w) < 1.2 && Math.abs(k.h - s.h) < 1.2;
     if (k.type === 'text' && s.pos !== 'absolute' && s.pos !== 'fixed' && (k.mode !== 'hug' || s.grow || same || Math.abs(k.w - s.w) < 1.2)) {
-      if (s.grow) {
+      if (s.grow && s.w > k.w + 4) {
         k.grow = s.grow;
-        if (k.mode === 'hug') {
+        if (k.mode === 'hug' && k.props.textAlign === 'center') {
+          const room = Math.max(0, Math.min(k.x - s.x, s.x + s.w - k.x - k.w));
+          k.x -= room;
+          k.w += room * 2;
+          k.mode = 'truncate';
+          k.grow = 0;
+        } else if (k.mode === 'hug') {
           k.w = s.x + s.w - k.x;
           k.mode = 'truncate';
         }
@@ -575,7 +599,7 @@ async function finish(roots) {
   for (const root of roots)
     all(root, (s) => {
       if (s.img && s.id) post.push({ command: 'image.place', params: { path: OUT + '/icon.png', target: s.id, mode: 'fill' } });
-      (s.binds ?? []).forEach(([i, v]) => s.id && post.push({ command: 'variable.bind', params: { ids: [s.id], field: `effects/${i}/color`, variable: v } }));
+      (s.binds ?? []).forEach(([i, v]) => s.id && post.push({ command: 'variable.bind', params: { ids: [s.id], field: typeof i === 'string' ? i : `effects/${i}/color`, variable: v } }));
       s.kids?.forEach((k, i) => k.type === 'instance' && inst.push([k, s, i]));
     });
   const ids = await batches(
@@ -629,6 +653,17 @@ async function finish(roots) {
   await batches(post);
 }
 // ---- run
+// a bar fixed over the list is drawn by its z-index beside the list, not inside it
+const lift = (s) => {
+  if (s.cls === 'main') {
+    const up = [];
+    const take = (n) => {
+      n.kids = n.kids?.filter((k) => (k.pos === 'fixed' && k.z ? (up.push(k), false) : (take(k), true)));
+    };
+    s.kids.forEach(take);
+    if (up.length) s.kids = [...s.kids, ...up].sort((a, b) => (a.z || 0) - (b.z || 0));
+  } else s.kids?.forEach(lift);
+};
 const load = (n) => {
   const c = JSON.parse(readFileSync(`${CAP}/${n}.json`));
   const s = conv(c.light, c.dark);
@@ -637,6 +672,7 @@ const load = (n) => {
   s.pos = 'static';
   s.props.clip = true;
   mark(s);
+  lift(s);
   layout(s);
   sizing(s);
   componentize(s);
@@ -783,7 +819,7 @@ for (const [pname, set, W, H, cols] of [
     if (!o) continue;
     if (!o.id) {
       const w = { 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold' }[o.fw];
-      o.name = `${o.fs}/${w}/${o.lh}${o.tt === 'uppercase' ? ' caps' : ''}${o.ls ? ' ' + o.ls : ''}`;
+      o.name = `${o.ff}${o.fs}/${w}/${o.lh}${o.tt === 'uppercase' ? ' caps' : ''}${o.ls ? ' ' + o.ls : ''}`;
       o.id = (await m.cmd('style.create', { type: 'text', name: o.name, from: ids[0] })).id;
     }
     await m.cmd('style.apply', { ids, style: o.id });

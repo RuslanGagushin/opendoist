@@ -51,10 +51,11 @@
   const f = parseFloat;
   const vis = (cs, r) => ({
     bg: col(cs.backgroundColor),
-    bgi: cs.backgroundImage !== 'none' ? cs.backgroundImage.slice(0, 200) : undefined,
+    bgi: cs.backgroundImage !== 'none' ? cs.backgroundImage.replace(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/g, (_, r, g, b, a) => `rgba(${[r, g, b].map((x) => Math.round(x * 255)).join(', ')}, ${a ?? 1})`).slice(0, 200) : undefined,
     bw: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(f),
     bc: [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor].map(col),
     bs: cs.borderTopStyle,
+    bf: +(cs.backdropFilter?.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0) || undefined,
     rad: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) =>
       v.includes('%') ? (f(v) / 100) * Math.min(r.w, r.h) : f(v),
     ),
@@ -66,6 +67,7 @@
     c: col(cs.color),
     fs: f(cs.fontSize),
     fw: +cs.fontWeight,
+    ff: cs.fontFamily.split(',')[0].replace(/"/g, ''),
     lh: cs.lineHeight === 'normal' ? f(cs.fontSize) * 1.21 : f(cs.lineHeight),
     ls: f(cs.letterSpacing) || 0,
     ta: cs.textAlign,
@@ -89,11 +91,11 @@
     if (cs.content === 'none' || cs.content === 'normal' || cs.display === 'none') return null;
     if (+cs.opacity === 0) return null;
     const tx = /^"(.+)"$/.exec(cs.content);
-    if (tx && cs.position === 'static' && cs.display === 'inline') {
+    if (tx && cs.position === 'static' && (cs.display === 'inline' || /flex/.test(getComputedStyle(el).display))) {
       const e = el.getBoundingClientRect(),
         fo = font(cs),
         g = document.createElement('canvas').getContext('2d');
-      g.font = `${fo.fw} ${fo.fs}px "Inter Variable"`;
+      g.font = `${fo.fw} ${fo.fs}px "${fo.ff}"`;
       const w = g.measureText(tx[1]).width;
       return {
         k: 'text',
@@ -212,7 +214,7 @@
           const px = r.x + (tag === 'select' ? 4 : 0) + f(cs.paddingLeft) + f(cs.borderLeftWidth),
             w = r.w - f(cs.paddingLeft) - f(cs.paddingRight) - f(cs.borderLeftWidth) * 2;
           const cw = document.createElement('canvas').getContext('2d');
-          cw.font = `${fo.fw} ${fo.fs}px "Inter Variable"`;
+          cw.font = `${fo.fw} ${fo.fs}px "${fo.ff}"`;
           const tw = cw.measureText(t).width;
           const lines = tag === 'textarea' ? Math.max(1, Math.round((el.scrollHeight - f(cs.paddingTop) - f(cs.paddingBottom)) / fo.lh)) : 1;
           const h = lines * fo.lh;
@@ -243,7 +245,7 @@
       v.bw = [0, 0, 0, 0];
       v.sh = [];
     }
-    const paint = v.bg || v.bgi || v.sh.length || v.bw.some((q, i) => q && v.bc[i]);
+    const paint = v.bg || v.bf || v.bgi || v.sh.length || v.bw.some((q, i) => q && v.bc[i]);
     if (!paint && !kids.length) return null;
     return { ...base, k: 'box', v, flex: ff(cs), mask: cs.maskImage !== 'none' ? 1 : undefined, kids, type: el.type };
   };

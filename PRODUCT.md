@@ -8,7 +8,7 @@ web
 
 ## Users
 
-The author first: the everyday user of their own OpenDoist build on Windows, macOS and Android. The same client is shared with other people who run a self-hosted OpenTodo server and want a desktop and phone client for it. No wider audience, and no commercial user base, has been claimed.
+The author first: the everyday user of their own OpenDoist build on Windows, macOS, Linux (Omarchy) and Android. The same client is shared with other people who run a self-hosted OpenTodo server and want a desktop and phone client for it. No wider audience, and no commercial user base, has been claimed.
 
 ## Product Purpose
 
@@ -21,9 +21,9 @@ A personal, independent client, not a commercial competitor to the official Open
 ## Operating Context
 
 - The user runs their own OpenTodo server, usually on a home network or localhost, and connects by server address with email/password (client-issued token, 2FA) or a pre-issued API token.
-- One React build ships through Tauri (Rust) on Windows, macOS and Android, and through Vite for browser development. The native side adds system notifications, the Android home-screen widget and system bars.
+- One React build ships through Tauri (Rust) on Windows, macOS, Linux (Omarchy) and Android, and through Vite for browser development. The native side adds system notifications, the Android home-screen widget and system bars.
 - Work happens online and offline. The app polls every 30 s on screen and every 5 min while hidden, and refreshes on focus and network recovery.
-- Reminders and notifications are part of daily use: the desktop app shows them even with the window closed (tray on Windows, Dock on macOS, Done/Snooze actions), Android schedules system alarms for the next seven days without a push service.
+- Reminders and notifications are part of daily use: the desktop app shows them even with the window closed (tray on Windows and Linux, Dock on macOS, Done/Snooze actions), Android schedules system alarms for the next seven days without a push service.
 - The interface language is English; the README and project explanation are in Russian.
 - Releases are built in GitHub Actions and installed from GitHub releases; the installed desktop app updates itself from those releases.
 

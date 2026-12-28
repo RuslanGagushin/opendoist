@@ -15,6 +15,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
+[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-x86__64-1793D1?logo=archlinux&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
 [![Android](https://img.shields.io/badge/Android-6.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/RuslanGagushin/opendoist/releases/latest)
 
 [**Download**](https://github.com/RuslanGagushin/opendoist/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Development](#development)
@@ -28,7 +29,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 - **Plan your day.** Use Inbox, Today, Upcoming, and a month calendar. Organize projects into sections and switch between list and board views.
 - **Add tasks quickly.** Press `Q` and type something like `Review draft tomorrow 5pm p1 @focus`. OpenDoist highlights the date, priority, and label it recognizes.
 - **Work offline.** New tasks and edits appear immediately on your device. The client sends them in order when you reconnect.
-- **Set reminders.** Get notifications on Windows, macOS, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
+- **Set reminders.** Get notifications on Windows, macOS, Linux, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
 - **Use the keyboard.** Search, navigate, edit, select multiple tasks, and apply bulk actions. Press `?` to see all shortcuts.
 
 ## Screenshots
@@ -58,6 +59,7 @@ Download the file for your platform from the [latest release](https://github.com
 | --- | --- | --- |
 | Windows x64 | `OpenDoist-Setup-<version>.exe` | Run the installer. |
 | macOS, Apple silicon | `OpenDoist-<version>-arm64.dmg` | Open the disk image and drag OpenDoist into Applications. |
+| Arch Linux, Omarchy, x86_64 | `OpenDoist-<version>-x86_64.pkg.tar.zst` | Download the file and run `sudo pacman -U` with it. pacman does not take it straight from the web address, since the package has no PGP signature. |
 | Android 6.0+, 64-bit | `OpenDoist-<version>.apk` | Open the APK on your phone and allow installs from that source if Android prompts you. |
 
 On first launch, enter your [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) server address and sign in with your email and password. OpenDoist supports two-factor authentication and creates an API token when you sign in. You can also paste an existing token from **Settings → Integrations → API tokens** on your server.
@@ -68,7 +70,7 @@ One React codebase runs in every environment.
 
 | Environment | Shell | HTTP transport |
 | --- | --- | --- |
-| Windows, macOS, Android | Tauri 2 (`src-tauri/`), with the Android widget and alarms in Java | `reqwest` in Rust (`src-tauri/core`), with no CORS restrictions or `Origin` header |
+| Windows, macOS, Linux, Android | Tauri 2 (`src-tauri/`), with the Android widget and alarms in Java | `reqwest` in Rust (`src-tauri/core`), with no CORS restrictions or `Origin` header |
 | Browser (development) | Vite | Dev server proxy (`/__ot` in `vite.config.ts`) |
 
 The client follows OpenTodo's **REST-only** integration. It authenticates with a bearer token, sends an `Idempotency-Key` on create requests, and uses `POST /api/v1/quick-add/parse` to parse quick-add text. [OpenTodo client guide](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/build-a-client.md)
@@ -160,7 +162,7 @@ You need [Rust and Tauri's other prerequisites](https://v2.tauri.app/start/prere
 
 ```powershell
 npm run desktop:dev     # Run the desktop app with live reload
-npm run desktop:build   # Installer or DMG in release/ (Windows and macOS each build their own)
+npm run desktop:build   # Installer, DMG or pacman package in release/ (each system builds its own)
 npm run android:dev     # Run on a connected phone or an emulator
 npm run android:build   # APK in src-tauri/gen/android/app/build/outputs/apk/
 npm run icons           # Draw the icons again
@@ -169,18 +171,20 @@ cd src-tauri; cargo test --workspace
 
 - `src-tauri/src` is the app's own side: window, tray, reminders, updates, and the encrypted session. `src-tauri/core` holds what needs no window, such as HTTP. The page reaches them through `window.otNative` (`src/lib/tauri.ts`).
 - `src-tauri/gen/android` is the Android project. The widget, the reminder alarms, and the Keystore are Java code there.
+- `src-tauri/linux` has what the Arch Linux package is made of. Building it needs `base-devel`, `rust`, `npm`, `webkit2gtk-4.1`, and `libayatana-appindicator`. In a build made with the update key, `release/` also has a `.sig` file for the app: move it away before `pacman -U`, which takes it for a PGP signature.
 - After a build, `./gradlew testX86_64DebugUnitTest` in that folder runs the Android unit tests.
 
 The app supports 64-bit phones and tablets with Android 6.0 and later. The manifest allows plain HTTP through `usesCleartextTraffic` for servers on a home network.
 
 ## GitHub Actions builds
 
-Every push to `main` that changes the app runs three jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
+Every push to `main` that changes the app runs four jobs in parallel in the [Build apps workflow](.github/workflows/build.yml).
 
 | Job | Runner | Output |
 | --- | --- | --- |
 | Windows installer | `windows-latest` | `OpenDoist-Setup-<version>.exe` (x64) and its update signature |
 | macOS disk image (Apple silicon) | `macos-latest` | `OpenDoist-<version>-arm64.dmg` and, for updates, `.app.tar.gz` with its signature |
+| Arch Linux package | `archlinux` container | `OpenDoist-<version>-x86_64.pkg.tar.zst` and its update signature |
 | Android APK | `ubuntu-latest` | `OpenDoist-<commit>.apk` |
 
 Downloads are available for 30 days under **Actions → Build apps → select a run → Artifacts**. Each commit's build runs to completion independently of later pushes. You can also run **Build apps** manually. On other branches it makes previews without any of the keys below.
@@ -208,7 +212,7 @@ With no signing secrets for a platform, its Actions artifacts are marked `previe
 
 ### Update key
 
-In-app updates on Windows and macOS are signed with an Ed25519 key, separate from the certificates above. Save its base64-encoded PEM as the GitHub Actions secret `MACOS_UPDATE_PRIVATE_KEY`. The name is from the time when only macOS used it.
+In-app updates on Windows, macOS, and Linux are signed with an Ed25519 key, separate from the certificates above. Save its base64-encoded PEM as the GitHub Actions secret `MACOS_UPDATE_PRIVATE_KEY`. The name is from the time when only macOS used it.
 
 ```sh
 umask 077
@@ -222,7 +226,7 @@ Keep the private key backed up outside the repository. Installed apps accept onl
 
 The [Release workflow](.github/workflows/release.yml) publishes artifacts from an existing `main` build.
 
-1. Push the changes to `main`. **Build apps** produces the installers and APK.
+1. Push the changes to `main`. **Build apps** produces the installers, the Linux package, and the APK.
 2. Tag the built commit with the version number. The annotated tag message becomes the release notes.
 
    ```powershell
@@ -232,7 +236,7 @@ The [Release workflow](.github/workflows/release.yml) publishes artifacts from a
 
 Instead of pushing a tag, you can run **Release** by hand with the version tag, the commit, and the release notes. It creates the tag when the commit is on `main` and `package.json` there has the same version.
 
-**Release** takes the Windows installer, Apple silicon DMG, Android APK, and update files from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
+**Release** takes the Windows installer, Apple silicon DMG, Linux package, Android APK, and update files from one successful **Build apps** run for the tagged commit. It names the files using the tag version. The APK must be marked `signed`. Windows and macOS also accept `preview` artifacts. Unsigned Windows and macOS builds may trigger SmartScreen or Gatekeeper warnings. The **Contract tests** workflow must have passed on the same commit; its “latest” job only warns. If you push the tag while either is running, the release publishes once both succeed.
 
 The app version, including Android's `versionName`, installer versions, and the update feeds, comes from `package.json`. Bump it before pushing the commit you plan to tag, for example with `npm version 0.8.0 --no-git-tag-version`. Release requires the tag to match the app version so installed apps can find the update. CI sets the Android `versionCode` to 10000 plus the **Build apps** run number so each new APK can upgrade the previous one.
 
@@ -242,8 +246,9 @@ For an existing tag, select **Actions → Release → Run workflow**. If the art
 
 The installed app checks GitHub Releases 20 seconds after launch. If a newer version is available, a notification appears. Use **Settings → Updates** to download and restart, check manually, see download progress, or find the current version.
 
-- Updates work in installed Windows and macOS builds made with the update key and in release-signed APKs. Other builds and the browser do not update themselves.
+- Updates work in installed Windows, macOS, and Linux builds made with the update key and in release-signed APKs. Other builds and the browser do not update themselves.
 - The app checks the signature of the download before offering **Restart and install**. Quitting normally does not install it.
+- On Linux, pacman installs the update, so the desktop asks for your password (through `pkexec`).
 - On Android, **Install** opens the system installer, which asks you to confirm. The first time, Android also asks you to allow OpenDoist to install apps. Android accepts only an APK signed with the same key as the installed app.
 - **Release** publishes `latest.json` for the app.
 
@@ -262,6 +267,7 @@ The home screen widget lives in `src-tauri/gen/android/app/src/main/java/app/ope
 - Use **Reminders** in Quick Add or task details to set a reminder when a task is due, 10 or 30 minutes before, 1 or 2 hours before, a day before, or at a specific date and time. The server syncs reminders across devices. Offline changes go into the outbox.
 - The client reports the device's time zone to the server and calculates relative reminders from the task's due date and time. It uses 09:00 local time for tasks with a date only.
 - **Windows and macOS.** The app shows system notifications even when the window is closed. The app stays in the Windows system tray or macOS Dock. Click a notification to open the task. On macOS, notifications also offer **Done** and **Snooze 10 min**. Settings include **Keep running in the background** and **Open at login**. If the computer slept through a reminder, it shows on wake if it is less than six hours late.
+- **Linux.** The app stays in the tray, for example in Waybar, and has the same two settings. A reminder stays on the screen until you use or dismiss it. Click it to open the task. **Done** and **Snooze 10 min** are among the notification's actions: buttons on some desktops, a menu in mako.
 - **Android.** The phone schedules local alarms for the next seven days. Notifications offer **Done**, which completes the task directly, **Snooze 10 min**, and **Dismiss**. The app fetches reminders from other devices in the background once an hour and reschedules alarms after reboot. Android 13 and later ask for notification permission when you first set a reminder. On Android 14 and later, notifications may arrive a few minutes late without **Alarms & reminders** permission. App settings link to the relevant system page.
 
 ## Known limitations
@@ -269,5 +275,5 @@ The home screen widget lives in `src-tauri/gen/android/app/src/main/java/app/ope
 - The server's natural-language parser supports English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, and Turkish. Russian date phrases are currently unsupported.
 - Sending comments requires a network connection.
 - Fields from end-to-end encrypted accounts arrive as `enc:v1:…` and cannot currently be decrypted in OpenDoist.
-- The API token is encrypted with DPAPI on Windows and Android Keystore on Android. On macOS and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
+- The API token is encrypted with DPAPI on Windows and Android Keystore on Android. On macOS, Linux, and in the browser it stays in `localStorage`: macOS ties its Keychain to the app's signature, which preview builds do not keep between versions.
 - Query-based filters and attachments are currently unsupported.

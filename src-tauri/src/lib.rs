@@ -56,13 +56,20 @@ const HIDDEN: &str = "--hidden";
 pub fn run() {
     use tauri_plugin_autostart::MacosLauncher;
 
+    // WebKitGTK ends with "Error 71 (Protocol error)" on Wayland with Nvidia's driver:
+    // https://v2.tauri.app/develop/debug/linux-graphics/. No other thread runs yet.
+    #[cfg(target_os = "linux")]
+    if std::path::Path::new("/sys/module/nvidia").exists() && std::env::var_os("__NV_DISABLE_EXPLICIT_SYNC").is_none() {
+        std::env::set_var("__NV_DISABLE_EXPLICIT_SYNC", "1");
+    }
+
     let builder = tauri::Builder::default()
         // First, so that a second start only brings up the running app.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| window::show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_plugin_notification::init());
 
     builder

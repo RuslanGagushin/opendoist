@@ -173,6 +173,51 @@ jobs:
           cargo clean --release -p opendoist -p opendoist-core
           rm -rf target/release/bundle
 
+  linux:
+    name: Arch Linux package
+    if: inputs.platform != 'android'
+    runs-on: ubuntu-latest
+    # Built against the libraries it will run with, and makepkg is at home here.
+    container: archlinux:latest
+    timeout-minutes: 30
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.cache/cargo
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git libayatana-appindicator nodejs npm rust webkit2gtk-4.1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Compiled dependencies, as above. Its own key: the Android job runs on Linux too.
+      - id: rustc
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .cache/cargo/registry
+            src-tauri/target
+          key: rust-arch-${{ steps.rustc.outputs.version }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'src-tauri/core/Cargo.toml') }}
+      - name: Package
+        shell: bash
+        env:
+          UPDATE_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
+        run: |
+          # makepkg refuses to run as root.
+          useradd -m builder
+          chown -R builder .
+          runuser -u builder -- env HOME=/home/builder bash -c 'npm ci && npm run desktop:build'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenDoist-linux-${{ github.sha }}
+          # The package and its signature for in-app updates.
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Leave only the dependencies for the cache
+        working-directory: src-tauri
+        run: |
+          cargo clean --release -p opendoist -p opendoist-core
+          rm -rf target/makepkg
+
   android:
     name: Android APK
     runs-on: ubuntu-latest

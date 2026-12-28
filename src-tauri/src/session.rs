@@ -1,6 +1,6 @@
 //! The signed-in session, in a file encrypted for this Windows account. Not on macOS: the Keychain
 //! ties its key to the app's signature, and builds signed ad hoc would lose it after every
-//! update. There the page keeps using localStorage.
+//! update. There, and on Linux, the page keeps using localStorage.
 use serde::Serialize;
 use tauri::AppHandle;
 

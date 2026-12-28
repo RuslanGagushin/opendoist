@@ -72,6 +72,17 @@ mod desktop {
     const LIGHT: Color = Color(0xf2, 0xf2, 0xf7, 0xff);
     const DARK: Color = Color(0x00, 0x00, 0x00, 0xff);
 
+    /// The desktop layout starts at 768 px; under it the app is the phone layout, made for touch.
+    /// A tiling window manager on Linux gives a window any width, and one told to be wider is cut off.
+    const MIN_WIDTH: f64 = if cfg!(target_os = "linux") { 360.0 } else { 768.0 };
+
+    /// Whether the compositor tiles windows, which then have no title bar of their own.
+    #[cfg(target_os = "linux")]
+    fn tiling() -> bool {
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_lowercase();
+        desktop.split(':').any(|d| matches!(d, "hyprland" | "sway" | "niri" | "river" | "i3"))
+    }
+
     /// Gives the window the background of the theme in use.
     pub fn paint(app: &AppHandle) {
         let Some(window) = app.get_webview_window(MAIN) else { return };
@@ -87,8 +98,7 @@ mod desktop {
         let builder = builder
             .title(&app.package_info().name)
             .inner_size(1200.0, 800.0)
-            // The desktop layout starts at 768 px; under it the app is the phone layout, made for touch.
-            .min_inner_size(768.0, 500.0)
+            .min_inner_size(MIN_WIDTH, 500.0)
             .center()
             .visible(false) // until it has its colour
             .background_color(LIGHT)
@@ -101,6 +111,8 @@ mod desktop {
         let builder = builder.additional_browser_args(
             "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-renderer-backgrounding",
         );
+        #[cfg(target_os = "linux")]
+        let builder = builder.decorations(!tiling());
         let window = builder.build()?;
         paint(app);
         if visible {

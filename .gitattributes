@@ -1,0 +1,2 @@
+# makepkg and the desktop read these as they are.
+src-tauri/linux/* text eol=lf

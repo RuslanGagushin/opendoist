@@ -200,11 +200,38 @@ mod platform {
             Ok(())
         }
 
+        #[cfg(target_os = "linux")]
+        pub fn install(self, app: &AppHandle) -> Result<(), String> {
+            pacman(app, &self.installer)?;
+            app.restart()
+        }
+
+        #[cfg(not(target_os = "linux"))]
         pub fn install(self, app: &AppHandle) -> Result<(), String> {
             // On Windows this ends the app: the installer replaces it and starts it again.
             self.update.install(self.installer).map_err(|e| e.to_string())?;
             app.restart()
         }
+    }
+
+    /// The release's package, given to pacman: the desktop asks for the password.
+    #[cfg(target_os = "linux")]
+    fn pacman(app: &AppHandle, package: &[u8]) -> Result<(), String> {
+        use std::{fs, process::Command};
+        use tauri::Manager;
+
+        let folder = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+        fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        let file = folder.join("update.pkg.tar.zst");
+        fs::write(&file, package).map_err(|e| e.to_string())?;
+        let run = Command::new("pkexec").args(["pacman", "-U", "--noconfirm"]).arg(&file).output();
+        let _ = fs::remove_file(&file);
+        let run = run.map_err(|e| format!("pkexec: {e}"))?;
+        if run.status.success() {
+            return Ok(());
+        }
+        let said = String::from_utf8_lossy(&run.stderr);
+        Err(said.lines().last().unwrap_or("pacman did not install the update").to_string())
     }
 }
 

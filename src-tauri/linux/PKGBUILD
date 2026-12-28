@@ -1,0 +1,25 @@
+# The Arch Linux package of the program that `tauri build` just made. scripts/release.mjs runs
+# makepkg here and sets OPENDOIST_ROOT (the repository) and OPENDOIST_VERSION.
+pkgname=opendoist
+pkgver=${OPENDOIST_VERSION//-/_}
+pkgrel=1
+pkgdesc='Client for an OpenTodo server'
+arch=('x86_64')
+url='https://github.com/RuslanGagushin/opendoist'
+license=('LicenseRef-custom')
+# libayatana-appindicator is the tray icon, loaded as the app starts.
+depends=('gcc-libs' 'glibc' 'gtk3' 'hicolor-icon-theme' 'libayatana-appindicator' 'webkit2gtk-4.1')
+optdepends=('polkit: updates from within the app'
+            'xdg-utils: opening links in the browser')
+options=('!strip' '!debug')
+
+package() {
+  local tauri="$OPENDOIST_ROOT/src-tauri"
+  install -Dm755 "$tauri/target/release/opendoist" "$pkgdir/usr/bin/opendoist"
+  install -Dm644 "$tauri/linux/opendoist.desktop" "$pkgdir/usr/share/applications/opendoist.desktop"
+  local size file
+  for size in 32:32x32 128:128x128 256:128x128@2x; do
+    file="$pkgdir/usr/share/icons/hicolor/${size%%:*}x${size%%:*}/apps/opendoist.png"
+    install -Dm644 "$tauri/icons/${size#*:}.png" "$file"
+  done
+}

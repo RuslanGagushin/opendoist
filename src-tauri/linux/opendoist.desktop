@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenDoist
+GenericName=Task manager
+Comment=Tasks from your OpenTodo server
+Exec=opendoist
+Icon=opendoist
+StartupWMClass=opendoist
+Categories=Office;ProjectManagement;
+Keywords=todo;tasks;reminders;
+StartupNotify=true

@@ -158,6 +158,7 @@ jobs:
                   | first;
                 "OpenDoist-android-signed-\($sha)" as $android
               | select($names | index($android))
+              | select($names | index("OpenDoist-linux-\($sha)"))
               | [desktop("windows"), desktop("macos")]
               | select(length == 2) | @tsv
             ' <<<"$artifacts"); then
@@ -174,7 +175,7 @@ jobs:
             echo "::notice::Build ${SHA::7} is still running. The release will be retried when it succeeds."
             exit 0
           fi
-          echo "::error::No successful main build of ${SHA::7} with both desktop artifacts and a signed Android APK."
+          echo "::error::No successful main build of ${SHA::7} with the Windows, macOS and Linux artifacts and a signed Android APK."
           exit 1
 
       - name: Check that the tests passed on this commit
@@ -214,6 +215,7 @@ jobs:
           gh run download "$RUN" --dir artifacts \
             --name "$WINDOWS" \
             --name "$MACOS" \
+            --name "OpenDoist-linux-$SHA" \
             --name "OpenDoist-android-signed-$SHA"
           mkdir out
           # The build names files after package.json; the release names them after the tag.
@@ -227,11 +229,13 @@ jobs:
           }
           one "artifacts/$WINDOWS/OpenDoist-Setup-*.exe" "out/OpenDoist-Setup-$VERSION.exe"
           one "artifacts/$MACOS/OpenDoist-*-arm64.dmg" "out/OpenDoist-$VERSION-arm64.dmg"
+          one "artifacts/OpenDoist-linux-$SHA/OpenDoist-*-x86_64.pkg.tar.zst" "out/OpenDoist-$VERSION-x86_64.pkg.tar.zst"
           one "artifacts/OpenDoist-android-signed-$SHA/OpenDoist-*.apk" "out/OpenDoist-$VERSION.apk"
           # What in-app updates install, with signatures (the secret MACOS_UPDATE_PRIVATE_KEY).
           one "artifacts/$WINDOWS/OpenDoist-Setup-*.exe.sig" "out/OpenDoist-Setup-$VERSION.exe.sig"
           one "artifacts/$MACOS/OpenDoist-*-arm64.app.tar.gz" "out/OpenDoist-$VERSION-arm64.app.tar.gz"
           one "artifacts/$MACOS/OpenDoist-*-arm64.app.tar.gz.sig" "out/OpenDoist-$VERSION-arm64.app.tar.gz.sig"
+          one "artifacts/OpenDoist-linux-$SHA/OpenDoist-*-x86_64.pkg.tar.zst.sig" "out/OpenDoist-$VERSION-x86_64.pkg.tar.zst.sig"
           node scripts/release.mjs feeds out "$VERSION"
           rm out/*.sig # latest.json has them
 

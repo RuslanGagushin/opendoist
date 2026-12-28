@@ -188,3 +188,14 @@
 - Итог — .cache/figcraft/out/OpenDoist.figcraft; с путём — ещё и копия (существующий файл не перезаписывает)
 - Нужны Chrome, FigCraft, свежий npm ci и сервер из .cache/opentodo (или OPENTODO_BIN)
 - Новый экран: шаг в capture.mjs и имя в списках build.mjs
+
+* fact-015 Проверка Linux-клиента с Windows: временный Arch в WSL
+:PROPERTIES:
+:ID: fact-015
+:CREATED: [2026-12-28]
+:SOURCE: code
+:CONFIDENCE: high
+:END:
+- wsl --install archlinux --name X --location DIR --no-launch; затем pacman-key --init и --populate
+- Рабочий стол: sway с WLR_BACKENDS=headless WLR_RENDERER=pixman; управление через WebKitWebDriver (пакет webkitgtk-6.0) с TAURI_WEBVIEW_AUTOMATION=true
+- Файл .sig рядом с пакетом pacman принимает за подпись PGP и отказывает

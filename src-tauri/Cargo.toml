@@ -27,14 +27,18 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
 
-[target.'cfg(not(any(windows, target_os = "android")))'.dependencies]
-tauri-plugin-notification = "2"
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4"
+# OpenSSL goes into the program: Arch may move to a new major version at any update of the system,
+# and the program would not start until it is built anew. The certificates are still the system's.
+native-tls = { version = "0.2", features = ["vendored"] }
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.8"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-notification = "2"
 block2 = "0.6"
 objc2 = "0.6"
 objc2-foundation = "0.3"

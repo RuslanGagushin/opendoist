@@ -85,8 +85,12 @@ function tauriKeys(key) {
   };
 }
 
+/** The package for Arch Linux. */
+const arch = (released) => `${productName}-${released}-x86_64.pkg.tar.zst`;
+
 function build(args) {
   const config = {};
+  const linux = process.platform === 'linux';
   const env = { ...process.env };
   delete env.UPDATE_PRIVATE_KEY;
   if (process.env.UPDATE_PRIVATE_KEY) {
@@ -104,8 +108,14 @@ function build(args) {
     };
   }
   const tauri = join(root, 'node_modules/@tauri-apps/cli/tauri.js');
-  const run = spawnSync(process.execPath, [tauri, 'build', '--config', JSON.stringify(config), ...args, '--', '--locked'], { cwd: root, env, stdio: 'inherit' });
-  if (run.status !== 0) process.exit(run.status ?? 1);
+  const run = (program, given, options) => {
+    const { status, error } = spawnSync(program, given, { cwd: root, env, stdio: 'inherit', ...options });
+    if (error) console.error(error.message);
+    if (status !== 0) process.exit(status ?? 1);
+  };
+  // Linux has a package for Arch instead of Tauri's own: an AppImage brings along a WebKitGTK from
+  // another system, which often fails on Wayland.
+  run(process.execPath, [tauri, 'build', ...(linux ? ['--no-bundle'] : []), '--config', JSON.stringify(config), ...args, '--', '--locked']);
 
   // Under the names the releases have.
   const out = join(root, 'release');
@@ -118,6 +128,16 @@ function build(args) {
   take(`nsis/${productName}_${version}_x64-setup.exe`, `${productName}-Setup-${version}.exe`);
   take(`dmg/${productName}_${version}_aarch64.dmg`, `${productName}-${version}-arm64.dmg`);
   take(`macos/${productName}.app.tar.gz`, `${productName}-${version}-arm64.app.tar.gz`);
+  if (linux) {
+    const file = join(out, arch(version));
+    const work = join(root, 'src-tauri/target/makepkg');
+    run('makepkg', ['--force', '--nodeps'], {
+      cwd: join(root, 'src-tauri/linux'),
+      env: { ...env, OPENDOIST_ROOT: root, OPENDOIST_VERSION: version, BUILDDIR: work, PKGDEST: work, PKGEXT: '.pkg.tar.zst' },
+    });
+    copyFileSync(join(work, `opendoist-${version.replaceAll('-', '_')}-1-x86_64.pkg.tar.zst`), file);
+    if (env.TAURI_SIGNING_PRIVATE_KEY) run(process.execPath, [tauri, 'signer', 'sign', '--app-version', version, file]);
+  }
   console.log(readdirSync(out).join('\n'));
 }
 
@@ -128,7 +148,7 @@ function feeds(folder, released) {
   const app = `${productName}-${released}-arm64.app.tar.gz`;
   const date = new Date().toISOString();
   const platforms = {};
-  for (const [platform, name] of [['windows-x86_64', setup], ['darwin-aarch64', app]]) {
+  for (const [platform, name] of [['windows-x86_64', setup], ['darwin-aarch64', app], ['linux-x86_64', arch(released)]]) {
     platforms[platform] = { signature: readFileSync(at(name + '.sig'), 'utf8').trim(), url: url(name) };
   }
   const android = url(`${productName}-${released}.apk`); // src-tauri/core/src/release.rs

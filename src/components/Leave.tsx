@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { reducedMotion } from '../lib/motion';
 
 /** The layers that are really open: one on its way out is only a picture of itself. */
-export const openLayers = (sel: string) => [...document.querySelectorAll(sel)].filter((el) => !el.closest('.ghost'));
+export const openLayers = (sel: string) => [...document.querySelectorAll(sel)].filter((el) => !el.closest('.leaving'));
 
 /** Fields and scrolled parts don't take their state along when they are copied. */
 function copyState(from: HTMLElement, to: HTMLElement) {
@@ -47,7 +47,7 @@ export function Leave({ of }: { of: RefObject<HTMLElement> }) {
       const { opacity, transform } = getComputedStyle(panel);
       const backOpacity = scrim ? getComputedStyle(scrim).opacity : '1';
       const ghost = document.createElement('div');
-      ghost.className = 'ghost';
+      ghost.className = 'leaving';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.setAttribute('inert', '');
       ghost.dataset.density = document.querySelector<HTMLElement>('.app')?.dataset.density ?? '';

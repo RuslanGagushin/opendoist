@@ -56,6 +56,12 @@
     outline: 1px solid Highlight;
   }
 
+  /* simple mode's drawn fold arrows are backgrounds, which the system would paint over */
+  [data-mode='simple'] :is(.collapser, .fold)::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
   /* a project's colour is content */
   .proj-dot,
   .proj-dot::before,

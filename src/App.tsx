@@ -272,8 +272,11 @@ function Fab() {
 function AddLine() {
   const set = useStore((s) => s.set);
   return (
-    <button className="add-line" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
-      <span className="plus">+</span> {t('simpleAddLine')}
+    <button className="add-line" onClick={() => set({ quickAdd: { open: true } })}>
+      <span className="plus" aria-hidden="true">
+        +
+      </span>{' '}
+      {t('simpleAddLine')}
     </button>
   );
 }

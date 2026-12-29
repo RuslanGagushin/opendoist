@@ -45,7 +45,8 @@ export function Popover({
 
   useLayoutEffect(() => {
     if (!anchor || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
+    // Its laid-out size: getBoundingClientRect would measure it scaled down by the opening animation.
+    const r = { width: ref.current.offsetWidth, height: ref.current.offsetHeight };
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     let left = align === 'right' ? anchor.right - r.width : anchor.left;

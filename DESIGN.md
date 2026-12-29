@@ -268,3 +268,14 @@ Don't:
 - Don't rely on hover for actions on touch, and don't shrink touch targets below 32px (chips, pills and segmented controls sit at that minimum). A control drawn smaller keeps its size and gets a wider invisible tap area (`::before`/`::after` under `pointer: coarse`), which never reaches over a neighbouring control.
 - Don't enlarge type for phones or override a `--fs-*` size with a fixed one; pick the token for the element's kind.
 - Don't replace the app's line icons with filled, coloured or emoji icons.
+
+## Simple mode
+
+An optional look over the same app, switched on in Settings → Appearance and kept on the device. It is not a third theme: the chosen theme is remembered and returns when the mode is off. `<html>` carries `data-theme="dark"` and `data-mode="simple"`; the look is `src/styles/simple.css` (tokens, sidebar, status bar), `simple-lists.css` (rows, headings, quick add, task panel) and `simple-views.css` (calendar, board, dialogs, phone). Everything above describes the normal look; here these rules replace it:
+
+- One font, JetBrains Mono, and one ground, `#0c0c11`. Hierarchy is `#` and `##` before headings, not cards or sizes. Corners are square; what floats has a 1px border instead of a shadow.
+- A checkbox is a 16px square (20px on a phone) in the priority's colour with the priority's number inside, the same as its key.
+- Colour carries meaning only: times and dates cyan, overdue red, a project its own colour, the accent for action, focus and the current place (on `#1c2740`).
+- On a wide screen a status bar holds the account's menu, the sync state (amber while something waits) and the keys that work in the view; the sidebar's foot is gone. On a phone the tabs are words and an add line replaces the round button.
+- Signs such as `#` and `›` and the number in a checkbox are decoration: they come from CSS with an empty alternative text, so screen readers skip them.
+- A new screen must work in light, dark and simple mode.

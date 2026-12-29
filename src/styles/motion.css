@@ -196,9 +196,10 @@
     touch-action: pan-y;
   }
 }
-/* a closed layer's picture on its way out (Leave.tsx): only that movement plays */
-.ghost,
-.ghost * {
+/* a closed layer's picture on its way out (Leave.tsx): only that movement plays.
+   Its name is its own: under .ghost this caught every ghost button too, and none took a click. */
+.leaving,
+.leaving * {
   animation: none !important;
   transition: none !important;
   pointer-events: none !important;
@@ -277,8 +278,7 @@
     margin-top: var(--sp-1);
   }
   .task .meta .m,
-  .task .meta .proj,
-  .task .task-label {
+  .task .meta .proj {
     white-space: nowrap;
   }
   /* the add button steps aside while the list scrolls down */

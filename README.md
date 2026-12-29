@@ -31,6 +31,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 - **Work offline.** New tasks and edits appear immediately on your device. The client sends them in order when you reconnect.
 - **Set reminders.** Get notifications on Windows, macOS, Linux, and Android. The Android home screen widget shows your chosen list and lets you complete tasks directly.
 - **Use the keyboard.** Search, navigate, edit, select multiple tasks, and apply bulk actions. Press `?` to see all shortcuts.
+- **Go plain.** Simple mode turns the app into something close to a terminal: one fixed-width font, one dark background, and lists that read like a text file. Turn it on in **Settings → Appearance**.
 
 ## Screenshots
 
@@ -40,6 +41,9 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
     <td width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar month with each day's tasks in its cell"><br><sub><b>Calendar.</b> The whole month at a glance. Plan dateless tasks from the side.</sub></td>
   </tr>
 </table>
+
+<img src="docs/screenshots/simple-today.png" alt="Today and an open task in simple mode: monospace text, square checkboxes with the priority inside, and a status bar" width="100%">
+<p align="center"><sub><b>Simple mode.</b> The same Today, as plain as a text file.</sub></p>
 
 <table>
   <tr>
@@ -105,7 +109,7 @@ The client keeps a local copy of your data. Changes appear immediately and go in
 - **Quick Add and inline editing.** Press `Q` and enter text such as `tomorrow 5pm p1 #Project/Section @label every monday`. Click a recognized word, or press Backspace right after it, to keep it as plain text. Use the date, priority, and label chips and the project and section picker to adjust the result. The local parser supports English expressions offline (`src/lib/quickadd.ts`). The server refines the result when reachable.
 - **Task details.** View the title, description, subtasks, and comments. The side panel holds the project, due date, recurrence, priority, and labels. Use the up and down arrows to move between tasks.
 - **Completion.** Undo a completion, work with recurring tasks, and complete subtasks along with their parent.
-- **Appearance.** Light and dark themes, an English interface, and a mobile layout with a slide-out menu, floating add button, and bottom sheet.
+- **Appearance.** Light and dark themes, an optional simple mode (always dark; your theme returns when you turn it off), an English interface, and a mobile layout with a slide-out menu, floating add button, and bottom sheet.
 - **Offline status.** See how many changes are pending, when the last sync ran, and use **Try again** to retry. The server address appears under your account name.
 - **Updates.** The app checks GitHub Releases after startup. Download and install from **Settings → Updates**.
 - **Global shortcuts.** `Q` or `A` adds a task, `/` opens search, `M` opens the menu, `G` followed by `I`, `T`, `U`, or `V` jumps to a view, `Ctrl+B` toggles the sidebar, and `?` opens the shortcut list.

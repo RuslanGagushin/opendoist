@@ -83,6 +83,11 @@
 [data-mode='simple'] .section-h .title > .day-rest + .cnt {
   margin-left: 1ch;
 }
+/* the date ends in a number: the count needs a sign of its own */
+[data-mode='simple'] .section-h .title > .day-rest + .cnt::before {
+  content: '· ';
+  content: '· ' / '';
+}
 [data-mode='simple'] .section-h .link {
   padding: 0;
   margin-left: var(--sp-2);
@@ -290,6 +295,12 @@
   [data-mode='simple'] .task .hover-acts .row-more {
     width: var(--row-end);
     height: 22px;
+  }
+}
+/* a board's card keeps no room for the ⋯: it lies on the card's own ground */
+@media (min-width: 768px) {
+  [data-mode='simple'] .card .task .hover-acts {
+    background: var(--bg-hover);
   }
 }
 /* a board's card: the title's line, then the rest */
@@ -782,6 +793,10 @@
 }
 [data-mode='simple'] .detail .tdesc {
   color: var(--text-2);
+}
+/* room for its pencil */
+[data-mode='simple'] .detail .tdesc.rich {
+  padding-right: 36px;
 }
 [data-mode='simple'] .detail :is(.ttitle, .tdesc):hover {
   box-shadow: 0 1px 0 var(--line-2);

@@ -23,7 +23,7 @@ afterEach(() => {
   close();
   close = () => {};
   played.length = 0;
-  document.querySelectorAll('.ghost').forEach((g) => g.remove());
+  document.querySelectorAll('.leaving').forEach((g) => g.remove());
 });
 
 const touch = (row: HTMLElement, x: number, y = 100) =>
@@ -58,7 +58,7 @@ test('a closed dialog leaves a picture that is not a layer', async () => {
   assert.equal(openLayers('.scrim .modal').length, 1);
   await act(async () => void handleBack());
   assert.equal(await answer!, false);
-  const ghost = $('.ghost')!;
+  const ghost = $('.leaving')!;
   assert.ok(ghost.querySelector('.modal'));
   assert.equal(ghost.querySelector('[id]'), null);
   assert.ok(ghost.hasAttribute('inert'));
@@ -100,7 +100,7 @@ test('a closed menu leaves with its own backdrop', async () => {
   close = render(<Menu anchor={document.body.getBoundingClientRect()} onClose={() => {}} items={[{ label: 'One' }]} />);
   await act(async () => close());
   close = () => {};
-  const ghost = $('.ghost')!;
+  const ghost = $('.leaving')!;
   assert.deepEqual([...ghost.children].map((el) => el.className.trim()), ['pop-layer', 'pop']);
 });
 

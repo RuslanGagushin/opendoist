@@ -257,6 +257,12 @@
 }
 
 /* ---------- board ---------- */
+@media (min-width: 768px) {
+  [data-mode='simple'] .view.wide:not(.calendar) > .view-h h1::before {
+    content: '# ';
+    content: '# ' / '';
+  }
+}
 [data-mode='simple'] .column:not(.col-adder) .section-h .title::before {
   content: '# ';
   content: '# ' / '';
@@ -307,7 +313,7 @@
 [data-mode='simple'] .settings-card {
   background: none;
 }
-[data-mode='simple'] .cal .grid button.today {
+[data-mode='simple'] .cal .grid button.today:not(.sel) {
   color: var(--accent-text);
 }
 /* "Type a date, e.g. fri 15:00" in a fixed-width font */
@@ -474,7 +480,6 @@
   }
   [data-mode='simple'] .bulkbar {
     bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); /* over the add line */
-    z-index: 50; /* under its own pickers, which are sheets here */
     width: 100%;
     border-top: 1px solid var(--line-2);
     box-shadow: none;

@@ -178,7 +178,7 @@
   left: 50%;
   bottom: calc(24px + var(--tabbar-h) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 70;
+  z-index: 44; /* over the list, under its own pickers and dialogs */
   display: flex;
   align-items: center;
   gap: var(--sp-0-5);

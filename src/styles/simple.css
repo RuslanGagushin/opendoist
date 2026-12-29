@@ -215,6 +215,9 @@
   content: '›' / '';
   color: var(--accent);
 }
+[data-mode='simple'] .nav-item.archived.active .lbl {
+  color: var(--text-2);
+}
 [data-mode='simple'] .nav-item .cnt {
   font-size: inherit;
 }
@@ -314,6 +317,12 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0 var(--sp-6);
+}
+/* no keyboard at hand */
+@media (pointer: coarse) {
+  [data-mode='simple'] .statusbar .hints {
+    display: none;
+  }
 }
 [data-mode='simple'] .statusbar .hints b {
   font-weight: 400;

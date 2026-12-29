@@ -60,12 +60,10 @@ test('a phone in simple mode adds a task from the line over the tabs, not from a
   const back = width(390);
   act(() => useStore.setState({ simple: false, token: 't', view: { kind: 'browse' }, tasks: [], projects: [], pull: async () => {} } as never));
   const remove = render(<App />);
-  const name = $('.fab')!.getAttribute('aria-label');
   assert.equal($('.add-line'), null);
 
   act(() => useStore.setState({ simple: true }));
   assert.equal($('.fab'), null);
-  assert.equal($('.add-line')!.getAttribute('aria-label'), name);
   assert.match($('.add-line')!.textContent!, /Add a task/);
   act(() => $('.add-line')!.click());
   assert.equal(useStore.getState().quickAdd.open, true);

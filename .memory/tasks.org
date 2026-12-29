@@ -511,14 +511,17 @@
 - Экран входа и экран ошибки читаются в режиме
 - Высокая контрастность (forced.css) и prefers-reduced-motion не ломаются
 
-* TODO task-055 Simple mode 4/5: независимая проверка
+* DONE task-055 Simple mode 4/5: независимая проверка
 :PROPERTIES:
 :ID: task-055
 :CREATED: [2026-12-29]
+:CLOSED: [2026-12-29]
 :END:
 - Отдельный субагент: сверка с холстом и задачами, все экраны на 1440, 1024, 768 и 390px, обычные темы без изменений (снимки до и после)
 - typecheck, tsc тестов, test:ui, test:contract, vite build
 - Контраст 4.5:1, фокус, клавиатура, реальные нажатия; найденное исправить и перепроверить
+- 29.12: проверено, 77/77 UI и 80/80 контрактных; исправлены 8 мелочей режима и ошибка 0.15.0: .ghost (motion.css) отключал мышь и касание у всех .btn.ghost
+- Не проверено: настоящие WebView Windows, macOS, Linux и Android — всё в Chromium
 
 * TODO task-056 Simple mode 5/5: влить в main, выпустить 0.16.0, проследить за выпуском
 :PROPERTIES:
@@ -529,3 +532,12 @@
 - README, DESIGN.md: режим описан; версия 0.16.0; порядок — [[id:fact-006]], [[id:fact-013]]
 - Проверить: Build apps, Contract tests, Release, 6 файлов, latest.json — 0.16.0
 - Застрявшая mac-сборка — [[id:fact-009]]
+
+* TODO task-057 Проверить 0.16.0 на устройствах: Simple mode, панель массовых действий
+:PROPERTIES:
+:ID: task-057
+:CREATED: [2026-12-29]
+:END:
+- Телефон, Windows, macOS, Linux: включить Simple mode в Settings, Appearance; перезапуск без вспышки другой темы, цвет системных панелей Android
+- Панель выбора: Complete, Date, Priority, Move to, Delete мышью и касанием
+- Решение: [[id:dec-030]]

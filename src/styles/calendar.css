@@ -3,18 +3,12 @@
   max-width: 1600px;
   container-type: inline-size;
 }
-/* the month's nav on the title's line, one floating pill: "‹ Dec 2026 › Today" */
+/* the month's nav on the title's line, "‹ Dec 2026 › Today" */
 .cal-head-nav {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  padding: var(--sp-0-5);
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  box-shadow: var(--float);
-}
-.view-h > .cal-head-nav {
-  margin-top: calc((var(--fs-3xl) * 1.4 - 36px) / 2);
+  margin-right: var(--sp-1);
 }
 .cal-head-nav .m {
   min-width: 8.5rem;
@@ -23,7 +17,7 @@
   font-size: var(--fs-md);
 }
 .cal-head-nav .btn {
-  background: var(--press);
+  margin-left: var(--sp-1-5);
 }
 @media (min-width: 768px) {
   /* one word: it never gives way to the buttons beside it */
@@ -74,6 +68,7 @@
 }
 .cal-grid {
   background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
   overflow: hidden;
 }
@@ -91,6 +86,13 @@
 }
 .cal-cell + .cal-cell {
   border-inline-start: 1px solid var(--line);
+}
+.cal-cell.out {
+  background: var(--lane);
+}
+/* the chosen day: a hairline in the accent, so its grey task chips still read */
+.cal-cell.sel {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .cal-date {
   display: flex;
@@ -135,12 +137,9 @@
     border-radius: 50%;
   }
 }
-/* today: its number on a filled accent disc */
+/* today: its number in the accent; the blue frame of the chosen day is the only outline */
 .cal-cell.today .cal-day-number {
-  min-width: 28px;
-  border-radius: 50%;
-  background: var(--accent-strong);
-  color: var(--on-accent);
+  color: var(--d-today);
   font-weight: 700;
 }
 .cal-date:focus-visible,
@@ -159,8 +158,8 @@
   justify-content: space-between;
   gap: 0 var(--sp-2);
   width: 100%;
-  padding: var(--sp-0-5) var(--sp-2);
-  border-radius: var(--r-pill);
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-xs);
   background: var(--panel);
   color: var(--text);
   text-align: start;
@@ -189,7 +188,7 @@
   justify-content: flex-start;
   gap: var(--sp-1-5);
   min-width: 0;
-  padding: var(--sp-0-5) var(--sp-2);
+  padding: var(--sp-0-5) var(--sp-1-5);
   font-size: var(--fs-xs);
   line-height: var(--lh-s);
 }
@@ -262,7 +261,7 @@
 }
 .cal-day-list {
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
   background: var(--bg);
 }
@@ -289,7 +288,7 @@
   .cal-month {
     display: block;
     background: var(--bg-sidebar);
-    border: 1px solid transparent;
+    border: 1px solid var(--line);
     border-radius: var(--r-m);
     padding: var(--sp-3-5) var(--sp-2) var(--sp-2-5);
   }
@@ -355,8 +354,6 @@
   }
   /* today: its number in the accent; the chosen day (today too): a filled accent disc */
   .cal-cell.today .cal-day-number {
-    min-width: 2.125rem;
-    background: none;
     color: var(--d-today);
     font-weight: 700;
   }

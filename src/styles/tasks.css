@@ -8,7 +8,7 @@
   align-items: center;
   gap: var(--sp-1-5);
   min-height: 32px;
-  padding: 0 var(--sp-2-5);
+  padding: 0 var(--sp-1);
   margin-bottom: var(--sp-1);
   font-weight: 700;
   font-size: var(--fs-md);
@@ -86,7 +86,7 @@
   font-weight: 500;
   font-size: var(--fs-sm);
   padding: var(--sp-0-5) var(--sp-1-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-s);
 }
 .section-h .link:hover {
   background: var(--accent-soft);
@@ -185,7 +185,7 @@
   max-width: calc(100% - 32px);
   overflow-x: auto;
   padding: var(--sp-1-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-m);
   background: var(--bg-elev);
   box-shadow: var(--shadow-lg);
   animation: bulk-in 0.2s var(--ease);
@@ -353,7 +353,7 @@
   display: flex;
   gap: 0;
   padding: var(--sp-0-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-s);
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--line), var(--shadow-2);
   opacity: 0;
@@ -364,6 +364,9 @@
 .task:has(:focus-visible) .hover-acts {
   opacity: 1;
   pointer-events: auto;
+}
+.task .hover-acts .icon-btn {
+  border-radius: var(--r-xs);
 }
 .task .hover-acts .icon-btn:hover {
   background: var(--bg-hover);
@@ -543,7 +546,7 @@
   color: var(--text-2);
   text-align: left;
   background: transparent;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-f);
   transition: background 0.12s, color 0.12s;
 }
 .add-task-row .plus {
@@ -566,7 +569,7 @@
   --group-r: var(--r-m);
   --row-r: calc(var(--group-r) - 1px); /* the rows' corners, inside the card's 1px edge */
   background: var(--bg-card);
-  border: 1px solid transparent; /* seen only as a drop target and in forced colours */
+  border: 1px solid var(--line);
   border-radius: var(--group-r);
   transition: border-color 0.12s, box-shadow 0.12s;
 }
@@ -582,12 +585,12 @@
   border-radius: 0;
   box-shadow: none;
 }
-/* a hairline above every row but the card's first, from where the title starts */
+/* a hairline above every row but the card's first */
 .task-group .task::before {
   display: block;
   content: '';
   position: absolute;
-  left: 46px;
+  left: 0;
   right: 0;
   top: 0;
   height: 1px;

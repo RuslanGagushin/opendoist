@@ -36,7 +36,7 @@
 /* ---------- upcoming ---------- */
 .week-strip {
   position: sticky;
-  top: 52px; /* under the floating title */
+  top: 0;
   z-index: 2;
   background: var(--lane);
   padding: var(--sp-1) 0 var(--sp-2);
@@ -55,29 +55,15 @@
   flex: 1;
   padding-left: var(--sp-1-5);
 }
-/* the page behind the floating title, so the list does not show above the stuck strip */
+/* fills the gap above the stuck strip, so the list does not show through it */
 .week-strip::before {
   content: '';
   position: absolute;
-  inset: auto 0 100%;
-  height: 52px;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 8px;
   background: var(--lane);
-  pointer-events: none;
-  opacity: 0;
-}
-/* over a board it reaches the window's edges, as the columns do */
-.view.wide > .week-strip {
-  margin-right: calc(-1 * var(--view-pad-r));
-  padding-right: var(--view-pad-r);
-}
-@media (max-width: 767px) {
-  .view.wide > .week-strip {
-    margin-left: calc(-1 * var(--sp-4));
-    padding-left: var(--sp-4);
-  }
-}
-.main:has(> .topbar.condensed) .week-strip::before {
-  opacity: 1;
 }
 .week-days {
   display: grid;
@@ -137,10 +123,12 @@
 }
 @media (min-width: 768px) {
   .week-nav .today-pill {
-    /* a floating pill, as the view's other controls */
+    /* as .btn.secondary, Calendar's Today */
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-s);
     background: var(--bg);
     color: var(--text);
-    box-shadow: var(--float);
+    box-shadow: inset 0 0 0 1px var(--line);
     font-weight: 500;
   }
   .week-nav .today-pill:hover {

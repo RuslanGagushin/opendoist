@@ -33,7 +33,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      const bg = dark ? '#000000' : '#f2f2f7';
+      const bg = dark ? '#0f0f12' : '#f5f5f7';
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
       setSystemBars(dark, bg);
@@ -208,7 +208,7 @@ export function tabOf(kind: View['kind']): Tab {
   return 'browse';
 }
 
-/** Phone navigation: four tabs in one floating capsule, the current one on a pill of its own. */
+/** Phone navigation: four tabs, the current one's icon on a soft accent pill. */
 function TabBar() {
   const v = useStore((s) => s.view);
   const go = useStore((s) => s.go);
@@ -231,11 +231,30 @@ function TabBar() {
   );
 }
 
-/** The phone's add button, beside the tab bar. */
+/**
+ * The phone's add button. It steps aside while a list scrolls down, so it never sits on the
+ * row being read, and comes back on the way up or at the end of the list.
+ */
 function Fab() {
   const set = useStore((s) => s.set);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const last = new WeakMap<Element, number>();
+    const onScroll = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement)) return;
+      const prev = last.get(el) ?? el.scrollTop;
+      last.set(el, el.scrollTop);
+      const delta = el.scrollTop - prev;
+      if (Math.abs(delta) < 6) return;
+      const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+      setAway(delta > 0 && el.scrollTop > 48 && !atEnd);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
   return (
-    <button className="fab" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
+    <button className={'fab' + (away ? ' away' : '')} aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
       <Icon name="plus" size={28} />
     </button>
   );
@@ -255,17 +274,22 @@ function usePhone() {
 function TopBar() {
   const view = useStore((s) => s.view);
   const { title, condensed } = useChrome();
+  const phone = usePhone();
   // Each list opens at its top, not at the scroll position of the previous one.
   useEffect(() => {
     document.querySelector('.content')?.scrollTo(0, 0);
   }, [view]);
+  // Desktop: no bar at all. Search, back and forward live in the sidebar's head,
+  // the sidebar's own toggle in the list's head when it is closed.
+  if (!phone) return null;
   return (
-    // Only the condensed title, in a pill: it floats over the list, invisible until
+    // The bar holds only the condensed title: it floats over the list, invisible until
     // the large title scrolls away, instead of taking a blank strip.
-    <div className={'topbar' + (condensed ? ' condensed' : '')}>
+    <div className={'topbar float' + (condensed ? ' condensed' : '')}>
       <span className="ttl" aria-hidden={!condensed}>
         {title}
       </span>
+      <span className="sp" />
     </div>
   );
 }

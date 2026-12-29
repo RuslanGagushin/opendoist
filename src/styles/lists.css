@@ -59,8 +59,8 @@
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-2-5);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-m);
+  padding: var(--sp-2) var(--sp-2-5);
+  border-radius: var(--r-s);
   /* information, not an action: the grey plate; only "Got it" is in the accent */
   background: var(--panel);
   color: var(--text-2);
@@ -72,7 +72,7 @@
 .reorder-hint-got {
   min-height: 32px;
   padding: 0 var(--sp-2-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-xs);
   color: var(--accent-text);
   font-weight: 600;
 }

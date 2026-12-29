@@ -43,7 +43,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/phone-today.png" alt="Mobile Today view with overdue and today's tasks above the floating tab bar"></td>
+    <td width="33%"><img src="docs/screenshots/phone-today.png" alt="Mobile Today view with due-today, overdue and this-week chips"></td>
     <td width="33%"><img src="docs/screenshots/phone-calendar.png" alt="Mobile month calendar with the selected day's tasks below the grid"></td>
     <td width="33%"><img src="docs/screenshots/phone-lists.png" alt="Mobile Lists tab with Inbox and projects as cards"></td>
   </tr>

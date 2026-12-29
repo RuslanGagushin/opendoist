@@ -26,7 +26,7 @@
   }
   .topbar .ttl,
   .topbar.condensed .ttl {
-    transform: none;
+    transform: translate(-50%, -50%);
     transition: opacity 0.15s;
   }
   .sidebar {
@@ -50,13 +50,12 @@
   position: relative;
   flex: 0 0 var(--right-width);
   min-width: 0;
-  padding: var(--sp-2-5) var(--sp-2-5) var(--sp-2-5) 0;
+  border-left: 1px solid var(--line);
 }
-/* the open task: a panel floating beside the list, as the sidebar */
 .detail-dock .detail {
   height: 100%;
-  border-radius: var(--r-xl);
-  box-shadow: var(--float);
+  border-radius: 0;
+  box-shadow: none;
 }
 .detail-dock .cols {
   flex-direction: column;
@@ -91,8 +90,8 @@
 }
 .layout-choice {
   border: 1px solid var(--line-input);
-  border-radius: var(--r-pill);
-  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-s);
+  padding: var(--sp-1) var(--sp-2);
   color: var(--text);
   background: var(--bg);
   font: inherit;
@@ -255,6 +254,12 @@
   }
 }
 @media (max-width: 767px) {
+  .tabbar button {
+    font-size: var(--fs-xs);
+  }
+}
+
+@media (max-width: 767px) {
   /* The time leads the meta line instead of taking a column, so the title keeps the width. */
   .task .body:has(.row-time) {
     grid-template-columns: auto minmax(0, 1fr);
@@ -275,32 +280,33 @@
     line-height: var(--lh-s);
     margin-top: var(--sp-1);
   }
-  /* the persistent "more" button only shares the title's line */
-  .task:not(.done) .body {
-    padding-right: 0;
-  }
-  .task:not(.done) .body > .title {
-    padding-right: var(--sp-10);
-  }
-  /* a touch phone has no "more" button, so the title has the whole line */
-  @media (hover: none) and (pointer: coarse) {
-    .task:not(.done) .body > .title {
-      padding-right: 0;
-    }
-  }
   .task .meta .m,
   .task .meta .proj,
   .task .task-label {
     white-space: nowrap;
   }
+  /* the add button steps aside while the list scrolls down */
+  .fab.away {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
 }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .fab {
+    transition:
+      transform 0.22s var(--ease),
+      opacity 0.18s ease-out;
+  }
+}
+
 [data-density='Compact'] .task .meta {
   margin-top: 1px;
 }
 
 /* The sidebar, Today rail, calendar planner and task details share two saved widths. */
 .app {
-  --right-width: min(var(--panel-width), max(300px, 100vw - var(--sidebar-width) - 502px));
+  --right-width: min(var(--panel-width), max(300px, 100vw - var(--sidebar-width) - 492px));
 }
 .app:has(.sidebar.closed) {
   --right-width: var(--panel-width);
@@ -341,6 +347,14 @@
 .view > .quick-entry {
   margin: var(--sp-5) 0 var(--sp-6);
 }
+@media (min-width: 768px) {
+  .view:not(.wide):not(.calendar):not(:has(.week-strip)) > .quick-entry {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--lane);
+  }
+}
 .calendar-wrap {
   display: flex;
   min-height: 100%;
@@ -351,17 +365,14 @@
 }
 .cal-plan {
   position: sticky;
-  z-index: 4; /* a panel over the list's title */
-  top: var(--sp-2-5);
+  top: 0;
   align-self: flex-start;
   width: var(--right-width);
-  height: calc(100dvh - 2 * var(--sp-2-5));
-  margin: var(--sp-2-5) var(--sp-2-5) var(--sp-2-5) 0;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg-sidebar);
-  border-radius: var(--r-xl);
-  box-shadow: var(--float);
+  border-left: 1px solid var(--line);
 }
 .cal-plan .rail-h {
   align-items: center;
@@ -409,19 +420,8 @@
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-/* what the keyboard scrolls to stops under the floating title, and in Upcoming under the stuck week;
-   the margin is on what takes the focus, and the week's own buttons, always in sight, have none */
-.view {
-  --clear-top: 68px;
-}
-.week-strip ~ * {
-  --clear-top: 188px;
-}
-.view :is(button, a, input, textarea, [tabindex]) {
-  scroll-margin-top: var(--clear-top);
-}
-.view .week-strip button {
-  scroll-margin-top: 0;
+.content:has(.quick-entry) .task {
+  scroll-margin-top: 44px;
 }
 @media (hover: hover) {
   .plan-row:hover {
@@ -451,7 +451,7 @@
     height: auto;
     max-height: 50dvh;
     background: transparent;
-    box-shadow: none;
+    border: 0;
   }
   .cal-plan .panel-grip, .drag-hint {
     display: none;

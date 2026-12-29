@@ -1,4 +1,4 @@
-/* ---------- phone shell: floating tabs, round heads, Lists, the month ---------- */
+/* ---------- phone shell: four tabs, round heads, Lists, the month ---------- */
 @media (min-width: 768px) {
   .phone-only {
     display: none !important;
@@ -28,7 +28,7 @@
   .view-caption:has(> .phone-only:only-child) {
     display: block;
   }
-  /* the head: a large title centred between round floating buttons */
+  /* the head: round buttons on the page, a hairline each, beside a large title */
   .view-h {
     /* room for title and caption even without one, so the buttons sit at one height everywhere,
        and at the first line of a title that wraps */
@@ -59,98 +59,61 @@
   }
   .view-h > .icon-btn,
   .view-h > .icon-btn.round {
-    margin-top: calc((var(--head-h) - 44px) / 2);
-    width: 44px;
-    height: 44px;
+    margin-top: calc((var(--head-h) - 40px) / 2);
+    width: 40px;
+    height: 40px;
     flex: none;
     border-radius: 50%;
     background: var(--bg);
-    box-shadow: var(--float);
+    border: 1px solid var(--line);
     color: var(--text);
   }
-  .view-h > .view-title {
-    align-items: center;
-  }
-  .view-h > :is(.view-title, h1) {
-    text-align: center;
-  }
-  /* the title keeps the screen's middle with one button, or none, on its right */
-  /* the narrowest phones: the caption takes the gaps' spare room and stays on one line */
-  @media (max-width: 350px) {
-    .view-h > .view-title {
-      margin-inline: calc(-1 * var(--sp-2));
-    }
-  }
-  .view-h > h1:last-child {
-    padding-right: calc(44px + var(--sp-2-5));
-  }
-  @media (min-width: 390px) {
-    .view-h > :is(.view-title, h1):has(+ .icon-btn + .icon-btn) {
-      padding-left: 44px;
-    }
-  }
-  /* two buttons side by side are one pill: the margin takes back the head's gap, so they touch
-     without overlapping */
-  .view-h > .icon-btn:has(+ .icon-btn):not(:first-child) {
-    border-radius: var(--r-pill) 0 0 var(--r-pill);
-  }
-  .view-h > .icon-btn:not(.sb-open) + .icon-btn {
-    margin-left: calc(-1 * var(--sp-2-5));
-    border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  .view-h > .icon-btn.round + .view-title,
+  .view-h > .icon-btn.round + h1 {
+    margin-left: var(--sp-1);
   }
 
-  /* the tab bar: four places in one glass capsule floating over the list, the current one on a grey
-     pill of its own */
+  /* the tab bar: four places, the current one's icon on a soft accent pill */
   :root {
-    --bar-h: 56px;
-    --bar-b: max(16px, calc(env(safe-area-inset-bottom) + 6px));
-    --tabbar-h: 72px;
+    --tabbar-h: 64px;
   }
   .tabbar {
-    padding: var(--sp-1);
-    border-radius: var(--r-pill);
-    background: var(--glass);
-    backdrop-filter: var(--blur);
-    box-shadow: var(--float);
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--line);
+    padding: 0 var(--sp-2) env(safe-area-inset-bottom);
   }
-  /* a tab is as wide as its name asks, so the pill of the current one is never taller than wide and
-     keeps clear of the name; the weight stays, or the tabs would shift */
   .tabbar button {
-    flex: 1 1 auto;
-    min-width: min(54px, 15vw);
-    border-radius: var(--r-pill);
-    font-size: var(--fs-2xs);
+    gap: var(--sp-1);
+    font-size: var(--fs-xs);
     font-weight: 500;
-    color: var(--text);
-  }
-  /* the list fades into the page under the floating bar */
-  .main::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 42px);
-    z-index: 30;
-    pointer-events: none;
-    background: linear-gradient(color-mix(in srgb, var(--lane) 0%, transparent), var(--lane));
+    color: var(--text-2);
   }
   .tabbar .tb-pill {
     display: grid;
     place-items: center;
-    height: 26px;
+    width: 60px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    transition: background-color 0.18s;
   }
   .tabbar button.on {
-    background: var(--press);
     color: var(--accent-text);
+    font-weight: 600;
+  }
+  .tabbar button.on .tb-pill {
+    background: var(--accent-soft);
   }
   .tabbar button:active .tb-pill svg {
     transform: scale(0.88);
   }
 
-  /* the add button: round, in the accent, as tall as the bar beside it */
+  /* the add button: a round one in the light accent */
   .fab {
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: var(--accent-strong);
-    color: var(--on-accent);
+    background: var(--accent);
+    color: var(--on-today);
   }
 }
 
@@ -164,7 +127,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--r-m);
   background: var(--bg);
 }
@@ -173,18 +136,18 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3-5);
-  min-height: 52px;
-  padding: 0 var(--sp-4) 0 calc(var(--sp-3-5) + var(--depth, 0) * var(--sp-5));
+  min-height: 48px;
+  padding: 0 var(--sp-4) 0 calc(var(--sp-4) + var(--depth, 0) * var(--sp-5));
   color: var(--text);
   text-align: start;
   font-size: var(--fs-md);
   font-weight: 500;
 }
-/* a hairline over every row but the card's first, from where the name starts */
+/* a hairline over every row but the card's first */
 .list-card + .list-card::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto calc(58px + var(--depth, 0) * var(--sp-5));
+  inset: 0 0 auto;
   height: 1px;
   background: var(--line);
   opacity: 0.75;
@@ -198,11 +161,8 @@
 .list-card .ico {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-s); /* a tile behind the icon: the place's colour, grey under a project's dot */
-  background: var(--tile, var(--panel));
-  color: var(--on-accent);
+  width: 24px;
+  color: var(--accent-text);
 }
 .list-card .ico .proj-dot::before {
   width: 12px;
@@ -222,11 +182,13 @@
 }
 .list-card.new,
 .list-card.new .ico {
-  background: none;
   color: var(--accent-text);
 }
 .list-card.archived {
   color: var(--text-2);
+}
+.list-card.archived .ico {
+  color: var(--text-3);
 }
 .list-fold {
   display: flex;
@@ -272,7 +234,7 @@
   font-size: var(--fs-sm);
   font-weight: 600;
 }
-/* "To plan": a glass sheet over the tab bar holding the dateless tasks (phones) */
+/* "To plan": a sheet over the tab bar holding the dateless tasks (phones) */
 .cal-sheet {
   display: none;
 }
@@ -280,14 +242,15 @@
   .cal-sheet {
     display: block;
     position: fixed;
-    left: var(--sp-3-5);
-    right: var(--sp-3-5);
-    bottom: calc(var(--bar-b) + var(--bar-h) + var(--sp-2-5));
+    left: 0;
+    right: 0;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     z-index: 35;
-    background: var(--glass);
-    backdrop-filter: var(--blur);
-    border-radius: var(--r-xl);
-    box-shadow: var(--float);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+    box-shadow: var(--shadow-3);
   }
   .cal-sheet-h {
     display: flex;
@@ -296,7 +259,6 @@
     width: 100%;
     min-height: 52px;
     padding: var(--sp-4) var(--sp-5) var(--sp-2);
-    border-radius: inherit;
     position: relative;
     text-align: start;
   }
@@ -334,9 +296,16 @@
     height: 44px;
     color: var(--accent-text);
   }
-  /* the list keeps clear of the sheet */
+  /* the list and the add button keep clear of the sheet */
   .content:has(.cal-sheet) {
     padding-bottom: calc(var(--tabbar-h) + var(--sp-16) + env(safe-area-inset-bottom));
+  }
+  .app:has(.cal-sheet) .fab {
+    bottom: calc(16px + 52px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+  .app:has(.cal-sheet.open) .fab {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 

@@ -61,6 +61,7 @@
     gap: var(--sp-0-5);
     padding: var(--sp-4) var(--sp-3) var(--sp-3-5);
     background: var(--lane);
+    border-right: 1px solid var(--line);
     overflow-y: auto;
   }
   .settings-layout > .settings {
@@ -87,8 +88,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2-5);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-pill);
+  padding: var(--sp-2) var(--sp-2-5);
+  border-radius: var(--r-s);
   font-size: var(--fs-base);
   color: var(--text);
   text-align: left;
@@ -263,7 +264,6 @@
 }
 /* the panel's head: the checkbox, a rule, the date in the accent, the flag, the ways around */
 .detail-h {
-  border-bottom: 0;
   font-weight: 400;
   font-size: var(--fs-base);
   color: var(--text-2);
@@ -300,7 +300,7 @@
   gap: var(--sp-1-5);
   min-height: 28px;
   padding: 0 var(--sp-1-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-xs);
   color: var(--text-2);
   font-size: var(--fs-base);
   white-space: nowrap;
@@ -320,6 +320,7 @@
   gap: var(--sp-2);
   min-height: 48px;
   padding: var(--sp-1-5) var(--sp-2-5) var(--sp-1-5) var(--sp-4);
+  border-top: 1px solid var(--line);
   flex: none;
 }
 .detail-proj {
@@ -330,7 +331,7 @@
   min-width: 0;
   min-height: 32px;
   padding: 0 var(--sp-2-5);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-s);
   color: var(--text);
   font-size: var(--fs-base);
   text-align: start;
@@ -389,7 +390,7 @@
   margin-top: var(--sp-1-5);
   border: 1px solid transparent;
   border-radius: var(--r-f);
-  padding: var(--sp-2-5) var(--sp-3);
+  padding: var(--sp-2-5) var(--sp-2);
   background: var(--panel);
   resize: none;
   outline: none;
@@ -456,8 +457,8 @@
   align-items: center;
   gap: var(--sp-2);
   width: 100%;
-  padding: var(--sp-1) var(--sp-3);
-  border-radius: var(--r-f);
+  padding: var(--sp-1) var(--sp-2-5);
+  border-radius: var(--r-s);
   background: var(--panel);
   text-align: left;
   min-height: 36px;

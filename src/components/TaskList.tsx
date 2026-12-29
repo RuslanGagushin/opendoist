@@ -329,7 +329,7 @@ export function TaskList({
       if (stale()) place();
       if (!scroller) return void (raf = requestAnimationFrame(tick));
       const b = scroller.getBoundingClientRect();
-      const bottom = Math.min(b.bottom, document.querySelector('.tabbar')?.getBoundingClientRect().top || window.innerHeight);
+      const bottom = Math.min(b.bottom, window.innerHeight - ((document.querySelector('.tabbar') as HTMLElement | null)?.offsetHeight ?? 0));
       const edge = 72;
       const dy = lastY < b.top + edge ? -(b.top + edge - lastY) / 5 : lastY > bottom - edge ? (lastY - (bottom - edge)) / 5 : 0;
       if (dy) {

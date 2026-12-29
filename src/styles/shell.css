@@ -3,10 +3,9 @@
   display: flex;
   height: 100%;
   overflow: hidden;
-  background: var(--lane);
 }
-/* the sidebar: a rounded panel floating on the page, with search, the places, the projects and the
-   account */
+/* the sidebar: near the page's grey, flush with the window, a hairline on its right, with the places, the
+   projects and the account; search and "add" live in the top bar */
 .sidebar {
   width: 248px;
   flex: none;
@@ -20,22 +19,17 @@
 @media (min-width: 768px) {
   .sidebar {
     width: var(--sidebar-width);
-    position: relative;
-    z-index: 4; /* its shadow falls on the list */
-    margin: var(--sp-2-5) 0 var(--sp-2-5) var(--sp-2-5);
-    border-radius: var(--r-xl);
-    box-shadow: var(--float);
+    border-right: 1px solid var(--side-line);
   }
   .sidebar.closed {
     margin-left: calc(-1 * var(--sidebar-width));
-    box-shadow: none;
   }
 }
 .sb-brand {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 54px;
+  min-height: 48px;
   padding: 0 var(--sp-2) 0 var(--sp-4);
   flex: none;
 }
@@ -66,15 +60,12 @@ kbd {
   font: 500 var(--fs-xs)/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter Variable', Inter, Roboto, sans-serif;
   color: var(--text-2);
   background: var(--panel);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-xs);
   padding: var(--sp-1) var(--sp-1-5);
   min-width: 20px;
   text-align: center;
 }
-.sb-search kbd {
-  background: transparent;
-}
-/* search: a grey pill under the app's name */
+/* search: a white field under the app's name */
 .sb-search {
   display: flex;
   align-items: center;
@@ -82,10 +73,10 @@ kbd {
   width: 100%;
   min-height: 36px;
   padding: 0 var(--sp-2) 0 var(--sp-2-5);
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
-  background: var(--press);
-  color: var(--text-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-f);
+  background: var(--bg);
+  color: var(--text-3);
   text-align: left;
   transition: border-color 0.12s;
 }
@@ -101,6 +92,7 @@ kbd {
 .sb-foot {
   flex: none;
   padding: var(--sp-1-5) var(--sp-2) var(--sp-2);
+  border-top: 1px solid var(--line);
 }
 .sb-user {
   display: flex;
@@ -108,7 +100,7 @@ kbd {
   gap: var(--sp-2-5);
   width: 100%;
   padding: var(--sp-1-5) var(--sp-2);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-s);
   text-align: left;
   min-width: 0;
 }
@@ -176,7 +168,7 @@ kbd {
 .icon-btn {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--r-s);
   display: grid;
   place-items: center;
   color: var(--text-2);
@@ -207,8 +199,8 @@ kbd {
   width: 100%;
   min-height: 36px;
   margin: 1px 0;
-  padding: var(--sp-1) var(--sp-3);
-  border-radius: var(--r-pill);
+  padding: var(--sp-1) var(--sp-2-5);
+  border-radius: var(--r-s);
   transition: background 0.12s, color 0.12s;
   text-align: left;
   color: var(--ink);
@@ -217,20 +209,9 @@ kbd {
 .nav-item:hover {
   background: var(--bg-hover);
 }
-/* the current place: filled, its own controls and focus in white */
 .nav-item.active {
   background: var(--sel-nav);
-  color: var(--on-accent);
-}
-.nav-item.active .icon-btn,
-.nav-item.active .collapser {
-  color: inherit;
-}
-.nav-item.active :is(.icon-btn, .collapser):hover {
-  background: color-mix(in srgb, var(--on-accent) 20%, transparent);
-}
-.nav-item.active .nav-link:focus-visible {
-  outline-color: currentColor;
+  color: var(--accent-text);
 }
 /* a task dragged over a project (or the Inbox): the row takes it, in the accent */
 .nav-item.drop-on,
@@ -254,10 +235,7 @@ kbd {
   color: var(--text-2);
 }
 .nav-item.active .ico {
-  color: inherit;
-}
-.nav-item.active .proj-dot::before {
-  background: var(--on-accent);
+  color: var(--accent-text);
 }
 .nav-link {
   display: flex;
@@ -269,7 +247,7 @@ kbd {
   text-align: left;
   color: inherit;
   font: inherit;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-xs);
 }
 .nav-link:focus-visible {
   outline: 2px solid var(--accent);
@@ -291,6 +269,7 @@ kbd {
   padding: var(--sp-2-5) var(--sp-3);
   border-radius: var(--r-m);
   background: var(--bg);
+  border: 1px solid var(--line);
   color: var(--text-2);
   font-size: var(--fs-base);
   line-height: var(--lh-body);
@@ -310,22 +289,13 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* the open count on a small pill */
 .nav-item .cnt {
-  min-width: 22px;
-  padding: 1px var(--sp-1-5);
-  border-radius: var(--r-pill);
-  background: var(--press);
-  text-align: center;
   font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--text-2);
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .nav-item.active .cnt {
-  background: var(--on-accent);
-  color: var(--accent-strong-hover);
-  font-weight: 600;
+  color: var(--accent-text);
 }
 .nav-item .more {
   display: none;
@@ -345,8 +315,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--sp-0-5);
-  padding: 0 0 0 var(--sp-3);
-  border-radius: var(--r-pill);
+  padding: 0 0 0 var(--sp-2-5);
+  border-radius: var(--r-s);
   color: var(--text-2);
   font-weight: 600;
   font-size: var(--fs-meta);
@@ -411,55 +381,26 @@ kbd {
   padding-top: env(safe-area-inset-top);
   position: relative; /* the bulk bar centres on the list, not the window */
 }
-/* the title of the list, once its large title has scrolled away: a glass pill floating over the
-   list, in line with the sidebar's top. Until then nothing is there, and no room is taken */
+/* the top bar: 48px, white, a hairline under it; a breadcrumb of where the list is */
 .topbar {
+  min-height: 48px;
   flex: none;
-  position: relative;
-  z-index: 3;
-  height: 0;
   display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-/* the list fades into the page behind the pill, clear of the scrollbar */
-.topbar::before {
-  content: '';
-  position: absolute;
-  inset: 0 10px auto 0;
-  height: 72px;
-  background: linear-gradient(var(--lane) 30%, color-mix(in srgb, var(--lane) 0%, transparent));
-  opacity: 0;
-  transition: opacity 0.18s;
-}
-.topbar.condensed::before {
-  opacity: 1;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  position: relative;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 .topbar .ttl {
-  position: relative;
-  flex: none;
-  height: 36px;
-  max-width: calc(100% - 2 * var(--sp-7));
-  margin-top: var(--sp-2-5);
-  padding: 0 var(--sp-5);
+  color: var(--ink);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: var(--r-pill);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--float);
-  color: var(--ink);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  line-height: 36px;
-  opacity: 0;
-  transform: translateY(-8px);
-  transition: opacity 0.18s, transform 0.25s var(--ease);
 }
-.topbar.condensed .ttl {
-  opacity: 1;
-  transform: none;
+.topbar .sp {
+  flex: 1;
 }
 .content {
   flex: 1;
@@ -507,27 +448,6 @@ kbd {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--ink);
-}
-/* what acts on the view floats on its title's line: round buttons, pills */
-@media (min-width: 768px) {
-  .view-h > :is(.icon-btn, .btn) {
-    background: var(--bg);
-    color: var(--text);
-    box-shadow: var(--float);
-  }
-  .view-h > :is(.icon-btn, .btn):hover {
-    background: var(--bg-hover);
-  }
-  @media (pointer: fine) {
-    .view-h > :is(.icon-btn, .btn) {
-      min-width: 36px;
-      min-height: 36px;
-      margin-top: calc((var(--fs-3xl) * 1.4 - 36px) / 2);
-    }
-  }
-  .view-h > .btn {
-    padding-inline: var(--sp-3-5);
-  }
 }
 /* Today's date on the title's line, quiet, before the actions */
 .view-aside {

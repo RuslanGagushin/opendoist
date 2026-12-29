@@ -1,7 +1,7 @@
 /* ---------- design tokens ----------
-   The look (see DESIGN.md): content lies on a plain grey page in white cards without an outline; what
-   controls it floats over the page in pills and rounded panels, and is glass where the list passes
-   under it. Round checkboxes in the priority's colour, one blue accent (#0071e3). */
+   OpenDoist's own look (see DESIGN.md): a soft grey page, a quiet sidebar and a white side panel split
+   off by hairlines, lists as white cards with hairline rows, round checkboxes in the
+   priority's colour, one blue accent (#2563eb) for links, focus, the chosen place and today. */
 :root {
   /* type scale: fixed sizes on every screen */
   --fs-3xs: 10px;
@@ -52,13 +52,15 @@
   /* surfaces */
   --bg: #ffffff; /* surfaces: cards, menus, dialogs */
   --bg-sidebar: #ffffff; /* the task panel's side, the phone's tab bar */
-  --bg-nav: #fbfbfd; /* the sidebar: a panel floating on the page */
-  --lane: #f2f2f7; /* the page: the main column, a soft grey the white list cards stand off */
-  --panel: #eeeef2; /* plates: chips, segment tracks, the quick-add field */
-  --panel-strong: #e0e0e6;
-  --bg-hover: #f0f0f4;
+  --bg-nav: #fafafb; /* the sidebar: a step off the white cards, so the list leads */
+  --lane: #f5f5f7; /* the page: the main column, a soft grey the white list cards stand off */
+  /* the sidebar: flush with the window, a hairline on its right */
+  --side-line: #e4e4ea;
+  --panel: #f1f1f4; /* plates: chips, segment tracks, the quick-add field */
+  --panel-strong: #e4e4ea;
+  --bg-hover: #f1f1f4;
   --bg-card: #ffffff; /* a list's card */
-  --sel-nav: #0071e3; /* the sidebar's current place: filled, its words in --on-accent */
+  --sel-nav: #dbeafe; /* the sidebar's current place: the accent's soft tint */
   --bg-elev: #ffffff;
   --bg-input: #ffffff;
   /* text: --text, --text-2 (readable on every plate), --text-3 (on white, the page and grey
@@ -66,18 +68,18 @@
   --ink: #16161c;
   --text: #16161c;
   --text-2: #5c5c66;
-  --text-3: #686872;
+  --text-3: #6c6c76;
   /* lines */
-  --line: #e3e3e8;
-  --line-2: #d5d5db;
+  --line: #e4e4ea;
+  --line-2: #d9d9e0;
   --line-input: #8a8a95; /* visible control edges, distinct from decorative separators */
   --line-hover: color-mix(in srgb, var(--text-3) 55%, var(--line));
   /* the accent: links, focus, the chosen item; --cta for filled buttons */
-  --accent: #0071e3;
-  --accent-strong: #0071e3;
-  --accent-strong-hover: #0064c8;
-  --accent-soft: #dcebfd;
-  --accent-text: #0062c4; /* accent words on white and on the soft tint: 5.5:1 or more */
+  --accent: #2563eb;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8; /* accent words on white and on the soft tint: 5.5:1 or more */
   --danger-strong: #dc2626;
   --toast-action: #93c5fd;
   --due-bg: #fde8e9;
@@ -92,42 +94,30 @@
   --shadow-4: 0 16px 40px color-mix(in srgb, var(--shade) calc(16% * var(--sh-k)), transparent);
   --shadow: 0 0 0 1px var(--line), var(--shadow-3);
   --shadow-lg: 0 0 0 1px var(--line), var(--shadow-4);
-  /* what floats over the page: panels, head buttons, the tab bar. Glass (with --blur) is only for what a
-     list scrolls under; --press is the chosen or grey part on it */
-  --glass: rgba(255, 255, 255, 0.72);
-  --glass-edge: rgba(0, 0, 0, 0.07);
-  --blur: blur(24px);
-  --float: 0 0 0 1px var(--glass-edge), 0 6px 24px color-mix(in srgb, #000000 10%, transparent);
-  --press: rgba(118, 118, 128, 0.15);
   --ring: 0 0 0 3px var(--accent-soft);
-  /* corners: 3xs grab bars, 2xs marks and tiny icons, xs small marks, s rows and plates in a form,
-     f fields, menus and toasts, m cards, xl panels, dialogs and sheets, pill and 50% for controls */
+  /* corners: 3xs grab bars, 2xs marks and tiny icons, xs chips and keys, s buttons and rows,
+     f fields, menus and toasts, m cards, xl dialogs, 2xl sheets, pill and 50% for round things */
   --r-3xs: 2px;
   --r-2xs: 4px;
   --r-xs: 6px;
   --r-s: 8px;
-  --r-f: 16px;
-  --r-m: 20px;
-  --r-xl: 26px;
+  --r-f: 10px;
+  --r-m: 12px;
+  --r-xl: 14px;
+  --r-2xl: 24px;
   --r-pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  /* the phone's tab bar: --tabbar-h is all it takes from the screen's foot, with the gap under it */
   --tabbar-h: 0px;
-  /* the tiles behind the icons of Lists */
-  --tile-inbox: #0071e3;
-  --tile-labels: #c2570c;
-  --tile-done: #1d8040;
-  --tile-grey: #6c6c76;
   /* content colours: priorities and dates.
      Priorities: high red, medium amber, low blue; none is the muted grey.
      Dates: overdue is red, today is the accent's blue; tomorrow, this week and later stay grey. */
   --p1: #ef4444;
   --p2: #f59e0b;
-  --p3: #0071e3;
+  --p3: #3b82f6;
   --p4: #9a9aa5;
   --d-overdue: #dc2626;
-  --d-today: #0066cc;
+  --d-today: #2563eb;
   --on-today: #ffffff; /* on a disc or button filled with --accent */
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
@@ -138,49 +128,47 @@
   --label-l-min: 0;
   --label-l-max: 0.49;
   --label-mix: 40%;
-  --scrim: rgba(17, 17, 20, 0.28);
+  --scrim: rgba(17, 17, 20, 0.45);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
   --shade: #000000;
   --sh-k: 3.5;
-  --glass: rgba(44, 44, 48, 0.72);
-  --glass-edge: rgba(255, 255, 255, 0.12);
-  --press: rgba(118, 118, 128, 0.32);
-  --bg: #1c1c1e;
-  --bg-sidebar: #1c1c1e;
-  --bg-nav: #202023;
-  --lane: #000000;
-  --panel: #2c2c2e;
-  --panel-strong: #3a3a3c;
-  --bg-hover: #2a2a2c;
-  --bg-card: #1c1c1e;
-  --sel-nav: #0071e3;
-  --bg-elev: #1c1c1e;
-  --bg-input: #1c1c1e;
+  --bg: #1b1b21;
+  --bg-sidebar: #1b1b21;
+  --bg-nav: #15151a;
+  --lane: #0f0f12;
+  --side-line: #2b2b34;
+  --panel: #26262e;
+  --panel-strong: #33333d;
+  --bg-hover: #26262e;
+  --bg-card: #1b1b21;
+  --sel-nav: #1e2f57;
+  --bg-elev: #1b1b21;
+  --bg-input: #1b1b21;
   --ink: #f3f3f6;
   --text: #f3f3f6;
   --text-2: #a9a9b5;
-  --text-3: #9898a3;
-  --line: #2f2f32;
-  --line-2: #3a3a3d;
+  --text-3: #8d8d99;
+  --line: #2b2b34;
+  --line-2: #363640;
   --line-input: #6f6f7c;
-  --accent: #409cff;
-  --accent-strong: #0071e3;
-  --accent-strong-hover: #0064c8;
-  --accent-soft: #10305a;
-  --accent-text: #5cabff;
+  --accent: #60a5fa;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #1e2f57;
+  --accent-text: #60a5fa;
   --danger-strong: #dc2626;
-  --toast-action: #0062c4;
+  --toast-action: #2563eb;
   --due-bg: #3b1d1d;
   --due-fg: #ff6369;
   --p1: #ff6369;
   --p2: #fbbf24;
-  --p3: #409cff;
+  --p3: #60a5fa;
   --p4: #6f6f7c;
   --d-overdue: #ff6369;
-  --d-today: #5cabff;
+  --d-today: #60a5fa;
   --on-today: #0f0f12;
   --d-tomorrow: var(--d-later);
   --d-week: var(--d-later);
@@ -188,16 +176,8 @@
   --label-l-min: 0.74;
   --label-l-max: 1;
   --label-mix: 55%;
-  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
-}
-
-/* asked for less transparency: what floats is solid */
-@media (prefers-reduced-transparency: reduce) {
-  :root:root {
-    --glass: var(--bg);
-    --blur: none;
-  }
 }
 
 * {

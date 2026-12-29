@@ -26,12 +26,16 @@ function SettingsGroup({ title, label, note, className, children }: { title?: Ke
   );
 }
 
-function SettingsRow({ label, hint, children }: { label: string; hint?: string; children?: React.ReactNode }) {
+function SettingsRow({ label, hint, hintId, children }: { label: string; hint?: string; hintId?: string; children?: React.ReactNode }) {
   return (
     <div className="settings-row">
       <span className="txt">
         <span className="lbl">{label}</span>
-        {hint && <span className="hint">{hint}</span>}
+        {hint && (
+          <span className="hint" id={hintId}>
+            {hint}
+          </span>
+        )}
       </span>
       {children && <span className="ctl">{children}</span>}
     </div>
@@ -67,14 +71,14 @@ const THEMES: { id: Theme; label: Key; icon: string }[] = [
   { id: 'dark', label: 'themeDark', icon: 'moon' },
 ];
 
-/** System / Light / Dark as a segmented track; native radios keep arrow-key switching. */
+/** System / Light / Dark as a segmented track; native radios keep arrow-key switching. Simple mode has no themes: the choice shows, but waits. */
 function ThemeControl() {
-  const store = useSlice('setTheme', 'theme');
+  const store = useSlice('setTheme', 'simple', 'theme');
   return (
-    <div className="seg" role="radiogroup" aria-label={t('theme')}>
+    <div className="seg" role="radiogroup" aria-label={t('theme')} aria-describedby={store.simple ? 'theme-hint' : undefined}>
       {THEMES.map((x) => (
         <label key={x.id}>
-          <input type="radio" name="settings-theme" value={x.id} checked={store.theme === x.id} onChange={() => store.setTheme(x.id)} />
+          <input type="radio" name="settings-theme" value={x.id} checked={store.theme === x.id} disabled={store.simple} onChange={() => store.setTheme(x.id)} />
           <span>
             <Icon name={x.icon} size={15} />
             {t(x.label)}
@@ -328,7 +332,7 @@ const SETTINGS_TABS: { id: Key; icon: string }[][] = [
 ];
 
 export function SettingsHost() {
-  const store = useSlice('characterShortcuts', 'set', 'setCharacterShortcuts', 'settingsOpen');
+  const store = useSlice('characterShortcuts', 'set', 'setCharacterShortcuts', 'setSimple', 'settingsOpen', 'simple');
   const [tab, setTab] = useState<Key>('account');
   if (!store.settingsOpen) return null;
   const close = () => store.set({ settingsOpen: false });
@@ -373,9 +377,10 @@ export function SettingsHost() {
             'appearance',
             <>
               <SettingsGroup title="appearance">
-                <SettingsRow label={t('theme')}>
+                <SettingsRow label={t('theme')} hint={store.simple ? t('simpleModeTheme') : undefined} hintId="theme-hint">
                   <ThemeControl />
                 </SettingsRow>
+                <CheckRow label={t('simpleMode')} hint={t('simpleModeHint')} hintId="simple-mode-hint" checked={store.simple} onChange={store.setSimple} />
                 <LayoutSettings />
               </SettingsGroup>
             <SettingsGroup title="keyboard" className="keys-only">

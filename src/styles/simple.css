@@ -1,0 +1,321 @@
+/* ---------- simple mode ----------
+   A plain, terminal-like look over the dark theme (Settings, Appearance): one flat ground, one
+   fixed-width font, square corners, hairlines instead of cards. <html> has data-theme="dark" and
+   data-mode="simple". Here: the tokens, the sidebar and the status bar; lists and views have
+   files of their own (simple-lists.css, simple-views.css). */
+:root[data-mode='simple'] {
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+  /* the grid of a terminal: 14px text on 22px lines, headings 18px */
+  --fs-3xs: 11px;
+  --fs-2xs: 12px;
+  --fs-xs: 13px;
+  --fs-meta: 14px;
+  --fs-sm: 13px;
+  --fs-sub: 13px;
+  --fs-base: 14px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
+  --fs-xl: 18px;
+  --fs-2xl: 18px;
+  --fs-3xl: 18px;
+  --ls-title: 0;
+  --ls-head: 0;
+  --ls-caps: 0;
+  --lh-body: 1.5715;
+  --lh-title: 1.5556;
+  /* one ground for everything flat; only what floats is a step lighter */
+  --bg: #0c0c11;
+  --bg-sidebar: #0c0c11;
+  --bg-nav: #0c0c11;
+  --lane: #0c0c11;
+  --bg-card: #0c0c11;
+  --bg-input: #0c0c11;
+  --bg-elev: #14141b;
+  --panel: #1a1a24;
+  --panel-strong: #22222c;
+  --bg-hover: #1a1a24;
+  --sel-nav: #1c2740;
+  --ink: #f3f3f6;
+  --text: #e4e4ec;
+  --text-nav: #c4c4d0; /* the places and the status bar's words */
+  --text-2: #b4b4c2;
+  --text-3: #8b8b9a; /* 4.5:1 on the ground, floats and plates; on --accent-soft use --text-2 */
+  --side-line: #22222c;
+  --line: #22222c;
+  --line-2: #343442;
+  --line-input: #6f6f80;
+  --accent: #60a5fa;
+  --accent-strong: #2563eb;
+  --accent-strong-hover: #1d4ed8;
+  --accent-soft: #1c2740;
+  --accent-text: #8fc0ff;
+  --danger-strong: #dc2626;
+  --toast-action: #8fc0ff;
+  --due-bg: #3a1a20;
+  --due-fg: #ff7b82;
+  --on-accent: #ffffff;
+  --p1: #ff7b82;
+  --p2: #f5b945;
+  --p3: #60a5fa;
+  --p4: #80808f;
+  --d-overdue: #ff7b82;
+  --d-today: #6fd3ee;
+  --on-today: #0c0c11;
+  --d-later: #b4b4c2;
+  /* a time on its plate */
+  --time-bg: #123344;
+  --time-fg: #6fd3ee;
+  --scrim: rgba(0, 0, 0, 0.6);
+  /* nothing casts a shadow: what floats has a line around it */
+  --shadow-1: 0 0 transparent;
+  --shadow-2: 0 0 transparent;
+  --shadow-3: 0 0 0 1px var(--line-2);
+  --shadow-4: 0 0 0 1px var(--line-2);
+  --shadow: 0 0 0 1px var(--line-2);
+  --shadow-lg: 0 0 0 1px var(--line-2);
+  --ring: 0 0 0 1px var(--accent);
+  /* round things that need it (a dot, a disc) say 50% themselves */
+  --r-3xs: 0;
+  --r-2xs: 0;
+  --r-xs: 0;
+  --r-s: 0;
+  --r-f: 0;
+  --r-m: 0;
+  --r-xl: 0;
+  --r-2xl: 0;
+  --r-pill: 0;
+  --statusbar-h: 0px; /* the height it takes; 0 on a phone, which has none */
+}
+/* a phone's text is a step larger, on the same lines */
+@media (max-width: 767px) {
+  :root[data-mode='simple'] {
+    --fs-meta: 13px;
+    --fs-sm: 14px;
+    --fs-sub: 14px;
+    --fs-base: 15px;
+    --fs-md: 15px;
+    --fs-lg: 17px;
+    --fs-2xl: 22px;
+    --fs-3xl: 22px;
+    --lh-body: 1.4667;
+    --lh-title: 1.2728;
+  }
+}
+@media (min-width: 768px) {
+  :root[data-mode='simple'] {
+    --statusbar-h: calc(37px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  :root[data-mode='simple'] {
+    --statusbar-h: calc(45px + env(safe-area-inset-bottom));
+  }
+}
+
+[data-mode='simple'] :is(body, kbd) {
+  font-family: var(--font-mono);
+  font-feature-settings: normal;
+  font-variant-ligatures: none; /* "->" in a title stays two characters */
+}
+/* the weight of a plain focus rule, so a control's own still wins */
+:where([data-mode='simple']) :focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+/* centred on the title's 28px line, as in shell.css */
+[data-mode='simple'] .view-h > :not(h1) {
+  margin-top: calc((var(--fs-3xl) * var(--lh-title) - 2rem) / 2);
+}
+[data-mode='simple'] .toast {
+  background: var(--bg-elev);
+  color: var(--text);
+}
+[data-mode='simple'] .toast :is(button.a, .icon-btn):hover {
+  background: var(--panel-strong);
+}
+/* the chosen segment by colour: there is no raised plate */
+[data-mode='simple'] .seg input:checked + span {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+[data-mode='simple'] .seg input:disabled + span {
+  background: none;
+  color: var(--text-3);
+  cursor: default;
+}
+[data-mode='simple'] .seg input:checked:disabled + span {
+  background: var(--panel-strong);
+}
+
+/* ---------- the sidebar ---------- */
+[data-mode='simple'] .sb-brand img {
+  display: none;
+}
+[data-mode='simple'] .sb-brand .name {
+  font-size: var(--fs-base);
+  text-transform: lowercase;
+}
+/* Every row starts with a 10px slot for its sign: "/" search, "›" the current place, "#" a
+   project. Screen readers skip the signs (the plain content is for a WebView without alt text). */
+[data-mode='simple'] .sb-tools {
+  padding: 0 0 var(--sp-3);
+}
+[data-mode='simple'] .sb-search {
+  gap: var(--sp-2-5);
+  padding: 0 var(--sp-4);
+  border: 0;
+  background: none;
+  text-transform: lowercase;
+}
+[data-mode='simple'] .sb-search > :is(svg, kbd) {
+  display: none;
+}
+[data-mode='simple'] .sb-search::before {
+  content: '/';
+  content: '/' / '';
+  width: 10px;
+}
+[data-mode='simple'] .sb-search:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+[data-mode='simple'] .sb-search.active {
+  background: var(--sel-nav);
+  color: var(--accent-text);
+}
+[data-mode='simple'] .sb-scroll {
+  padding-inline: 0;
+}
+[data-mode='simple'] .nav-item {
+  gap: var(--sp-2-5);
+  margin: 0;
+  /* sub-projects step in by one sign and its gap; the row's own padding is inline */
+  padding: 0 var(--sp-4) 0 calc(var(--sp-4) + var(--depth, 0) * 20px) !important;
+  font-size: var(--fs-base);
+  font-weight: 400;
+  color: var(--text-nav);
+}
+@media (pointer: fine) {
+  [data-mode='simple'] :is(.nav-item, .sb-search) {
+    min-height: 28px;
+  }
+}
+[data-mode='simple'] .nav-item:is(.active, .drop-on) {
+  color: var(--accent-text);
+}
+[data-mode='simple'] .nav-item .ico {
+  width: 10px;
+  line-height: 20px;
+}
+[data-mode='simple'] .nav-item:not(.archived-toggle) .ico > svg {
+  display: none;
+}
+[data-mode='simple'] .nav-item.active .ico:not(.proj-dot)::before {
+  content: '›';
+  content: '›' / '';
+  color: var(--accent);
+}
+[data-mode='simple'] .nav-item .cnt {
+  font-size: inherit;
+}
+[data-mode='simple'] .nav-item.active .cnt {
+  color: var(--text-2);
+}
+/* twice the class: the phone's lists size their dots with three */
+[data-mode='simple'] .proj-dot.proj-dot::before {
+  content: '#';
+  content: '#' / '';
+  width: auto;
+  height: auto;
+  line-height: 20px;
+  border-radius: 0;
+  background: none;
+}
+/* a dark project colour is lifted until it reads on the ground, as a label's is */
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'] .proj-dot.proj-dot::before {
+    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+  }
+}
+[data-mode='simple'] .nav-item.archived .ico::before {
+  content: '#';
+  content: '#' / '';
+  color: var(--text-3);
+}
+[data-mode='simple'] .sb-group-h {
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+/* ---------- the status bar (StatusBar.tsx) ---------- */
+@media (min-width: 768px) {
+  /* a strip kept free under the sidebar, the list and the task panel */
+  [data-mode='simple'] .app {
+    position: relative;
+    padding-bottom: var(--statusbar-h);
+  }
+  [data-mode='simple'] .sb-foot {
+    display: none; /* the bar has the account and the sync */
+  }
+  [data-mode='simple'] .toasts {
+    bottom: calc(24px + var(--statusbar-h));
+  }
+}
+@media (min-width: 1100px) {
+  [data-mode='simple'] .cal-plan {
+    height: calc(100dvh - var(--statusbar-h));
+  }
+}
+[data-mode='simple'] .statusbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--statusbar-h);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: 0 var(--sp-4) env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  line-height: 22px;
+  white-space: nowrap;
+}
+[data-mode='simple'] .statusbar .who,
+[data-mode='simple'] .statusbar .sync {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-mode='simple'] .statusbar .who {
+  flex: none;
+  max-width: 30%;
+  align-self: stretch;
+  color: var(--text-nav);
+}
+[data-mode='simple'] .statusbar .who:hover {
+  color: var(--ink);
+}
+[data-mode='simple'] .statusbar .who:focus-visible {
+  outline-offset: -2px;
+}
+[data-mode='simple'] .statusbar .waiting {
+  color: var(--p2);
+}
+/* one line high: keys with no room wrap out of sight, the last ones first */
+[data-mode='simple'] .statusbar .hints {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--sp-6);
+}
+[data-mode='simple'] .statusbar .hints b {
+  font-weight: 400;
+  color: var(--text-nav);
+}

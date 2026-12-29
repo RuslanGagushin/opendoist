@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono'; // simple mode only: a browser fetches a face when text uses it
 import './styles.css';
 import { openCache } from './store/cache';
 

@@ -7,11 +7,11 @@ import { serverHost, todayYmd } from '../lib/dates';
 import { MOD } from '../lib/platform';
 import { openSearch } from '../lib/search';
 import { projectDropProps, todayDropProps } from '../lib/taskDrag';
-import { usePlanDialogs } from './PlanDialogs';
 import { byPos, canGoForward, navDepth, openTasks, todayCount, useSlice } from '../store/store';
-import { askSignOut, confirmAsk } from './Dialogs';
+import { confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
+import { UserMenu } from './UserMenu';
 
 function useCollapsed(key: string): [boolean, () => void] {
   const [v, setV] = useState(() => {
@@ -45,7 +45,7 @@ function ProjectRow({ p, depth }: { p: Project; depth: number }) {
           (a click on it, by Enter or Space, reaches the row), next to the other buttons. */}
       <div
         className={'nav-item' + (active ? ' active' : '') + (p.archived ? ' archived' : '')}
-        style={{ paddingLeft: 10 + depth * 18 }}
+        style={{ paddingLeft: 10 + depth * 18, '--depth': depth } as React.CSSProperties}
         onClick={() => store.go({ kind: 'project', id: p.id })}
         {...(p.archived ? {} : projectDropProps(p.id))}
       >
@@ -243,7 +243,7 @@ function NavItem({ kind, icon, label, count }: { kind: Place; icon: React.ReactN
 }
 
 export function Sidebar() {
-  const store = useSlice('characterShortcuts', 'go', 'offline', 'pending', 'projects', 'refresh', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
+  const store = useSlice('characterShortcuts', 'go', 'offline', 'pending', 'projects', 'server', 'set', 'sidebarOpen', 'tasks', 'user', 'view');
   const asideRef = useRef<HTMLElement>(null);
   // A closed sidebar is off screen: take it out of the tab order and the accessibility tree.
   // (React 18 has no typed `inert` prop, so it is set on the element directly.)
@@ -310,18 +310,7 @@ export function Sidebar() {
           </button>
         </div>
       </aside>
-      <Menu
-        anchor={userMenu}
-        onClose={() => setUserMenu(null)}
-        items={[
-          { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
-          { label: t('away'), icon: <Icon name="suitcase" size={18} />, run: () => usePlanDialogs.setState({ away: true }) },
-          { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
-          { label: t('shortcuts'), hint: store.characterShortcuts ? '?' : undefined, icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
-          { sep: true },
-          { label: t('signOut'), icon: <Icon name="logout" size={18} />, run: () => void askSignOut() },
-        ]}
-      />
+      <UserMenu anchor={userMenu} onClose={() => setUserMenu(null)} />
     </>
   );
 }

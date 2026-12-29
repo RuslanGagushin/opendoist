@@ -78,6 +78,7 @@ interface State {
   live: boolean; // the server's live channel is open: changes elsewhere arrive at once
   view: View;
   theme: Theme;
+  simple: boolean; // simple mode: a plain, always dark look over whatever `theme` says
   characterShortcuts: boolean;
   sidebarOpen: boolean;
   quickAdd: { open: boolean; defaults?: Partial<NewTask> };
@@ -107,6 +108,7 @@ interface State {
   skipStuck(): Promise<void>;
   go(v: View): void;
   setTheme(t: Theme): void;
+  setSimple(on: boolean): void;
   setCharacterShortcuts(enabled: boolean): void;
   set(p: Partial<State>): void;
   /** Shows a message; its id lets the caller replace it while it is still on screen. */
@@ -174,6 +176,7 @@ let cache = readCache<{
 }>();
 const prefs = load<{
   theme?: Theme;
+  simple?: boolean;
   characterShortcuts?: boolean;
   projectLayout?: Record<string, 'list' | 'board'>;
   sortPrefs?: Record<string, SortPref>;
@@ -739,6 +742,7 @@ export const useStore = create<State>((set, get) => {
     live: false,
     view: viewFromHash(),
     theme: prefs.theme ?? 'system',
+    simple: prefs.simple === true,
     characterShortcuts: prefs.characterShortcuts ?? true,
     sidebarOpen: window.innerWidth >= 768,
     quickAdd: { open: false },
@@ -850,6 +854,11 @@ export const useStore = create<State>((set, get) => {
     setTheme(theme) {
       set({ theme });
       save('ot.prefs', { ...load('ot.prefs', {}), theme });
+    },
+
+    setSimple(simple) {
+      set({ simple });
+      save('ot.prefs', { ...load('ot.prefs', {}), simple });
     },
 
     setCharacterShortcuts(characterShortcuts) {

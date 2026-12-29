@@ -9,6 +9,7 @@ import { Icon } from './components/Icon';
 import { BrowseView, Sidebar } from './components/Sidebar';
 import { lastSyncedLabel } from './lib/dates';
 import { useChrome } from './store/chrome';
+import { StatusBar } from './components/StatusBar';
 import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskParts';
@@ -28,13 +29,18 @@ import { TodayView } from './views/Today';
 import { UpcomingView } from './views/Upcoming';
 import { CalendarView } from './views/Calendar';
 
-function useTheme() {
-  const theme = useStore((s) => s.theme);
+export function useTheme() {
+  const chosen = useStore((s) => s.theme);
+  const simple = useStore((s) => s.simple);
+  // Simple mode is always dark; the chosen theme waits untouched for its end.
+  const theme = simple ? 'dark' : chosen;
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      if (simple) document.documentElement.dataset.mode = 'simple';
+      else delete document.documentElement.dataset.mode;
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--lane').trim();
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
@@ -45,7 +51,7 @@ function useTheme() {
     window.otNative?.setSettings?.({ theme }).catch((e) => console.error(e));
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [theme]);
+  }, [theme, simple]);
 }
 
 function useShortcuts() {
@@ -376,6 +382,7 @@ export function App() {
       <Fab />
       <QuickAdd />
       <TaskDetail />
+      <StatusBar />
       <ProjectDialogHost />
       <LabelDialogHost />
       <PlanDialogsHost />

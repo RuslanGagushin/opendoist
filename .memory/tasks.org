@@ -467,10 +467,11 @@
 - Телефон: панель выбора, подсказки # и @, отмена удаления
 - Windows: режим высокой контрастности; WebKit: прокрутка окна сочетаний клавишами
 
-* TODO task-052 Simple mode 1/5: основа — настройка, палитра, шрифт, боковая панель, строка состояния
+* DONE task-052 Simple mode 1/5: основа — настройка, палитра, шрифт, боковая панель, строка состояния
 :PROPERTIES:
 :ID: task-052
 :CREATED: [2026-12-29]
+:CLOSED: [2026-12-29]
 :END:
 - Store: simple:boolean и setSimple рядом с theme (ot.prefs); public/theme.js ставит режим до первой отрисовки, useTheme в App.tsx — после; окну Tauri и панелям Android уходит dark
 - Settings, Appearance: CheckRow «Simple mode» с пояснением; пока включён, выбор темы неактивен и сказано почему

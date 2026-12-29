@@ -1,1 +1,1105 @@
-/* ---------- simple mode: task lists, rows, quick add, the task panel ---------- */
+/* ---------- simple mode: task lists, rows, quick add, the task panel ----------
+   Every list stands on one grid: a 20px place for a fold arrow and its gap, a 16px box, the title.
+   The heads, the quick add line and the empty states start at the box. */
+[data-mode='simple'] {
+  --row-y: 2px; /* over and under a row's 22px line: 26px in all */
+  --row-in: 28px; /* the arrow's place and its gap */
+  --row-end: 24px; /* kept free at a row's end for its ⋯, so nothing is under it */
+}
+[data-mode='simple'] [data-density='Compact'] {
+  --row-y: 0px;
+}
+[data-mode='simple'] [data-density='Spacious'] {
+  --row-y: 6px;
+}
+
+/* ---------- the page ---------- */
+@media (min-width: 768px) {
+  [data-mode='simple'] .view:not(.wide, .calendar) {
+    max-width: 1040px;
+    margin-inline: 0;
+    padding: 14px var(--sp-3) 120px;
+  }
+  [data-mode='simple'] .view:not(.wide, .calendar) > :is(.view-h, .view-sub, .reorder-hint, .archived-note) {
+    margin-left: var(--row-in);
+  }
+  [data-mode='simple'] .view:not(.wide, .calendar) > .view-h h1::before {
+    content: '# ';
+    content: '# ' / '';
+  }
+  /* over days or groups that have heads of their own the page's name is a quiet line */
+  [data-mode='simple'] .view:not(.wide, .calendar):has(> .section > .section-h > h2) > .view-h {
+    --fs-3xl: var(--fs-base);
+  }
+  [data-mode='simple'] .view:not(.wide, .calendar):has(> .section > .section-h > h2) > .view-h h1 {
+    font-weight: 400;
+    color: var(--text-3);
+  }
+  [data-mode='simple'] .view:not(.wide, .calendar):has(> .section > .section-h > h2) > .view-h h1::before {
+    content: none;
+  }
+  [data-mode='simple'] .view-h :is(h1, .view-aside) {
+    line-height: 32px;
+  }
+  [data-mode='simple'] .view-aside {
+    color: var(--text-3);
+  }
+  [data-mode='simple'] .view:not(.wide, .calendar) > :is(.view-h, .view-sub) {
+    margin-block: 0;
+  }
+  [data-mode='simple'] .view-h > :not(h1) {
+    margin-top: 0;
+  }
+}
+
+/* ---------- heads: "# Today 4" ---------- */
+[data-mode='simple'] :where(.view:not(.wide)) .section {
+  margin-bottom: var(--sp-5);
+}
+[data-mode='simple'] :where(.view:not(.wide)) .section-h {
+  min-height: 28px;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0 var(--row-end) 0 0;
+  font-size: var(--fs-lg);
+  line-height: 28px;
+}
+/* no arrow: its place stays */
+[data-mode='simple'] :where(.view:not(.wide)) .section-h:not(:has(> :is(.collapser, .fold))) {
+  padding-left: var(--row-in);
+}
+[data-mode='simple'] :where(.view:not(.wide)) .section-h .title::before {
+  content: '# ';
+  content: '# ' / '';
+}
+[data-mode='simple'] :where(.view:not(.wide)) .section-h :is(.cnt, .day-rest, .planned) {
+  font-size: var(--fs-base);
+  font-weight: 400;
+}
+[data-mode='simple'] :where(.view:not(.wide)) .section-h .cnt {
+  margin-left: 0;
+  color: var(--text-3);
+}
+[data-mode='simple'] .section-h .title > .day-rest + .cnt {
+  margin-left: 1ch;
+}
+[data-mode='simple'] .section-h .link {
+  padding: 0;
+  margin-left: var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 400;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+[data-mode='simple'] .section-h .link:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The fold arrows ▾ ▸, drawn: the font has no such letters, and a system's own differ in size. */
+[data-mode='simple'] .content :is(.collapser, .fold) > svg,
+[data-mode='simple'] .detail :is(.collapser, .fold) > svg {
+  display: none;
+}
+[data-mode='simple'] .content :is(.collapser, .fold)::before,
+[data-mode='simple'] .detail :is(.collapser, .fold)::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+[data-mode='simple'] :is(.content, .detail) :is(.collapser, .fold)[aria-expanded='false']::before {
+  transform: rotate(-90deg);
+}
+[data-mode='simple'] .content .collapser:hover {
+  background: none;
+  color: var(--ink);
+}
+/* "Completed", folded under a list, is a head like the others */
+[data-mode='simple'] .done-group .section-h .fold {
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  text-transform: none;
+}
+[data-mode='simple'] .done-group .section-h .fold:hover {
+  background: none;
+}
+[data-mode='simple'] .done-group .section-h .fold::before {
+  margin-inline: 5.5px; /* 9px in the arrow's 20px */
+}
+[data-mode='simple'] :where(.view) .done-group .section-h .fold .title {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- rows ---------- */
+[data-mode='simple'] .task-group {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+[data-mode='simple'] .task-group .task::before {
+  display: none;
+}
+[data-mode='simple'] .task {
+  gap: var(--sp-3);
+}
+[data-mode='simple'] .task-group .task {
+  padding: var(--row-y) var(--row-end) var(--row-y) var(--row-in) !important; /* over each density's own */
+}
+[data-mode='simple'] .task-group .task:is(.selected, .open) {
+  background: var(--accent-soft);
+}
+[data-mode='simple'] .task:has(:focus-visible),
+[data-mode='simple'] .task.selected:has(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+[data-mode='simple'] .task .tree {
+  left: 0;
+  top: calc(var(--row-y) + 1px);
+}
+/* a task's words run on one line: the title, @labels, the time, the rest, the project at the
+   right. What has no room goes under the title, uncut. */
+[data-mode='simple'] .task .body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--sp-2-5);
+  padding-right: 0 !important; /* the ⋯ has its own place */
+}
+[data-mode='simple'] .task .title {
+  flex: 0 1 auto;
+  width: auto;
+  color: var(--text);
+}
+[data-mode='simple'] .task.done .title {
+  color: var(--text-3);
+}
+[data-mode='simple'] .task .body > .meta {
+  position: static;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 var(--sp-2-5);
+  min-width: 0 !important;
+  max-width: 100%;
+  margin: 0;
+  overflow: visible;
+  line-height: 22px;
+  color: var(--text-3);
+  -webkit-mask: none !important; /* nothing lies over it to fade for */
+  mask: none !important;
+}
+[data-mode='simple'] .task .body > .meta.only-quiet {
+  display: none;
+}
+[data-mode='simple'] .task .body > .meta > * {
+  order: 3;
+  min-height: 0;
+  max-width: 100%;
+}
+:root[data-mode='simple'] .task .meta .m {
+  gap: var(--sp-1);
+  min-height: 22px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+:root[data-mode='simple'] .task .meta .m.deadline.tone-overdue {
+  color: var(--d-overdue);
+}
+:root[data-mode='simple'] .task .meta .m.unsynced {
+  color: var(--p2);
+}
+:root[data-mode='simple'] .task .meta .task-label {
+  order: 1;
+  color: var(--text-3);
+}
+[data-mode='simple'] .task .body > .meta > .plate {
+  order: 2;
+  margin: 1px 0;
+  padding: 0 var(--sp-1);
+  line-height: 20px;
+  background: var(--time-bg);
+  color: var(--time-fg);
+  white-space: nowrap;
+}
+[data-mode='simple'] .task .body > .meta > .plate.overdue {
+  background: var(--due-bg);
+  color: var(--due-fg);
+}
+/* a time gone by today, or a task done: said, but no longer calling */
+[data-mode='simple'] .task .body > .meta > .plate.past {
+  background: var(--panel-strong);
+  color: var(--text-2);
+}
+[data-mode='simple'] .task .body > .meta > .plate.done {
+  padding: 0;
+  background: none;
+  color: var(--text-3);
+}
+:root[data-mode='simple'] .task .meta .proj {
+  order: 9;
+  margin-left: auto;
+  color: var(--c);
+  white-space: nowrap;
+}
+/* a dark project colour is lifted until it reads on the ground, as a label's is */
+@supports (color: oklch(from red l c h)) {
+  :root[data-mode='simple'] .task .meta .proj {
+    color: oklch(from var(--c) max(var(--label-l-min), l) c h);
+  }
+}
+:root[data-mode='simple'] .task .meta .proj:not(:has(.project-dot)),
+:root[data-mode='simple'] .task.done .meta .proj {
+  color: var(--text-3);
+}
+[data-mode='simple'] .task .proj > :is(.project-dot, span) {
+  display: none !important; /* over the glyph's own style */
+}
+[data-mode='simple'] .task .body > :is(.desc, .subs) {
+  order: 4;
+  flex: 1 0 100%;
+  margin-top: 0;
+}
+[data-mode='simple'] .task .desc {
+  color: var(--text-3);
+}
+[data-mode='simple'] .task .body > .row-time {
+  top: 0;
+  margin-left: auto;
+  color: var(--text-3);
+  font-weight: 400;
+  line-height: 22px;
+}
+/* one button at the row's end: its menu has the others' actions too, and they would lie on the text */
+@media (min-width: 768px) {
+  [data-mode='simple'] .task .hover-acts {
+    top: var(--row-y);
+    right: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  [data-mode='simple'] .task .hover-acts .icon-btn:not(.row-more) {
+    display: none;
+  }
+  [data-mode='simple'] .task .hover-acts .row-more {
+    width: var(--row-end);
+    height: 22px;
+  }
+}
+/* a board's card: the title's line, then the rest */
+[data-mode='simple'] .card .task .title {
+  flex-basis: 100%;
+}
+/* a drop shows as a line alone, from the box to the end */
+[data-mode='simple'] .task-group:has(.dnd-row.drop-before, .drop-end.on) {
+  box-shadow: none;
+}
+[data-mode='simple'] .task-group :is(.dnd-row.drop-before, .drop-end.on)::before {
+  left: var(--row-in);
+  right: 0;
+}
+[data-mode='simple'] .task-group :is(.dnd-row.drop-before, .drop-end.on)::after {
+  content: none;
+}
+[data-mode='simple'] .dnd-row.lifted {
+  margin: 0;
+  padding: 0;
+}
+
+/* the box: 16px, a line in the priority's colour, 1, 2 or 3 inside, ✓ when done */
+[data-mode='simple'] .check {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  border-width: 1px;
+}
+[data-mode='simple'] .task > .check {
+  margin-top: 3px;
+}
+[data-mode='simple'] .check svg {
+  width: 12px;
+  height: 12px;
+}
+[data-mode='simple'] .check:is(.p1, .p2, .p3)::before {
+  display: grid;
+  place-items: center;
+  color: var(--ring);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+@media (pointer: fine) {
+  [data-mode='simple'] .check:is(.p1, .p2, .p3)::before {
+    position: absolute;
+    inset: 0;
+  }
+}
+@media (pointer: coarse) {
+  /* the same layer is the finger's area, 8px narrower on the title's side: the digit stays in the box */
+  [data-mode='simple'] .check::before {
+    inset: -14px -6px -14px -14px;
+    padding-left: 8px;
+  }
+}
+[data-mode='simple'] .check.p1::before {
+  content: '1';
+  content: '1' / '';
+}
+[data-mode='simple'] .check.p2::before {
+  content: '2';
+  content: '2' / '';
+}
+[data-mode='simple'] .check.p3::before {
+  content: '3';
+  content: '3' / '';
+}
+/* the tick takes the digit's place: done, or pointed at */
+[data-mode='simple'] .check.on::before {
+  color: transparent;
+}
+[data-mode='simple'] .check:not(.on):hover {
+  color: transparent;
+  background: none;
+}
+@media (hover: hover) {
+  [data-mode='simple'] .check:not(.on):hover {
+    color: var(--ring);
+  }
+  [data-mode='simple'] .check:hover::before {
+    color: transparent;
+  }
+}
+[data-mode='simple'] .check.on,
+[data-mode='simple'] .check.on:hover {
+  background: none;
+  border-color: var(--ring);
+  color: var(--ring);
+}
+[data-mode='simple'] .task.done .check.on:not(.ticked) {
+  background: none;
+  border-color: var(--p4);
+  color: var(--p4);
+}
+/* sub-tasks done so far: the box fills from the foot, thin enough to read the digit over it */
+[data-mode='simple'] .check.part:not(.on)::after {
+  inset: 0;
+  border-radius: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ring) 30%, transparent) var(--part), transparent var(--part));
+}
+
+/* sub-tasks inside a flat list's row (Labels, Search) */
+[data-mode='simple'] .task .subs {
+  gap: 0;
+}
+[data-mode='simple'] .task .subs li {
+  gap: var(--sp-3);
+  font-size: var(--fs-base);
+}
+[data-mode='simple'] .task .subs .check.sm {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+}
+[data-mode='simple'] .task .subs .more {
+  padding-left: var(--row-in);
+}
+
+/* ---------- quick add: a + and a line under it ---------- */
+[data-mode='simple'] .add-task-row {
+  gap: var(--sp-3);
+  color: var(--text-3);
+}
+[data-mode='simple'] .content .add-task-row {
+  min-height: 26px;
+  padding: 0 0 0 var(--row-in);
+}
+[data-mode='simple'] .column .add-task-row {
+  padding-left: 13px; /* a board has no arrows: the + stands over the cards' boxes */
+}
+[data-mode='simple'] .add-task-row:hover {
+  background: none;
+  color: var(--text);
+}
+[data-mode='simple'] .add-task-row .plus {
+  width: 16px;
+  height: auto;
+  color: var(--accent);
+}
+[data-mode='simple'] .add-task-row .plus svg {
+  display: none;
+}
+[data-mode='simple'] .add-task-row .plus::before,
+[data-mode='simple'] .task-wrap:not(.editing) .editor .hl-wrap::before,
+[data-mode='simple'] :not(.task-wrap) > .editor .hl-wrap::before {
+  content: '+';
+  content: '+' / '';
+  color: var(--accent);
+  font-weight: 700;
+}
+[data-mode='simple'] .view:not(.calendar) > .quick-entry {
+  margin: 0;
+}
+@media (min-width: 768px) {
+  /* padding, not a margin: stuck, its ground covers the arrows and the selected rows too */
+  [data-mode='simple'] .view:not(.calendar) > .quick-entry {
+    padding: var(--sp-2) var(--row-end) var(--sp-4) var(--row-in);
+  }
+  [data-mode='simple'] .view.wide:not(.calendar) > .quick-entry {
+    padding-inline: 0;
+  }
+  [data-mode='simple'] .content:has(.quick-entry) .task {
+    scroll-margin-top: 72px;
+  }
+}
+[data-mode='simple'] .view > .quick-entry .add-task-row {
+  min-height: 39px;
+  padding: var(--sp-1) 0;
+  gap: var(--sp-3);
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  background: none;
+}
+[data-mode='simple'] .view > .quick-entry .add-task-row .plus {
+  width: 16px;
+  height: auto;
+}
+
+/* ---------- the open editor: the same line, then plain words to press ---------- */
+[data-mode='simple'] .editor {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  background: none;
+  box-shadow: none;
+}
+[data-mode='simple'] .editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+[data-mode='simple'] .modal .editor {
+  border-bottom: 0;
+}
+[data-mode='simple'] .section > .editor,
+[data-mode='simple'] .task-group .editor,
+[data-mode='simple'] .task-wrap.editing > .editor {
+  margin: 0 var(--row-end) var(--sp-2) var(--row-in);
+}
+[data-mode='simple'] .editor .fields {
+  padding: var(--sp-2) 0 0 28px;
+}
+[data-mode='simple'] .modal .editor .fields {
+  padding: var(--sp-3) var(--sp-4) 0 44px;
+}
+[data-mode='simple'] .editor .hl-wrap::before {
+  position: absolute;
+  left: -28px;
+  width: 16px;
+  text-align: center;
+  font-size: var(--fs-md);
+  line-height: 24px;
+}
+[data-mode='simple'] .hl-wrap :is(.hl, input) {
+  font-weight: 400;
+}
+[data-mode='simple'] .hl-wrap .hl mark {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+[data-mode='simple'] .editor .desc-input {
+  color: var(--text-2);
+}
+[data-mode='simple'] .editor .chips {
+  gap: var(--sp-1) var(--sp-4);
+}
+[data-mode='simple'] .editor .chip {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-mode='simple'] .editor .chip.unset {
+  color: var(--text-3);
+}
+[data-mode='simple'] .editor .chip:hover {
+  color: var(--ink);
+}
+[data-mode='simple'] .editor .chip.has-x {
+  padding-right: 26px;
+}
+[data-mode='simple'] .editor .chip.has-x + .chip-x {
+  right: 0;
+}
+[data-mode='simple'] .editor .chip-x:hover {
+  background: none;
+  color: var(--ink);
+}
+[data-mode='simple'] .editor .suggest .chip {
+  padding: 0 var(--sp-1);
+}
+[data-mode='simple'] .editor .suggest .chip.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+[data-mode='simple'] .editor .foot {
+  padding: 0 0 var(--sp-1-5) 28px;
+  border: 0;
+}
+[data-mode='simple'] .modal .editor .foot {
+  padding: 0 var(--sp-3) var(--sp-2) 44px;
+}
+[data-mode='simple'] .editor .proj-pick {
+  padding-left: 0;
+  background: none;
+  color: var(--text-2);
+}
+[data-mode='simple'] .editor .proj-pick:hover {
+  color: var(--ink);
+}
+@media (pointer: fine) {
+  [data-mode='simple'] .editor :is(.chip, .proj-pick, .btn) {
+    min-height: 26px;
+  }
+}
+:root[data-mode='simple'] :is(.editor, .comment-box) .btn {
+  padding: 0 var(--sp-2);
+  background: none;
+  box-shadow: none;
+}
+:root[data-mode='simple'] :is(.editor, .comment-box) .btn.secondary:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+:root[data-mode='simple'] :is(.editor, .comment-box) .btn.primary {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+:root[data-mode='simple'] :is(.editor, .comment-box) .btn.primary:not(:disabled):hover {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+/* ---------- Upcoming's week ---------- */
+@media (min-width: 768px) {
+  [data-mode='simple'] .view:not(.wide) > .week-strip {
+    padding-left: var(--row-in);
+    padding-right: var(--row-end);
+  }
+}
+[data-mode='simple'] .view:not(.wide) > .week-strip .m {
+  padding-left: 0;
+}
+[data-mode='simple'] .week-days button {
+  text-transform: lowercase;
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+[data-mode='simple'] .week-days button b {
+  height: 24px;
+  border-radius: 0;
+  font-size: var(--fs-base);
+  font-weight: 400;
+}
+[data-mode='simple'] .week-days button.sel b {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+[data-mode='simple'] .week-days .dots i {
+  border-radius: 0;
+}
+@media (min-width: 768px) {
+  [data-mode='simple'] .view:not(.wide) > .week-strip .today-pill {
+    padding: 0 0 0 var(--sp-2);
+    background: none;
+    box-shadow: none;
+    color: var(--accent-text);
+    text-transform: lowercase;
+  }
+}
+/* the hover line "Add task" lies in the gap under its day */
+[data-mode='simple'] .section[id^='day-'] {
+  margin-bottom: 28px;
+}
+[data-mode='simple'] .section[id^='day-'] > .add-task-row {
+  top: 100%;
+}
+
+/* ---------- nothing here: a line of words where the first row would be ---------- */
+[data-mode='simple'] .view:has(> .empty) {
+  display: block;
+}
+[data-mode='simple'] .view > .empty {
+  display: block;
+  padding: 0 0 var(--sp-5);
+  text-align: start;
+  color: var(--text-3);
+}
+[data-mode='simple'] .empty .art {
+  display: none;
+}
+[data-mode='simple'] .empty h2 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 400;
+  color: var(--text-2);
+}
+@media (min-width: 768px) {
+  [data-mode='simple'] .view > .empty {
+    padding-left: var(--row-in);
+  }
+}
+
+/* ---------- search: "/" and a line ---------- */
+[data-mode='simple'] .search-field {
+  gap: var(--sp-3);
+  margin: 0 var(--row-end) var(--sp-4) var(--row-in);
+  min-height: 39px;
+  padding: 0;
+  border-width: 0 0 1px;
+  border-color: var(--line-2);
+  background: none;
+  box-shadow: none;
+}
+[data-mode='simple'] .search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+[data-mode='simple'] .search-field > svg {
+  display: none;
+}
+[data-mode='simple'] .search-field::before {
+  content: '/';
+  content: '/' / '';
+  width: 16px;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+[data-mode='simple'] .search-hint {
+  margin: 0 var(--row-in);
+}
+
+/* ---------- rows of labels and projects ---------- */
+[data-mode='simple'] .lrows {
+  border: 0;
+  background: none;
+}
+[data-mode='simple'] .lrow {
+  gap: var(--sp-3);
+  min-height: 28px;
+  padding: 0 var(--row-end) 0 var(--row-in);
+}
+[data-mode='simple'] .lrow + .lrow {
+  border-top: 0;
+}
+[data-mode='simple'] .lrow > span:first-child {
+  width: 16px !important;
+  height: auto !important;
+  place-items: center;
+}
+[data-mode='simple'] .lrow > span:first-child:not(.proj-glyph) > svg {
+  display: none;
+}
+[data-mode='simple'] .lrow > span:first-child:not(.proj-glyph)::before {
+  content: '@';
+  content: '@' / '';
+}
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'] .lrow > span:first-child:not(.proj-glyph)::before {
+    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+  }
+}
+[data-mode='simple'] .lrow .cnt {
+  font-size: var(--fs-base) !important;
+}
+@media (hover: hover) {
+  [data-mode='simple'] .lrow .acts {
+    right: 0;
+  }
+  /* the ⋯ has a place of its own, the count stays */
+  [data-mode='simple'] .lrow .acts .icon-btn {
+    width: var(--row-end);
+  }
+  [data-mode='simple'] .lrow:is(:hover, :has(.acts :focus-visible)) .cnt {
+    opacity: 1;
+  }
+}
+
+/* ---------- the task panel ---------- */
+[data-mode='simple'] .detail,
+[data-mode='simple'] .detail .right {
+  background: var(--bg);
+}
+[data-mode='simple'] .detail-h {
+  min-height: 44px;
+  padding: var(--sp-1-5) var(--sp-2-5) 0 var(--sp-5);
+  border-bottom: 0;
+}
+[data-mode='simple'] .detail-path {
+  min-width: 0;
+  margin-left: var(--sp-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: 400;
+  color: var(--text-3);
+}
+[data-mode='simple'] .detail .cols > .left {
+  padding: var(--sp-2) var(--sp-5) 0;
+}
+[data-mode='simple'] .detail .cols > .right {
+  padding: 0 var(--sp-5) var(--sp-6);
+}
+/* "# Title": the sign stands before the field, not in it */
+[data-mode='simple'] .ttitle-row {
+  display: flex;
+  align-items: flex-start;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 28px;
+  color: var(--ink);
+}
+[data-mode='simple'] .ttitle-row::before {
+  content: '# ';
+  content: '# ' / '';
+  white-space: pre;
+}
+[data-mode='simple'] .detail :is(.ttitle, .tdesc) {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  min-height: 0;
+}
+[data-mode='simple'] .detail .ttitle {
+  line-height: 28px;
+}
+[data-mode='simple'] .detail .tdesc {
+  color: var(--text-2);
+}
+[data-mode='simple'] .detail :is(.ttitle, .tdesc):hover {
+  box-shadow: 0 1px 0 var(--line-2);
+}
+[data-mode='simple'] .detail :is(.ttitle, .tdesc):focus {
+  box-shadow: 0 1px 0 var(--accent);
+}
+/* a page's sections: "## Sub-tasks 1/3" */
+[data-mode='simple'] .detail .blk-h {
+  gap: 1ch;
+  margin: 0;
+  padding: 0 0 var(--sp-1);
+  font-size: var(--fs-base);
+  text-transform: none;
+  color: var(--ink);
+}
+[data-mode='simple'] .detail .blk-h::before {
+  content: '##';
+  content: '##' / '';
+}
+[data-mode='simple'] .detail .blk-h .c {
+  font-weight: 400;
+}
+/* the properties, "due   today 10:30" */
+[data-mode='simple'] .props {
+  margin-top: var(--sp-5);
+}
+[data-mode='simple'] .detail .prop {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--sp-3);
+  margin: 0;
+}
+[data-mode='simple'] .prop .k {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip-path: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: lowercase;
+  color: var(--text-3);
+}
+[data-mode='simple'] .prop .v {
+  --d-overdue: var(--p1);
+  --d-today: var(--time-fg);
+  grid-column: 2;
+  padding: 0;
+  background: none;
+}
+@media (pointer: fine) {
+  [data-mode='simple'] .prop .v {
+    min-height: 26px;
+  }
+}
+[data-mode='simple'] .prop .v > :not(.e, .icon-btn) {
+  display: none !important; /* over the glyphs' own style */
+}
+[data-mode='simple'] .prop .v .e {
+  white-space: normal; /* a long project takes a second line: the way over the title is cut already */
+  overflow-wrap: anywhere;
+}
+[data-mode='simple'] .prop button.v:hover .e {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-mode='simple'] .prop .v.empty {
+  color: var(--text-3);
+}
+[data-mode='simple'] .prop .v.empty:hover {
+  color: var(--accent-text);
+}
+[data-mode='simple'] .prop .v.prio1 {
+  color: var(--p1);
+}
+[data-mode='simple'] .prop .v.prio2 {
+  color: var(--p2);
+}
+[data-mode='simple'] .prop .v.prio3 {
+  color: var(--p3);
+}
+[data-mode='simple'] .prop-project .v[style] {
+  color: var(--c);
+}
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'] .prop-project .v[style] {
+    color: oklch(from var(--c) max(var(--label-l-min), l) c h);
+  }
+}
+/* sub-tasks */
+[data-mode='simple'] .detail .task {
+  padding: var(--row-y) var(--row-end) var(--row-y) 0;
+  border-bottom: 0;
+}
+[data-mode='simple'] .detail .task .tree {
+  left: -20px;
+}
+[data-mode='simple'] .detail .done-group .section-h {
+  min-height: 26px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-base);
+}
+[data-mode='simple'] .detail .done-group .section-h .fold {
+  font-weight: 400;
+  gap: 1ch;
+}
+[data-mode='simple'] .detail .done-group .fold::before {
+  margin-inline: 3.5px calc(var(--sp-3) + 3.5px - 1ch);
+}
+[data-mode='simple'] .detail .done-group .fold .title {
+  font-weight: 400;
+}
+[data-mode='simple'] .detail .add-task-row {
+  padding: 0;
+  gap: var(--sp-3);
+  color: var(--text-3);
+}
+@media (pointer: fine) {
+  [data-mode='simple'] .detail .add-task-row {
+    min-height: 26px;
+  }
+}
+[data-mode='simple'] .detail .add-task-row .plus {
+  color: var(--accent);
+}
+/* comments: "09:12 Alex", then the words */
+[data-mode='simple'] .detail :is(.comment, .comment-box) .avatar {
+  display: none;
+}
+[data-mode='simple'] .comment {
+  padding: 0 0 var(--sp-2);
+}
+[data-mode='simple'] .comment .ch {
+  flex-wrap: wrap;
+  gap: 0 1ch;
+  font-size: var(--fs-base);
+  color: var(--text-3);
+}
+[data-mode='simple'] .comment .ch .when {
+  order: -1;
+  font-size: inherit;
+}
+[data-mode='simple'] .comment .ch b {
+  font-weight: 400;
+}
+[data-mode='simple'] .comment .txt {
+  margin: 0;
+  color: var(--text-2);
+}
+[data-mode='simple'] .comment-box {
+  margin: 0;
+}
+[data-mode='simple'] .comment-box .inp,
+[data-mode='simple'] .comment-box .inp:focus-within {
+  border-width: 0 0 1px;
+  border-color: var(--line-2);
+  background: none;
+  box-shadow: none;
+}
+[data-mode='simple'] .comment-box .inp:focus-within {
+  border-color: var(--accent);
+}
+[data-mode='simple'] .comment-box textarea {
+  padding-inline: 0;
+}
+
+/* ---------- a finger on a wide screen: the rows open up to 44px ---------- */
+@media (min-width: 768px) and (pointer: coarse) {
+  [data-mode='simple'] [data-density] {
+    --row-y: 11px;
+    --row-end: 44px;
+  }
+  [data-mode='simple'] .task .hover-acts {
+    top: 0;
+  }
+  [data-mode='simple'] .task .hover-acts .row-more {
+    height: 44px;
+  }
+}
+@media (pointer: coarse) {
+  [data-mode='simple'] .content .add-task-row,
+  [data-mode='simple'] .lrow,
+  [data-mode='simple'] :where(.view:not(.wide)) .section-h,
+  [data-mode='simple'] .detail .done-group .section-h {
+    min-height: 44px;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 767px) {
+  [data-mode='simple'] {
+    --row-in: 8px;
+    --row-end: 8px;
+    --row-y: 7px;
+  }
+  [data-mode='simple'] [data-density='Compact'] {
+    --row-y: 4px;
+  }
+  [data-mode='simple'] [data-density='Spacious'] {
+    --row-y: 12px;
+  }
+  /* a row's ground reaches 8px past the text's margin */
+  [data-mode='simple'] .task-group {
+    margin-inline: -8px;
+  }
+  [data-mode='simple'] .task {
+    gap: var(--sp-4);
+  }
+  [data-mode='simple'] .task-group .task,
+  [data-mode='simple'] .detail .task {
+    min-height: 44px;
+  }
+  /* a title alone sits in the middle of its 44px */
+  [data-mode='simple'] .task:not(:has(:is(.meta:not(.only-quiet), .desc, .subs, .row-time))) {
+    --row-y: 11px;
+  }
+  [data-mode='simple'] .task .title {
+    flex-basis: 100%;
+  }
+  [data-mode='simple'] .task .body > .meta {
+    flex-basis: 100%;
+    line-height: 20px;
+  }
+  [data-mode='simple'] .task .body > .meta > .plate {
+    margin: 0;
+  }
+  :root[data-mode='simple'] .task .meta .m {
+    min-height: 20px;
+  }
+  :root[data-mode='simple'] .task .meta .proj {
+    margin-left: 0;
+    min-height: 20px;
+  }
+  [data-mode='simple'] .task .body > .row-time {
+    margin: 0;
+    order: 1;
+    font-size: var(--fs-meta);
+    line-height: 20px;
+  }
+  [data-mode='simple'] .task .body:has(> .row-time) > .meta {
+    order: 2;
+    flex: 0 1 auto;
+  }
+  [data-mode='simple'] .check {
+    width: 20px;
+    height: 20px;
+  }
+  [data-mode='simple'] .task > .check {
+    margin-top: 1px;
+  }
+  [data-mode='simple'] .check::before {
+    inset-block: -12px; /* 44px, as the row: a tap never ticks the next one */
+  }
+  [data-mode='simple'] .check svg {
+    width: 14px;
+    height: 14px;
+  }
+  [data-mode='simple'] .check:is(.p1, .p2, .p3)::before {
+    font-size: 13px;
+  }
+  /* "# Overdue 1 ▾": the arrow after the words, so every head starts at the margin */
+  [data-mode='simple'] :where(.view:not(.wide)) .section {
+    margin-bottom: var(--sp-2);
+  }
+  [data-mode='simple'] :where(.view:not(.wide)) .section-h {
+    min-height: 44px;
+    padding: 0;
+  }
+  [data-mode='simple'] .section-h:not(:has(> .collapser)) > .title {
+    margin-right: auto;
+  }
+  [data-mode='simple'] :where(.view:not(.wide)) .section-h:not(:has(> :is(.collapser, .fold))) {
+    padding-left: 0;
+  }
+  [data-mode='simple'] :where(.view:not(.wide)) .section-h > .title {
+    flex: 0 1 auto;
+  }
+  [data-mode='simple'] .section-h > .collapser {
+    order: 1;
+    margin-right: auto;
+  }
+  [data-mode='simple'] .section-h > :is(.link, .acts, .planned) {
+    order: 2;
+  }
+  [data-mode='simple'] .content .done-group .section-h .fold::before {
+    order: 1;
+  }
+  [data-mode='simple'] .lrow {
+    padding: 0;
+  }
+  [data-mode='simple'] .detail .cols > .left {
+    padding: var(--sp-1) var(--sp-4) 0;
+  }
+  [data-mode='simple'] .detail .cols > .right {
+    padding: 0 var(--sp-4) var(--sp-6);
+  }
+  [data-mode='simple'] .detail-h {
+    padding-left: var(--sp-4);
+  }
+  /* in line with the 20px boxes and their titles */
+  [data-mode='simple'] .detail .add-task-row {
+    gap: var(--sp-4);
+  }
+  [data-mode='simple'] .detail .add-task-row .plus {
+    width: 20px;
+  }
+  [data-mode='simple'] .detail .done-group .fold::before {
+    margin-inline: 5.5px calc(var(--sp-4) + 5.5px - 1ch);
+  }
+  [data-mode='simple'] .section-h .link {
+    margin-left: var(--sp-1);
+    font-size: 14px;
+  }
+  [data-mode='simple'] .search-field {
+    margin-inline: 0;
+    min-height: 44px;
+  }
+}

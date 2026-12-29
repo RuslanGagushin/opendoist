@@ -113,15 +113,19 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
   // Marked only while the server can't be reached: online, a change leaves the outbox in a moment.
   const unsynced = useStore((s) => s.offline && s.pendingTasks.has(task.id));
   const dueText = task.due && !sameDay ? dueLabel({ date: task.due.date }) : '';
+  // Simple mode: the date and the time on one plate, right after the title and its labels.
+  const simple = useStore((s) => s.simple);
+  const stamp = simple ? [dueText, task.due?.time].filter(Boolean).join(' ') : '';
+  const stampTone = task.completed_at ? 'done' : dueTone(task.due);
   // Under a heading that already names the day, the date is left out ("quiet").
   const quiet = !!task.due && !!sameDay;
   const showDue = !!task.due;
   const today = todayYmd();
   const deadlineTone = task.deadline && !task.completed_at ? (task.deadline < today ? 'overdue' : task.deadline === today ? 'today' : '') : '';
   const estimate = task.estimate_minutes ?? 0;
-  const quietOnly = quiet && !task.recurrence && !hasReminder;
+  const quietOnly = (quiet || simple) && !task.recurrence && !hasReminder;
   // The priority is the checkbox's colour, and its label says it: no meta of its own.
-  const rest = unsynced || kidCount || task.deadline || estimate || tl.length || showProject;
+  const rest = unsynced || kidCount || task.deadline || estimate || tl.length || showProject || stamp;
   if (!rest && !showDue) return null;
   return (
     // Only a quiet date to say: the line takes no room.
@@ -132,8 +136,8 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
         </span>
       )}
       {showDue && (
-        <span className={'m when tone-' + tone + (quietOnly ? ' quiet' : '')} title={sameDay ? dueLabel(task.due) : undefined}>
-          {dueText}
+        <span className={'m when tone-' + (simple ? '' : tone) + (quietOnly ? ' quiet' : '')} title={sameDay ? dueLabel(task.due) : undefined}>
+          {!simple && dueText}
           {task.recurrence && <Icon name="repeat" size={12} />}
           {hasReminder && <Icon name="alarm" size={12} />}
         </span>
@@ -156,6 +160,12 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           {l.name}
         </span>
       ))}
+      {stamp && (
+        <time className={'plate ' + stampTone}>
+          {stamp}
+          {stampTone === 'overdue' && <span className="sr-only">, {t('overdue')}</span>}
+        </time>
+      )}
       {kidCount > 0 && (
         <span className="m sub" title={tn('subtasksOf', kidCount, { done })}>
           <Icon name="sub" size={14} />

@@ -234,6 +234,15 @@ export function DoneGroup({ tasks, openKey, open }: { tasks: Task[]; openKey: st
   );
 }
 
+/** The arrow before a heading that folds its list (simple mode's Today). */
+export function FoldArrow({ name, shut, onFold }: { name: string; shut: boolean; onFold: () => void }) {
+  return (
+    <button className="collapser" aria-expanded={!shut} aria-label={(shut ? t('expand') : t('collapse')) + ' ' + name} onClick={onFold}>
+      <Icon name={shut ? 'chevronRight' : 'chevronDown'} size={16} />
+    </button>
+  );
+}
+
 /** A day's heading: its name or date in bold, the rest after it in the quiet colour. */
 export function DayTitle({ date }: { date: string }) {
   const [day, ...rest] = dayHeading(date).split(' · ');

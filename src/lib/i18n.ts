@@ -127,6 +127,8 @@ const en = {
   simpleSynced: 'synced',
   simplePending: '{n} pending',
   simpleOffline: 'offline',
+  simpleAddLine: 'Add a task',
+  simpleToPlan: 'To plan',
   statusBar: 'Status',
   keyMove: 'move',
   keyDone: 'done',

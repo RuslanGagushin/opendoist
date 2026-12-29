@@ -6,6 +6,7 @@ import { dueLabel, dueTone, minutesLabel, parseMinutes, todayYmd } from '../lib/
 import { useChrome } from '../store/chrome';
 import { isTouch, useFocusTrap } from '../lib/a11y';
 import { sayAdded } from '../lib/added';
+import { DEFAULT_COLOR } from '../lib/colors';
 import { hasMarks, Rich } from '../lib/markdown';
 import { locale, named, t } from '../lib/i18n';
 import { rowKey, byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
@@ -45,6 +46,7 @@ export function TaskDetail() {
     'updateTask',
     'user',
   );
+  const simple = useStore((s) => s.simple);
   const hasReminder = useStore((s) => s.reminders.some((r) => r.task_id === s.detailTaskId && !r.deleted_at));
   const id = store.detailTaskId;
   const task = store.tasks.find((x) => x.id === id);
@@ -317,6 +319,153 @@ export function TaskDetail() {
   // In the floating window the comments sit under the sub-tasks; docked (one column), last.
   const split = wide && !dock;
   const prioName = priorityName(task.priority);
+  const where = (project ? path.map((p) => p.name).join(' / ') : t('inbox')) + (section ? ' / ' + section.name : '');
+
+  const dateRow = (
+    <div className="prop prop-date">
+      <div className="k">{t('date')}</div>
+      <button aria-haspopup="dialog" aria-label={named('date', task.due ? dueLabel(task.due) : t('noDate'))} className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+        <Icon name="calendar" size={16} />
+        <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
+        {task.recurrence && <Icon name="repeat" size={14} />}
+      </button>
+    </div>
+  );
+  const repeatRow = task.recurrence && (
+    <div className="prop">
+      <div className="k">{t('repeat')}</div>
+      <button aria-haspopup="dialog" aria-label={named('repeat', task.recurrence)} className="v" onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+        <Icon name="repeat" size={16} />
+        <span className="e">{task.recurrence}</span>
+      </button>
+    </div>
+  );
+  // what is set comes first, the offers to add the rest after it
+  const extraRows = [
+    {
+      set: !!task.deadline,
+      row: (
+        <div className="prop" key="deadline">
+          <div className="k">{t('deadline')}</div>
+          <button
+            aria-haspopup="dialog"
+            aria-label={task.deadline ? named('deadline', dueLabel({ date: task.deadline })) : undefined}
+            className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
+            onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
+          >
+            <Icon name="deadline" size={16} />
+            <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('addDeadline')}</span>
+          </button>
+        </div>
+      ),
+    },
+    {
+      set: !!task.estimate_minutes,
+      row: (
+        <div className="prop" key="estimate">
+          <div className="k">{t('estimate')}</div>
+          <button aria-haspopup="menu" aria-label={task.estimate_minutes ? named('estimate', minutesLabel(task.estimate_minutes)) : undefined} className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
+            <Icon name="timer" size={16} />
+            <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
+          </button>
+        </div>
+      ),
+    },
+    {
+      set: hasReminder,
+      row: (
+        <div className="prop" key="reminders">
+          <div className="k">{t('reminders')}</div>
+          <TaskReminders task={task} />
+        </div>
+      ),
+    },
+  ]
+    .sort((a, b) => Number(b.set) - Number(a.set))
+    .map((x) => x.row);
+  const projectRow = (
+    <div className="prop prop-project">
+      <div className="k">{t('project')}</div>
+      <button aria-haspopup="dialog" aria-label={named('project', (project ? project.name : t('inbox')) + (section ? ' / ' + section.name : ''))} className="v" style={simple && project ? ({ '--c': project.color || DEFAULT_COLOR } as React.CSSProperties) : undefined} onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+        <ProjectGlyph project={project} size={16} />
+        <span className="e">
+          {project ? project.name : t('inbox')}
+          {section ? ' / ' + section.name : ''}
+        </span>
+        <Icon name="chevronDown" size={14} />
+      </button>
+    </div>
+  );
+  const priorityRow = (
+    <div className="prop prop-prio">
+      <div className="k">{t('priority')}</div>
+      <button aria-haspopup="dialog" aria-label={named('priority', prioName)} className={'v' + (simple && task.priority < 4 ? ' prio' + task.priority : '')} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+        <PriorityFlag p={task.priority} size={16} />
+        <span className="e">{prioName}</span>
+      </button>
+    </div>
+  );
+  const labelsRow = (
+    <div className="prop">
+      <div className="k">{t('labels')}</div>
+      {/* Like Reminders below it: with none yet, the row says what it does. */}
+      <button aria-haspopup="dialog" aria-label={tl.length ? named('labels', tl.map((l) => l.name).join(', ')) : undefined} className={'v' + (tl.length ? '' : ' empty')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+        {tl.length ? (
+          <>
+            <Icon name="tag" size={16} />
+            <span className="e">{simple ? tl.map((l) => '@' + l.name).join(' ') : tl.map((l) => l.name).join(', ')}</span>
+            <Icon name="plus" size={14} />
+          </>
+        ) : (
+          <>
+            <Icon name="plus" size={16} />
+            <span className="e">{t('addLabel')}</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+  const trash = (
+    <button
+      className="icon-btn sm"
+      aria-label={t('delete')}
+      title={t('delete')}
+      onClick={async () => {
+        if (await confirmAsk(t('deleteTaskQ', { name: task.title }), t('delete'))) store.deleteTask(task.id);
+      }}
+    >
+      <Icon name="trash" size={16} />
+    </button>
+  );
+  const titleField = (
+    <textarea
+      className="ttitle"
+      dir="auto"
+      rows={1}
+      ref={titleRef}
+      aria-label={t('taskName')}
+      value={title}
+      onChange={(e) => {
+        const next = e.target.value.replace(/\n/g, '');
+        typedIn(task.id).title = next;
+        setTitle(next);
+        autosize(e.target);
+      }}
+      onBlur={saveTitle}
+      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
+    />
+  );
+  // Simple mode's one table of properties, right under the description (floating: in the side column).
+  const props = (
+    <div className="props">
+      {dateRow}
+      {priorityRow}
+      {projectRow}
+      {labelsRow}
+      {repeatRow}
+      {extraRows}
+    </div>
+  );
 
   return (
     <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
@@ -334,16 +483,25 @@ export function TaskDetail() {
         <div className="modal-h detail-h">
           {/* The checkbox, the date (cleared from its picker's "No date"), the priority's flag, then the ways around */}
           <Checkbox task={task} />
-          <span className="detail-h-sep" aria-hidden="true" />
-          <button aria-haspopup="dialog" aria-label={task.due ? named('date', dueLabel(task.due)) : undefined} className={'detail-due' + (task.due && !task.completed_at ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
-            <Icon name="calendar" size={16} />
-            <span>{task.due ? dueLabel(task.due) : t('noDate')}</span>
-            {task.recurrence && <Icon name="repeat" size={14} />}
-          </button>
+          {/* Simple mode says the way to the task here; its date and priority are lines of the table below. */}
+          {simple ? (
+            <span className="detail-path">{where}</span>
+          ) : (
+            <>
+              <span className="detail-h-sep" aria-hidden="true" />
+              <button aria-haspopup="dialog" aria-label={task.due ? named('date', dueLabel(task.due)) : undefined} className={'detail-due' + (task.due && !task.completed_at ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+                <Icon name="calendar" size={16} />
+                <span>{task.due ? dueLabel(task.due) : t('noDate')}</span>
+                {task.recurrence && <Icon name="repeat" size={14} />}
+              </button>
+            </>
+          )}
           <span className="sp" />
-          <button className="icon-btn sm" aria-haspopup="dialog" aria-label={named('priority', prioName)} title={prioName} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
-            <PriorityFlag p={task.priority} size={16} />
-          </button>
+          {!simple && (
+            <button className="icon-btn sm" aria-haspopup="dialog" aria-label={named('priority', prioName)} title={prioName} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+              <PriorityFlag p={task.priority} size={16} />
+            </button>
+          )}
           <button className="icon-btn sm hide-phone" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
             <Icon name="chevronUp" size={18} />
           </button>
@@ -358,6 +516,7 @@ export function TaskDetail() {
           <button className="icon-btn sm" aria-label={t('more')} aria-haspopup="menu" onClick={(e) => setPop({ kind: 'more', a: anchorOf(e) })}>
             <Icon name="dots" size={18} />
           </button>
+          {simple && trash}
           <button className="icon-btn sm" aria-label={t('close')} onClick={close}>
             <Icon name="close" size={18} />
           </button>
@@ -369,22 +528,7 @@ export function TaskDetail() {
                 <Icon name="sub" size={14} /> {parent.title}
               </button>
             )}
-            <textarea
-              className="ttitle"
-              dir="auto"
-              rows={1}
-              ref={titleRef}
-              aria-label={t('taskName')}
-              value={title}
-              onChange={(e) => {
-                const next = e.target.value.replace(/\n/g, '');
-                typedIn(task.id).title = next;
-                setTitle(next);
-                autosize(e.target);
-              }}
-              onBlur={saveTitle}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
-            />
+            {simple ? <div className="ttitle-row">{titleField}</div> : titleField}
             {!writing && hasMarks(desc) ? (
               <div className="tdesc rich" dir="auto" onClick={() => !getSelection()?.toString() && setWriting(true)}>
                 <Rich text={desc} />
@@ -413,6 +557,7 @@ export function TaskDetail() {
               }}
             />
             )}
+            {simple && !split && props}
 
             <div className="blk">
               <div className="blk-h">
@@ -439,134 +584,40 @@ export function TaskDetail() {
           </div>
 
           <div className="right">
-            <div className="blk">
-              <div className="blk-h">{t('when')}</div>
-            {/* the date is the header's: the body doesn't repeat it */}
-            <div className="prop prop-date">
-              <div className="k">{t('date')}</div>
-              <button aria-haspopup="dialog" aria-label={named('date', task.due ? dueLabel(task.due) : t('noDate'))} className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
-                <Icon name="calendar" size={16} />
-                <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
-                {task.recurrence && <Icon name="repeat" size={14} />}
-              </button>
-            </div>
-            {task.recurrence && (
-              <div className="prop">
-                <div className="k">{t('repeat')}</div>
-                <button aria-haspopup="dialog" aria-label={named('repeat', task.recurrence)} className="v" onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
-                  <Icon name="repeat" size={16} />
-                  <span className="e">{task.recurrence}</span>
-                </button>
-              </div>
+            {simple ? (
+              split && props
+            ) : (
+              <>
+                <div className="blk">
+                  <div className="blk-h">{t('when')}</div>
+                  {/* the date is the header's: the body doesn't repeat it */}
+                  {dateRow}
+                  {repeatRow}
+                  {extraRows}
+                </div>
+                <div className="blk">
+                  <div className="blk-h">{t('details')}</div>
+                  {/* the project is the foot's and the priority the header's flag: the body doesn't repeat them */}
+                  {projectRow}
+                  {priorityRow}
+                  {labelsRow}
+                </div>
+              </>
             )}
-            {/* what is set comes first, the offers to add the rest after it */}
-            {[
-              {
-                set: !!task.deadline,
-                row: (
-                  <div className="prop" key="deadline">
-                    <div className="k">{t('deadline')}</div>
-                    <button
-                      aria-haspopup="dialog"
-                      aria-label={task.deadline ? named('deadline', dueLabel({ date: task.deadline })) : undefined}
-                      className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
-                      onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
-                    >
-                      <Icon name="deadline" size={16} />
-                      <span className={task.deadline ? 'e' : 'e hint'}>{task.deadline ? dueLabel({ date: task.deadline }) : t('addDeadline')}</span>
-                    </button>
-                  </div>
-                ),
-              },
-              {
-                set: !!task.estimate_minutes,
-                row: (
-                  <div className="prop" key="estimate">
-                    <div className="k">{t('estimate')}</div>
-                    <button aria-haspopup="menu" aria-label={task.estimate_minutes ? named('estimate', minutesLabel(task.estimate_minutes)) : undefined} className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
-                      <Icon name="timer" size={16} />
-                      <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
-                    </button>
-                  </div>
-                ),
-              },
-              {
-                set: hasReminder,
-                row: (
-                  <div className="prop" key="reminders">
-                    <div className="k">{t('reminders')}</div>
-                    <TaskReminders task={task} />
-                  </div>
-                ),
-              },
-            ]
-              .sort((a, b) => Number(b.set) - Number(a.set))
-              .map((x) => x.row)}
-            </div>
-            <div className="blk">
-              <div className="blk-h">{t('details')}</div>
-            {/* the project is the foot's and the priority the header's flag: the body doesn't repeat them */}
-            <div className="prop prop-project">
-              <div className="k">{t('project')}</div>
-              <button aria-haspopup="dialog" aria-label={named('project', (project ? project.name : t('inbox')) + (section ? ' / ' + section.name : ''))} className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
-                <ProjectGlyph project={project} size={16} />
-                <span className="e">
-                  {project ? project.name : t('inbox')}
-                  {section ? ' / ' + section.name : ''}
-                </span>
-                <Icon name="chevronDown" size={14} />
-              </button>
-            </div>
-            <div className="prop prop-prio">
-              <div className="k">{t('priority')}</div>
-              <button aria-haspopup="dialog" aria-label={named('priority', prioName)} className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
-                <PriorityFlag p={task.priority} size={16} />
-                <span className="e">{prioName}</span>
-              </button>
-            </div>
-            <div className="prop">
-              <div className="k">{t('labels')}</div>
-              {/* Like Reminders below it: with none yet, the row says what it does. */}
-              <button aria-haspopup="dialog" aria-label={tl.length ? named('labels', tl.map((l) => l.name).join(', ')) : undefined} className={'v' + (tl.length ? '' : ' empty')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
-                {tl.length ? (
-                  <>
-                    <Icon name="tag" size={16} />
-                    <span className="e">{tl.map((l) => l.name).join(', ')}</span>
-                    <Icon name="plus" size={14} />
-                  </>
-                ) : (
-                  <>
-                    <Icon name="plus" size={16} />
-                    <span className="e">{t('addLabel')}</span>
-                  </>
-                )}
-              </button>
-            </div>
-            </div>
             {!split && commentsBlock}
             <div className="detail-created">{t('createdOn', { date: new Date(task.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: new Date(task.created_at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) })}</div>
           </div>
         </div>
         {/* the foot: where the task lives, and a way to delete it */}
-        <div className="detail-f">
-          <button aria-haspopup="dialog" aria-label={named('project', (project ? path.map((p) => p.name).join(' / ') : t('inbox')) + (section ? ' / ' + section.name : ''))} className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
-            <ProjectGlyph project={project} size={14} />
-            <span>
-              {project ? path.map((p) => p.name).join(' / ') : t('inbox')}
-              {section ? ' / ' + section.name : ''}
-            </span>
-          </button>
-          <button
-            className="icon-btn sm"
-            aria-label={t('delete')}
-            title={t('delete')}
-            onClick={async () => {
-              if (await confirmAsk(t('deleteTaskQ', { name: task.title }), t('delete'))) store.deleteTask(task.id);
-            }}
-          >
-            <Icon name="trash" size={16} />
-          </button>
-        </div>
+        {!simple && (
+          <div className="detail-f">
+            <button aria-haspopup="dialog" aria-label={named('project', where)} className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+              <ProjectGlyph project={project} size={14} />
+              <span>{where}</span>
+            </button>
+            {trash}
+          </div>
+        )}
 
         {pop?.kind === 'project' && (
           <ProjectPicker

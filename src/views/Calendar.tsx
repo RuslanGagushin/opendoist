@@ -19,6 +19,7 @@ import {
 } from "../lib/dates";
 import { locale, t, tn } from "../lib/i18n";
 import { ALT } from "../lib/platform";
+import { usePhone } from "../lib/usePhone";
 import { useDetailLayout } from "../store/layout";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
@@ -64,6 +65,7 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const late = !task.due?.time && !task.completed_at && dueTone(task.due) === "overdue";
   // The dot is the project's colour, as in Upcoming's strip and the phone's month; the ring of
   // the checkbox elsewhere says the priority.
+  const simple = useStore(s => s.simple);
   const color = useStore(s => (task.project_id && s.projects.find(p => p.id === task.project_id)?.color) || "var(--text-3)");
   return (
     <button
@@ -75,11 +77,13 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       onClick={onOpen}
     >
       <span className={"cal-task-title" + (late ? " tone-overdue" : "")} dir="auto">
-        <i className="cal-task-dot" style={{ background: color }} aria-hidden="true" />
+        <i className="cal-task-dot" style={simple ? { color } : { background: color }} aria-hidden="true" />
+        {/* one run of text there, "# 10:30 Title", so it wraps as a sentence does */}
+        {simple && task.due?.time && <><TaskTime task={task} className="cal-when" />{" "}</>}
         {task.title}
         {late && <span className="sr-only">, {t("overdue")}</span>}
       </span>
-      <TaskTime task={task} />
+      {!simple && <TaskTime task={task} />}
     </button>
   );
 }
@@ -138,6 +142,10 @@ function dayLabel(date: string, today: string): string {
 /** A standalone month of tasks: browse by month, open a task, or pick a date to add one. */
 export function CalendarView() {
   const store = useSlice("projects", "tasks");
+  // Simple mode on a wide screen: the month is the page's title, "# December 2026".
+  const simple = useStore(s => s.simple);
+  const phone = usePhone();
+  const toPlan = simple ? t("simpleToPlan") : t("unscheduled");
   const today = todayYmd();
   const [selected, setSelected] = useState(today);
   const [month, setMonth] = useState(() => firstOfMonth(parseYmd(selected)));
@@ -383,28 +391,33 @@ export function CalendarView() {
     useStore.getState().set({ detailTaskId: task.id });
   };
 
+  const todayButton = (
+    <button className="btn secondary" onClick={goToday}>
+      {t("today")}
+    </button>
+  );
+
   return (
     <div className="calendar-wrap">
     <div className="view calendar">
-      <Header title={t("calendar")} caption={<span className="phone-only">{caption}</span>}>
+      <Header title={simple && !phone ? monthTitle(month) : t("calendar")} caption={<span className="phone-only">{caption}</span>}>
         {/* The month's way around on the title's line (a phone has its own row under it). */}
         <span className="cal-head-nav hide-phone">
           <button className="icon-btn sm" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
             <Icon name="chevronLeft" size={18} />
           </button>
           <span className="m" aria-live="polite">{monthTitle(month)}</span>
+          {simple && todayButton}
           <button className="icon-btn sm" aria-label={t("nextMonth")} onClick={() => moveMonth(1)}>
             <Icon name="chevronRight" size={18} />
           </button>
-          <button className="btn secondary" onClick={goToday}>
-            {t("today")}
-          </button>
+          {!simple && todayButton}
         </span>
         <button className="btn secondary hide-phone" aria-pressed={planning && !plannerHidden} onClick={() => {
           if (plannerHidden) useStore.setState({ detailTaskId: null });
           setPlanning(plannerHidden || !planning);
         }}>
-          <Icon name="sidebar" size={16} /> {t("unscheduled")} ({unscheduled.length})
+          {simple ? `${toPlan} ${unscheduled.length}` : <><Icon name="sidebar" size={16} /> {toPlan} ({unscheduled.length})</>}
         </button>
         {/* The month's one action of its own; the other places are in the sidebar and the tabs. */}
         <button className="icon-btn round" aria-label={t("away")} title={t("away")} onClick={() => usePlanDialogs.setState({ away: true })}>
@@ -477,6 +490,7 @@ export function CalendarView() {
                         onKeyDown={(e) => onDateKey(e, date, tasks.length)}
                       >
                         <span className="cal-day-number">{d.getDate()}</span>
+                        {simple && isToday && <span className="cal-today-word">{t("today")}</span>}
                         {tasks.length > 0 && (
                           <span className="cal-dots" aria-hidden="true">
                             {dotsOf(date).map((c) => (
@@ -575,10 +589,10 @@ export function CalendarView() {
         })}
       </section>
       {/* Phones: the dateless tasks wait in a sheet over the tab bar, "Unscheduled". */}
-      <section className={"cal-sheet" + (sheet ? " open" : "")} aria-label={t("unscheduled")}>
+      <section className={"cal-sheet" + (sheet ? " open" : "")} aria-label={toPlan}>
         <button className="cal-sheet-h" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
           <span className="grab" aria-hidden="true" />
-          <span className="t">{t("unscheduled")}</span>
+          <span className="t">{toPlan}</span>
           {unscheduled.length > 0 && <span className="n">{unscheduled.length}</span>}
         </button>
         {sheet && (
@@ -601,10 +615,10 @@ export function CalendarView() {
       </section>
     </div>
     {planning && !plannerHidden && (
-      <aside ref={planner} className="cal-plan" aria-label={t("unscheduled")} {...dropZone(null)}>
+      <aside ref={planner} className="cal-plan" aria-label={toPlan} {...dropZone(null)}>
         <PanelGrip side="right" />
         <div className="rail-h">
-          <h2>{t("unscheduled")}</h2>
+          <h2>{toPlan}</h2>
           <button className="icon-btn sm" aria-label={t("close")} onClick={() => setPlanning(false)}>
             <Icon name="close" size={16} />
           </button>

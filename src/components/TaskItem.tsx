@@ -77,6 +77,7 @@ export const TaskItem = memo(function TaskItem({
   const kids = useStore(useShallow((s) => (nested ? childrenOf(task.id, s.tasks).filter((x) => !x.completed_at && !x.skipped) : [])));
   const selected = useStore((s) => s.selected.has(task.id));
   const isOpen = useStore((s) => s.detailTaskId === task.id);
+  const simple = useStore((s) => s.simple);
   // A click opens the task at once. Shift-, Ctrl- or Cmd-click picks it for a
   // bulk action instead; with a selection under way, a plain click adds to it too.
   const open = (e: React.MouseEvent) => {
@@ -248,7 +249,8 @@ export const TaskItem = memo(function TaskItem({
               {new Date(task.completed_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
             </time>
           ) : (
-            task.due?.time && <RowTime due={task.due} done={!!task.completed_at} sameDay={!!day && task.due.date === day} />
+            // simple mode has it in the meta, on one plate with the date
+            !simple && task.due?.time && <RowTime due={task.due} done={!!task.completed_at} sameDay={!!day && task.due.date === day} />
           )}
           {!nested && depth === 0 && <SubList parentId={task.id} />}
         </div>

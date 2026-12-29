@@ -13,7 +13,8 @@ import { Icon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
 import { UserMenu } from './UserMenu';
 
-function useCollapsed(key: string): [boolean, () => void] {
+/** A fold remembered on this device. */
+export function useCollapsed(key: string): [boolean, () => void] {
   const [v, setV] = useState(() => {
     try {
       return localStorage.getItem('ot.c.' + key) === '1';

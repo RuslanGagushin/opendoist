@@ -312,10 +312,10 @@ export function ProjectGlyph({ project, size = 18 }: { project: Project | null |
         <Icon name="inbox" size={size} />
       </span>
     );
-  // A project is its colour: a dot.
+  // A project is its colour: a dot, or simple mode's "#" (simple-views.css), which takes `color`.
   const d = Math.max(6, Math.round(size * 0.45));
   return (
-    <span className="proj-glyph" style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>
+    <span className="proj-glyph" style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none', color: project.color || DEFAULT_COLOR }}>
       <span style={{ width: d, height: d, borderRadius: '50%', background: project.color || DEFAULT_COLOR }} />
     </span>
   );

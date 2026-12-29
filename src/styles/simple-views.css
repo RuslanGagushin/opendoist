@@ -1,1 +1,547 @@
 /* ---------- simple mode: calendar, board, dialogs, the phone ---------- */
+/* ---------- calendar ---------- */
+/* the month heads the page: "# December 2026" (Calendar.tsx) */
+@media (min-width: 768px) {
+  [data-mode='simple'] .view.calendar {
+    padding: 14px var(--sp-6) var(--sp-7);
+  }
+  [data-mode='simple'] .calendar > .view-h {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--sp-3);
+    margin: 0;
+  }
+  [data-mode='simple'] .calendar > .view-h > * {
+    margin-top: 0;
+  }
+  [data-mode='simple'] .calendar > .view-h h1::before {
+    content: '# ';
+    content: '# ' / '';
+  }
+  [data-mode='simple'] .calendar > .view-h > .cal-head-nav {
+    order: 0;
+    flex: none;
+    gap: 0;
+  }
+  /* the title says it; this one stays for its spoken change */
+  [data-mode='simple'] .cal-head-nav .m {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-mode='simple'] .calendar > .view-h .btn {
+    margin-left: 0;
+    padding: 0 var(--sp-1-5);
+    background: none;
+    box-shadow: none;
+    font-weight: 400;
+    color: var(--text-2);
+    text-transform: lowercase;
+  }
+  [data-mode='simple'] .calendar > .view-h .cal-head-nav .btn {
+    color: var(--accent-text);
+  }
+  [data-mode='simple'] .calendar > .view-h .btn[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  [data-mode='simple'] .calendar > .view-h .btn:hover {
+    background: var(--bg-hover);
+    color: var(--ink);
+  }
+  [data-mode='simple'] .calendar > .quick-entry {
+    margin: 14px 0 18px;
+  }
+}
+/* the count of unsent changes: dark on this mode's light amber */
+[data-mode='simple'] .badge {
+  color: var(--on-today);
+}
+/* sentence case: these are capitals in the other themes */
+[data-mode='simple'] :is(.cal-weekdays, .cal-agenda-h, .list-fold, .settings-h, .menu-group) {
+  text-transform: none;
+  font-weight: 400;
+  color: var(--text-3);
+}
+[data-mode='simple'] .cal-weekdays {
+  font-size: var(--fs-base);
+}
+
+/* an entry: the project's "#", the time, the title, as one run of text */
+[data-mode='simple'] .cal-task {
+  padding: var(--sp-0-5) 0;
+  background: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-mode='simple'] .cal-task:hover {
+  background: var(--bg-hover);
+}
+[data-mode='simple'] .cal-task[aria-current] {
+  background: var(--accent-soft);
+}
+[data-mode='simple'] .cal-task-title {
+  font-weight: 400;
+}
+[data-mode='simple'] .cal-task-dot {
+  display: inline;
+  margin-right: 1ch;
+  font-style: normal;
+}
+[data-mode='simple'] .cal-task-dot::before {
+  content: '#';
+  content: '#' / '';
+}
+/* dark project colours lifted until they read, as in the sidebar */
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'] .cal-task-dot::before {
+    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+  }
+}
+[data-mode='simple'] .cal-task:has(.tone-overdue) .cal-task-title,
+[data-mode='simple'] .cal-task:has(.tone-overdue) .cal-task-dot::before {
+  color: var(--d-overdue);
+}
+[data-mode='simple'] .cal-when:not(.tone-overdue) {
+  color: var(--time-fg);
+}
+[data-mode='simple'] .cal-tasks .cal-task-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-mode='simple'] .cal-day {
+  background: var(--bg);
+}
+[data-mode='simple'] .cal-day h2 {
+  color: var(--ink);
+}
+[data-mode='simple'] .cal-day-list {
+  border: 0;
+}
+
+/* the month as a grid of lines */
+@container (min-width: 720.02px) {
+  [data-mode='simple'] .cal-weekdays {
+    padding: 0;
+  }
+  [data-mode='simple'] .cal-weekdays > span {
+    padding: 0 var(--sp-2) var(--sp-1-5);
+  }
+  [data-mode='simple'] .cal-cell {
+    gap: var(--sp-1);
+    min-height: 88px;
+    padding: var(--sp-1-5) var(--sp-2) var(--sp-2-5);
+  }
+  [data-mode='simple'] .cal-tasks {
+    gap: 0;
+  }
+  [data-mode='simple'] .cal-cell.today {
+    background: #131a2a;
+  }
+  /* the chosen day; today, chosen to begin with, has its ground */
+  [data-mode='simple'] .cal-cell.sel {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  [data-mode='simple'] .cal-cell.today.sel {
+    box-shadow: none;
+  }
+  [data-mode='simple'] .cal-cell.cal-target {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  [data-mode='simple'] .cal-date {
+    gap: 0;
+    font-size: var(--fs-base);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  [data-mode='simple'] .cal-day-number {
+    display: inline;
+    min-width: 0;
+    min-height: 0;
+  }
+  [data-mode='simple'] .cal-cell:is(.out, .past:not(.today)) .cal-date .cal-day-number {
+    font-weight: 700;
+    color: var(--text-3);
+  }
+  [data-mode='simple'] .cal-cell.today :is(.cal-date, .cal-date .cal-day-number) {
+    color: var(--accent-text);
+  }
+  [data-mode='simple'] .cal-cell.today .cal-date::before {
+    content: '›';
+    content: '›' / '';
+    margin-right: 1ch;
+  }
+  [data-mode='simple'] .cal-today-word {
+    margin-left: 1ch;
+    text-transform: lowercase;
+  }
+  [data-mode='simple'] .cal-cell.out .cal-dots {
+    margin-left: 1ch;
+  }
+  [data-mode='simple'] .cal-more {
+    padding: var(--sp-0-5) 0;
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+@media (pointer: fine) {
+  @container (min-width: 720.02px) {
+    [data-mode='simple'] .cal-date {
+      min-height: 22px;
+    }
+  }
+}
+@container (max-width: 840px) {
+  [data-mode='simple'] .cal-today-word {
+    display: none;
+  }
+}
+/* the small month (a phone, or a narrow list): numbers and marks, the chosen day on a plate */
+[data-mode='simple'] :is(.cal-date .cal-dots i, .swatches button, .avatar, .badge),
+[data-mode='simple'] .banner::before {
+  border-radius: 0;
+}
+@container (max-width: 720px) {
+  [data-mode='simple'] .cal-month {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  [data-mode='simple'] .cal-weekdays {
+    font-size: var(--fs-xs);
+  }
+  [data-mode='simple'] .cal-date {
+    border-radius: 0;
+  }
+  [data-mode='simple'] .cal-day-number {
+    border-radius: 0;
+    font-size: var(--fs-base);
+  }
+  [data-mode='simple'] .cal-cell.sel .cal-date .cal-day-number {
+    background: var(--sel-nav);
+    color: var(--accent-text);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+[data-mode='simple'] .cal-agenda-h {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-mode='simple'] .cal-agenda-h::before {
+  content: '#';
+  content: '#' / '';
+}
+[data-mode='simple'] .cal-empty {
+  justify-items: start;
+  gap: 0;
+  padding: var(--sp-2) var(--sp-1);
+  text-align: start;
+}
+[data-mode='simple'] .cal-empty b {
+  font-weight: 400;
+}
+[data-mode='simple'] .cal-plan h2 {
+  font-size: var(--fs-base);
+}
+[data-mode='simple'] .cal-plan h2::before {
+  content: '# ';
+  content: '# ' / '';
+}
+
+/* ---------- board ---------- */
+[data-mode='simple'] .column:not(.col-adder) .section-h .title::before {
+  content: '# ';
+  content: '# ' / '';
+}
+[data-mode='simple'] .column.drop {
+  background: #131a2a;
+}
+[data-mode='simple'] .card-drag-layer .lifted-card {
+  background: var(--bg-elev);
+}
+
+/* ---------- pickers, menus, dialogs ---------- */
+[data-mode='simple'] :is(.modal, .pop, .bulkbar, .toast) {
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+[data-mode='simple'] :is(.modal-h, .settings-nav-title, .settings-pane-h h2) {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+/* a project is its "#" here too */
+[data-mode='simple'] .proj-glyph::before {
+  content: '#';
+  content: '#' / '';
+  font-size: var(--fs-base);
+  line-height: 1;
+}
+[data-mode='simple'] .proj-glyph > span {
+  display: none;
+}
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'] .proj-glyph::before {
+    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+  }
+}
+[data-mode='simple'] .pick-box:not(.on) {
+  border-color: var(--line-input);
+}
+[data-mode='simple'] .shortcuts h3 {
+  font-weight: 400;
+  color: var(--text-3);
+}
+[data-mode='simple'] :is(.btn, .chip, .today-pill, .field-val, .list-card, .proj-pick) {
+  font-weight: 400;
+}
+[data-mode='simple'] .btn.secondary {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+[data-mode='simple'] .settings-card {
+  background: none;
+}
+[data-mode='simple'] .cal .grid button.today {
+  color: var(--accent-text);
+}
+/* "Type a date, e.g. fri 15:00" in a fixed-width font */
+@media (min-width: 768px) {
+  [data-mode='simple'] .dp {
+    width: 304px;
+  }
+}
+/* the count and five actions in words, on one line from 768px; what has no room takes a second */
+@media (min-width: 768px) {
+  [data-mode='simple'] .bulkbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    overflow: visible;
+    padding: var(--sp-1);
+    gap: 0;
+    font-size: 13px;
+  }
+  [data-mode='simple'] .bulkbar .btn {
+    padding: 0 var(--sp-2);
+    font-size: 13px;
+  }
+  [data-mode='simple'] .bulkbar .btn svg {
+    display: none;
+  }
+  [data-mode='simple'] .bulkbar .icon-btn {
+    margin: 0;
+  }
+  [data-mode='simple'] .app:has(.bulkbar) .view.calendar {
+    padding-bottom: 90px;
+  }
+}
+
+/* ---------- login and crash ---------- */
+[data-mode='simple'] .login .logo {
+  text-transform: lowercase;
+}
+[data-mode='simple'] .login .logo img {
+  display: none;
+}
+[data-mode='simple'] :is(.login, .crash) h1::before {
+  content: '# ';
+  content: '# ' / '';
+}
+[data-mode='simple'] .login .alt {
+  text-align: start;
+}
+[data-mode='simple'] .login .alt button {
+  font-weight: 400;
+}
+
+/* ---------- the phone ---------- */
+[data-mode='simple'] .add-line {
+  display: none;
+}
+@media (max-width: 767px) {
+  /* What stands on the tab bar stands on the add line over it: one height for both. */
+  :root[data-mode='simple'] {
+    --tabs-h: 52px;
+    --tabbar-h: 104px;
+  }
+  [data-mode='simple'] .add-line {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    position: fixed;
+    inset: auto 0 calc(var(--tabs-h) + env(safe-area-inset-bottom));
+    z-index: 40;
+    height: 52px;
+    padding: 0 var(--sp-4);
+    background: var(--bg);
+    color: var(--text-3);
+    font-size: 16px;
+    text-align: start;
+  }
+  /* the line stops at the page's margins, as the field's own */
+  [data-mode='simple'] .add-line::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--sp-4) auto;
+    border-top: 1px solid var(--line-2);
+  }
+  [data-mode='simple'] .add-line .plus {
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  [data-mode='simple'] .add-line:active {
+    background: var(--bg-hover);
+  }
+  [data-mode='simple'] :is(.add-line, .tabbar button):focus-visible {
+    outline-offset: -2px;
+  }
+  /* four words, the current one on its plate */
+  [data-mode='simple'] .tabbar {
+    height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+    padding-inline: 0;
+  }
+  [data-mode='simple'] .tabbar .tb-pill {
+    display: none;
+  }
+  [data-mode='simple'] .tabbar button {
+    font-size: 13px;
+    font-weight: 400;
+  }
+  [data-mode='simple'] .tabbar button.on {
+    background: var(--sel-nav);
+    font-weight: 700;
+  }
+  /* the list ends just over the add line: there is no button to scroll clear of */
+  [data-mode='simple'] .view {
+    padding-bottom: var(--sp-6);
+  }
+  [data-mode='simple'] .content:has(.cal-sheet) {
+    padding-bottom: calc(var(--tabbar-h) + 44px + env(safe-area-inset-bottom));
+  }
+  [data-mode='simple'] .toasts {
+    right: 12px;
+    bottom: calc(12px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+
+  /* the head: the title at the margin, plain signs at the right */
+  [data-mode='simple'] .view-h {
+    --head-h: 48px;
+    gap: 0;
+    margin-right: calc(-1 * var(--sp-2));
+  }
+  [data-mode='simple'] .view-h > .icon-btn.round + :is(.view-title, h1) {
+    margin-left: 0;
+  }
+  [data-mode='simple'] .view-h > :is(.icon-btn, .icon-btn.round) {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-2);
+  }
+  [data-mode='simple'] .view-h > .icon-btn:active {
+    background: var(--bg-hover);
+  }
+  /* search, the list's menu, then the app's: the title keeps the left edge */
+  [data-mode='simple'] .view-h > .icon-btn:not(.phone-only) {
+    order: 1;
+  }
+  [data-mode='simple'] .view-h > .icon-btn.phone-only:has(+ :is(.view-title, h1)) {
+    order: 2;
+  }
+  [data-mode='simple'] .view-caption {
+    font-size: var(--fs-meta);
+    color: var(--text-3);
+  }
+
+  /* sheets: square, their top edge a line, no handle */
+  [data-mode='simple'] .pop {
+    padding-top: var(--sp-2);
+  }
+  [data-mode='simple'] .pop::before,
+  [data-mode='simple'] :is(.sheet-handle, .cal-sheet-h .grab) {
+    display: none;
+  }
+  [data-mode='simple'] .bulkbar {
+    bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); /* over the add line */
+    z-index: 50; /* under its own pickers, which are sheets here */
+    width: 100%;
+    border-top: 1px solid var(--line-2);
+    box-shadow: none;
+  }
+  [data-mode='simple'] .app:has(.bulkbar) .content {
+    padding-bottom: calc(var(--tabbar-h) + 60px + env(safe-area-inset-bottom));
+  }
+  [data-mode='simple'] .app:has(.bulkbar) .toasts {
+    bottom: calc(124px + var(--tabs-h) + env(safe-area-inset-bottom));
+  }
+
+  /* Calendar's own way around, and its sheet of dateless tasks */
+  [data-mode='simple'] .cal-phone-nav {
+    margin: 0 0 var(--sp-2) calc(-1 * var(--sp-3));
+  }
+  [data-mode='simple'] .today-pill {
+    min-height: 44px;
+    margin: 0;
+    background: none;
+    text-transform: lowercase;
+  }
+  [data-mode='simple'] .cal-sheet {
+    border-width: 1px 0 0;
+    box-shadow: none;
+  }
+  [data-mode='simple'] .cal-sheet-h {
+    min-height: 44px;
+    padding: 0 var(--sp-4);
+  }
+  [data-mode='simple'] .cal-sheet-h .t {
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  /* Lists: rows on the page, no cards */
+  [data-mode='simple'] .list-group {
+    border: 0;
+    margin-inline: calc(-1 * var(--sp-4));
+  }
+  [data-mode='simple'] .list-card::before {
+    content: none;
+  }
+  [data-mode='simple'] .list-card {
+    gap: var(--sp-3);
+    min-height: 44px;
+  }
+  [data-mode='simple'] .list-card .ico {
+    width: 1ch;
+  }
+  [data-mode='simple'] .list-card .ico > svg {
+    display: none;
+  }
+  [data-mode='simple'] .list-card.new .ico::before {
+    content: '+';
+    content: '+' / '';
+  }
+  [data-mode='simple'] .list-card.archived .ico::before {
+    content: '#';
+    content: '#' / '';
+  }
+  [data-mode='simple'] .list-card .cnt {
+    color: var(--text-3);
+  }
+}
+@media (forced-colors: active) {
+  /* the add button's edge, as the round one has */
+  [data-mode='simple'] .add-line {
+    border: 1px solid ButtonText;
+  }
+}

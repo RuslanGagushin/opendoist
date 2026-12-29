@@ -48,6 +48,7 @@ export function UpcomingView() {
   // How many rows the view has mounted so far; all of them (Infinity) a moment after it opens.
   const [mounted, setMounted] = useState(FIRST_ROWS);
   const pref = store.sortOf('upcoming');
+  const simple = useStore((s) => s.simple);
   const open = liveTasks(all, store.projects);
   const byDate = useMemo(() => {
     const m = new Map<string, Task[]>();
@@ -319,7 +320,7 @@ export function UpcomingView() {
           </div>
           <TaskGroup label={t('overdue')}>
             {lateRows.map((x) => (
-              <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} />
+              <TaskItem key={rowKey(x.id)} task={x} showProject nested={simple} />
             ))}
           </TaskGroup>
         </div>
@@ -342,12 +343,15 @@ export function UpcomingView() {
         return (
           <div className="section" key={d} id={'day-' + d}>
             <div className="section-h">
-              <h2 className="title"><DayTitle date={d} /></h2>
+              <h2 className="title">
+                <DayTitle date={d} />
+                {simple && <span className="cnt">{list.length || ''}</span>}
+              </h2>
               <Planned tasks={list} />
             </div>
             <TaskGroup label={dayHeading(d)}>
               {rows.map((x) => (
-                <TaskItem key={rowKey(x.id)} task={x} showProject day={d} nested={false} />
+                <TaskItem key={rowKey(x.id)} task={x} showProject day={d} nested={simple} />
               ))}
             </TaskGroup>
             <AddTaskRow defaults={{ due: { date: d } }} />

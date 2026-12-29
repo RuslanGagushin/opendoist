@@ -268,6 +268,16 @@ function Fab() {
   );
 }
 
+/** Simple mode's add button: a line over the tabs, always there; the lists end above it. */
+function AddLine() {
+  const set = useStore((s) => s.set);
+  return (
+    <button className="add-line" aria-label={t('addTask')} onClick={() => set({ quickAdd: { open: true } })}>
+      <span className="plus">+</span> {t('simpleAddLine')}
+    </button>
+  );
+}
+
 function TopBar() {
   const view = useStore((s) => s.view);
   const { title, condensed } = useChrome();
@@ -352,6 +362,7 @@ export function App() {
   const sidebarWidth = useLayout(s => s.sidebarWidth);
   const panelWidth = useLayout(s => s.panelWidth);
   const density = useLayout(s => s.density);
+  const simple = useStore((s) => s.simple);
   useTheme();
   useShortcuts();
   useSync();
@@ -378,8 +389,10 @@ export function App() {
         </div>
         <BulkBar />
       </main>
+      {/* on the way down the page it comes before the tabs */}
+      {simple && <AddLine />}
       <TabBar />
-      <Fab />
+      {!simple && <Fab />}
       <QuickAdd />
       <TaskDetail />
       <StatusBar />

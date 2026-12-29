@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { DatePicker } from '../components/Pickers';
 import { anchorOf, type Anchor } from '../components/Popover';
+import { useCollapsed } from '../components/Sidebar';
 import { TaskItem } from '../components/TaskItem';
 import { QuickEntry, TaskGroup } from '../components/TaskList';
-import { cap, plannedLabel, todayYmd } from '../lib/dates';
+import { cap, plannedLabel, todayYmd, ymd } from '../lib/dates';
 import { moveTasksToToday, redateTasks } from '../lib/taskDrag';
 import { openSearch } from '../lib/search';
 import { locale, t } from '../lib/i18n';
 import { sortTasks } from '../lib/sort';
 import { byTime, rowKey, byPos, liveTasks, roots, useStore } from '../store/store';
-import { Empty, Header, ViewMenu, SortNote, Planned } from './shared';
+import { byCompleted, Empty, FoldArrow, Header, ViewMenu, SortNote, Planned } from './shared';
 
 /** The day in full, in the locale's own order ("Monday, December 21"): one format on every screen. */
 export function longDay(d: Date): string {
@@ -53,6 +54,14 @@ export function TodayView() {
     pref,
     byTime,
   );
+  // Simple mode folds the groups, shows sub-tasks as rows and keeps what was done today in sight.
+  const simple = useStore((s) => s.simple);
+  const [lateFold, foldLate] = useCollapsed('today.overdue');
+  const [todayFold, foldToday] = useCollapsed('today.today');
+  const [doneShut, foldDone] = useCollapsed('today.done');
+  const lateShut = simple && lateFold;
+  const todayShut = simple && todayFold;
+  const done = simple ? all.filter((x) => x.completed_at && !x.skipped && !x.parent_id && ymd(new Date(x.completed_at)) === today).sort(byCompleted) : [];
   const total = overdue.length + todays.length;
 
   return (
@@ -88,6 +97,7 @@ export function TodayView() {
         {overdue.length > 0 && (
           <div className="section">
             <div className="section-h">
+              {simple && <FoldArrow name={t('overdue')} shut={lateShut} onFold={foldLate} />}
               <h2 className="title">
                 <span className="tone-overdue">{t('overdue')}</span> <span className="cnt">{overdue.length}</span>
               </h2>
@@ -98,28 +108,50 @@ export function TodayView() {
                 {t('reschedule')}
               </button>
             </div>
-            <TaskGroup label={t('overdue')}>
-              {overdue.map((x) => (
-                <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} />
-              ))}
-            </TaskGroup>
+            {!lateShut && (
+              <TaskGroup label={t('overdue')}>
+                {overdue.map((x) => (
+                  <TaskItem key={rowKey(x.id)} task={x} showProject nested={simple} />
+                ))}
+              </TaskGroup>
+            )}
           </div>
         )}
         <div className="section">
-          {overdue.length > 0 && (
+          {(simple || overdue.length > 0) && (
             <div className="section-h">
+              {simple && todays.length > 0 && <FoldArrow name={t('today')} shut={todayShut} onFold={foldToday} />}
               <h2 className="title">
                 {t('today')} <span className="cnt">{todays.length || ''}</span>
               </h2>
             </div>
           )}
-          <TaskGroup label={t('today')}>
-            {todays.map((x) => (
-              <TaskItem key={rowKey(x.id)} task={x} showProject day={today} nested={false} />
-            ))}
-          </TaskGroup>
+          {!todayShut && (
+            <TaskGroup label={t('today')}>
+              {todays.map((x) => (
+                <TaskItem key={rowKey(x.id)} task={x} showProject day={today} nested={simple} />
+              ))}
+            </TaskGroup>
+          )}
         </div>
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
+        {done.length > 0 && (
+          <div className="section">
+            <div className="section-h">
+              <FoldArrow name={t('done')} shut={doneShut} onFold={foldDone} />
+              <h2 className="title">
+                {t('done')} <span className="cnt">{done.length}</span>
+              </h2>
+            </div>
+            {!doneShut && (
+              <TaskGroup label={t('done')}>
+                {done.map((x) => (
+                  <TaskItem key={rowKey(x.id)} task={x} showProject nested={false} doneLog />
+                ))}
+              </TaskGroup>
+            )}
+          </div>
+        )}
         {resched && (
           <DatePicker
             anchor={resched.a}

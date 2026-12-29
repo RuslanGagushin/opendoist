@@ -110,12 +110,12 @@
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --tabbar-h: 0px;
   /* content colours: priorities and dates.
-     Priorities: high red, medium amber, low blue; none is the muted grey.
+     Priorities: high red, medium amber, low blue; none is the muted grey. As rings they hold 3:1 on a card and on hover.
      Dates: overdue is red, today is the accent's blue; tomorrow, this week and later stay grey. */
   --p1: #ef4444;
-  --p2: #f59e0b;
+  --p2: #c86a04;
   --p3: #3b82f6;
-  --p4: #9a9aa5;
+  --p4: #80808b;
   --d-overdue: #dc2626;
   --d-today: #2563eb;
   --on-today: #ffffff; /* on a disc or button filled with --accent */

@@ -81,14 +81,14 @@
   }
 }
 /* a heading's actions: in the accent, but lighter than the heading they serve */
-.section-h .link {
+:is(.section-h, .comments-failed) .link {
   color: var(--accent-text);
   font-weight: 500;
   font-size: var(--fs-sm);
   padding: var(--sp-0-5) var(--sp-1-5);
   border-radius: var(--r-s);
 }
-.section-h .link:hover {
+:is(.section-h, .comments-failed) .link:hover {
   background: var(--accent-soft);
 }
 .section-h .acts {
@@ -223,6 +223,25 @@
   display: grid;
   gap: var(--sp-5);
 }
+@media (min-width: 768px) {
+  .modal.dialog.shortcuts-modal {
+    width: 760px;
+    max-width: calc(100vw - 48px);
+  }
+  .shortcuts {
+    display: block;
+    columns: 2;
+    column-gap: var(--sp-8);
+  }
+  .shortcuts section {
+    break-inside: avoid;
+    margin-bottom: var(--sp-5);
+  }
+}
+.shortcuts .or {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
 .shortcuts h3 {
   margin: 0 0 var(--sp-1-5);
   font-size: var(--fs-xs);
@@ -249,6 +268,7 @@
 .shortcuts dd {
   margin: 0;
   display: flex;
+  align-items: center;
   gap: var(--sp-1);
   flex: none;
 }
@@ -436,15 +456,15 @@
   background: color-mix(in srgb, var(--ring) 15%, transparent);
 }
 .check.p1 {
-  border: 1.5px solid var(--p1);
+  border: 3px solid var(--p1); /* the ring thickens with the priority, so it reads without its colour */
   --ring: var(--p1);
 }
 .check.p2 {
-  border: 1.5px solid var(--p2);
+  border: 2.5px solid var(--p2);
   --ring: var(--p2);
 }
 .check.p3 {
-  border: 1.5px solid var(--p3);
+  border: 2px solid var(--p3);
   --ring: var(--p3);
 }
 /* some sub-tasks done: the ring fills in by that share, as a pie */

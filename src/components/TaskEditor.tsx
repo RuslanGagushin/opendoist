@@ -1,10 +1,10 @@
 import { DEFAULT_COLOR } from '../lib/colors';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone, todayYmd } from '../lib/dates';
 import { t } from '../lib/i18n';
-import { markedChips, parseQuickAdd, timeWithoutDay } from '../lib/quickadd';
-import { currentId, useSlice, type NewTask } from '../store/store';
+import { dueWords, hasWord, markedChips, maskWords, openName, parseQuickAdd, timeWithoutDay, unmaskTitle } from '../lib/quickadd';
+import { byPos, currentId, useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
 import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
 import { anchorOf, type Anchor } from './Popover';
@@ -49,43 +49,53 @@ export function TaskEditor({
   const [busy, setBusy] = useState(false);
   // On a wide screen a new task opens as its name, date and project; the rest comes with the first letter, and stays.
   const [bare, setBare] = useState(mode === 'new' && !initial.title && !initial.description);
+  // Words that looked like a date, a project… but are part of the name: the user said so.
+  const [kept, setKept] = useState<string[]>([]);
+  // The date the entry opened with was cleared; one typed later still counts.
+  const [cleared, setCleared] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [closedAt, setClosedAt] = useState(-1); // the "#" or "@" whose suggestions Escape closed
+  const [chosen, setChosen] = useState<number | null>(null); // the suggestion the arrows moved to
+  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const hlRef = useRef<HTMLDivElement>(null);
 
   // Natural-language parsing, like the app's quick add. The device parses every keystroke so the
   // line means the same thing offline; the server's parser refines it when it can be reached.
   const ctx = { projects: store.projects, sections: store.sections, labels: store.labels };
+  const line = useMemo(() => maskWords(title, kept), [title, kept]);
+  const lineRef = useRef(line);
+  lineRef.current = line;
   const local = useMemo(
-    () => (mode === 'new' && title.trim() ? parseQuickAdd(title, ctx) : null),
-    [title, mode, store.projects, store.sections, store.labels],
+    () => (mode === 'new' && title.trim() ? parseQuickAdd(line, ctx) : null),
+    [line, mode, store.projects, store.sections, store.labels],
   );
   useEffect(() => {
     if (mode !== 'new' || !title.trim() || store.offline) {
       setParsed(null);
       return;
     }
-    const line = title;
     const h = setTimeout(async () => {
       try {
         const r = await store.client().parse(line);
-        setParsed((cur) => (inputRef.current?.value === line ? { line, r } : cur));
+        setParsed((cur) => (lineRef.current === line ? { line, r } : cur));
       } catch {} // the local result stays in place
     }, 350);
     return () => clearTimeout(h);
-  }, [title, mode, store.offline]);
+  }, [line, mode, store.offline]);
 
-  const result = (parsed?.line === title ? parsed.r : null) ?? local;
+  const result = (parsed?.line === line ? parsed.r : null) ?? local;
   const pf = result?.fields ?? {};
   const sectionFrom = (f: QuickAddResult['fields']) =>
     touched.has('project') || !f.project_id ? sectionId : typeof f.section_id === 'string' ? f.section_id : null;
   // An open quick entry follows the selected day until the user picks or clears a date.
   const resolveDue = (r: QuickAddResult | null): Due | null => {
     if (touched.has('due')) return due;
-    const base = mode === 'new' ? initial.due ?? null : due;
+    const base = cleared ? null : mode === 'new' ? initial.due ?? null : due;
     const typed = r?.fields.due;
     if (!r || !typed) return base;
     // A time alone goes on the selected day. On today the parser's day stays: the server says tomorrow for a time already past.
-    return base && base.date !== todayYmd() && timeWithoutDay(title, r) ? { date: base.date, time: typed.time } : typed;
+    return base && base.date !== todayYmd() && timeWithoutDay(line, r) ? { date: base.date, time: typed.time } : typed;
   };
   const eff = {
     due: resolveDue(result),
@@ -105,17 +115,86 @@ export function TaskEditor({
   const section = store.sections.find((s) => s.id === eff.sectionId);
   const chips = result ? markedChips(result, local) : [];
 
+  /** The × of the date: words that gave it go back to being words, all of them. */
+  const clearDue = () => {
+    setDue(null);
+    setRecurrence(null);
+    setCleared(true);
+    if (mode === 'edit') return;
+    setTouched((s) => new Set([...s].filter((f) => f !== 'due')));
+    const words = [...kept, ...dueWords(title, chips)];
+    // With "friday" a word again, another date in the line may be read instead: that one was not meant either.
+    for (let i = 0; i < 5; i++) {
+      const more = dueWords(title, parseQuickAdd(maskWords(title, words), ctx).chips);
+      if (!more.length) break;
+      words.push(...more);
+    }
+    setKept(words);
+  };
+
+  // ---- "#" and "@": names to pick while typing one
+  const open = mode === 'new' ? openName(title, caret) : null;
+  type Suggestion = { key: string; name: string; id?: string; color?: string };
+  let suggestions: Suggestion[] = [];
+  if (open && open.start !== closedAt) {
+    const q = open.text.toLowerCase();
+    const from: { id: string; name: string; color?: string | null; deleted_at: number | null; archived?: boolean; position: number }[] = open.sign === '#' ? store.projects : store.labels;
+    suggestions = from
+      .filter((x) => !x.deleted_at && !x.archived && (/\s/.test(q) ? x.name.toLowerCase().startsWith(q) : x.name.toLowerCase().includes(q)))
+      .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || byPos(a, b))
+      .slice(0, 5)
+      .map((x) => ({ key: x.id, id: x.id, name: x.name, color: x.color ?? undefined }));
+    const exact = suggestions.some((x) => x.name.toLowerCase() === q);
+    if (exact && suggestions.length === 1) suggestions = [];
+    else if (open.sign === '@' && q && !exact) suggestions.push({ key: 'new', name: open.text });
+  }
+  const typedWhole = !!open && suggestions.some((x) => x.id && x.name.toLowerCase() === open.text.trim().toLowerCase());
+  // Enter takes the first match of a name begun; a name typed whole, or a new one, adds the task.
+  const begun = !!open?.text && !typedWhole && !!suggestions[0]?.id && suggestions[0].name.toLowerCase().startsWith(open.text.toLowerCase());
+  const active = Math.min(chosen ?? (begun ? 0 : -1), suggestions.length - 1);
+  const pick = (x: Suggestion) => {
+    if (!open) return;
+    // A label is one word in the line: one with a space in its name goes to the labels picked by hand.
+    const apart = open.sign === '@' && x.id && /\s/.test(x.name);
+    const word = apart ? '' : open.sign + x.name + ' ';
+    if (apart) setLabels((ids) => (ids.includes(x.id!) ? ids : [...ids, x.id!]));
+    const at = open.start + word.length;
+    setTitle(title.slice(0, open.start) + word + title.slice(caret).replace(/^\s+/, ''));
+    setChosen(null);
+    setCaret(at);
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(at, at);
+    }, 0);
+  };
+  const lost =
+    mode === 'new' && !suggestions.length
+      ? [...line.matchAll(/(?:^|\s)#([^\s#]*\p{L}[^\s#]*)/gu)].find((m) => {
+          const s = m.index! + m[0].indexOf('#');
+          return chips.every((c) => s < c.start || s >= c.end);
+        })?.[1]
+      : undefined;
+
   const submit = async () => {
     if (!title.trim() || busy) return;
     setBusy(true);
     try {
-      let r = parsed?.line === title ? parsed.r : null;
+      let r = parsed?.line === line ? parsed.r : null;
       if (mode === 'new' && !r) {
         // Ask the server only briefly: a slow or missing connection must not hold the task back.
         const ask = store.offline
           ? Promise.reject()
-          : Promise.race([store.client().parse(title), new Promise<never>((_, no) => setTimeout(no, 1500))]);
-        r = await ask.catch(() => parseQuickAdd(title, ctx));
+          : Promise.race([store.client().parse(line), new Promise<never>((_, no) => setTimeout(no, 1500))]);
+        r = await ask.catch(() => parseQuickAdd(line, ctx));
+      }
+      let name = title.trim();
+      if (mode === 'new' && r) {
+        let own = unmaskTitle(r.title, title, line);
+        if (own === null) {
+          r = parseQuickAdd(line, ctx); // the device's parser keeps every word
+          own = unmaskTitle(r.title, title, line);
+        }
+        name = own || name;
       }
       const f = r?.fields ?? {};
       const labelIds = [...labels];
@@ -126,7 +205,7 @@ export function TaskEditor({
         if (id && !labelIds.includes(id)) labelIds.push(id);
       }
       const out: NewTask = {
-        title: (mode === 'new' && r?.title) || title.trim(),
+        title: name,
         description: desc,
         due: resolveDue(r),
         recurrence: touched.has('due') ? recurrence : (f.recurrence ?? recurrence),
@@ -144,6 +223,8 @@ export function TaskEditor({
         setDesc('');
         setParsed(null);
         setTouched(new Set());
+        setKept([]);
+        setCleared(false);
         setReminders([]);
         setLabels(initial.labels ?? []);
         setDue(initial.due ?? null);
@@ -157,6 +238,23 @@ export function TaskEditor({
   };
 
   const onKey = (e: React.KeyboardEvent) => {
+    if (suggestions.length && !(e.nativeEvent as KeyboardEvent).isComposing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const n = suggestions.length;
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        return setChosen(active < 0 ? (step > 0 ? 0 : n - 1) : (active + step + n) % n);
+      }
+      if (active >= 0 && !e.shiftKey && (e.key === 'Enter' || e.key === 'Tab')) {
+        e.preventDefault();
+        return pick(suggestions[active]);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        return setClosedAt(open!.start);
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as KeyboardEvent).isComposing) {
       e.preventDefault();
       submit();
@@ -179,7 +277,10 @@ export function TaskEditor({
 
   const tone = dueTone(eff.due);
   const labelNames = [...new Set([...labels, ...((pf.labels ?? []).map((l) => l.id ?? l.name) as string[])])]
-    .map((id) => store.labels.find((l) => l.id === id)?.name ?? id)
+    .map((id) => {
+      const known = store.labels.find((l) => l.id === id || l.name.toLowerCase() === id.toLowerCase());
+      return known ? known.name : id && t('newLabelNamed', { name: id });
+    })
     .filter(Boolean);
 
   return (
@@ -195,13 +296,53 @@ export function TaskEditor({
             aria-label={t('taskName')}
             placeholder={mode === 'new' ? t('taskName') : ''}
             value={title}
+            role={mode === 'new' ? 'combobox' : undefined}
+            aria-autocomplete={mode === 'new' ? 'list' : undefined}
+            aria-expanded={mode === 'new' ? suggestions.length > 0 : undefined}
+            aria-controls={suggestions.length ? listId : undefined}
+            aria-activedescendant={active >= 0 ? listId + active : undefined}
+            autoComplete="off"
             onChange={(e) => {
-              setTitle(e.target.value);
+              const v = e.target.value;
+              setTitle(v);
+              setKept((ws) => (ws.every((w) => hasWord(v, w)) ? ws : ws.filter((w) => hasWord(v, w))));
+              setCaret(e.target.selectionStart ?? v.length);
+              setChosen(null);
+              if (!v) setClosedAt(-1);
               setBare(false);
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+            // A click on a marked word makes it a plain word of the name again.
+            onClick={(e) => {
+              const { selectionStart: at, selectionEnd: to } = e.currentTarget;
+              const hit = at !== null && at === to && chips.find((c) => c.start < at && at < c.end);
+              if (hit) setKept((ws) => [...ws, title.slice(hit.start, hit.end)]);
             }}
             onScroll={(e) => hlRef.current && (hlRef.current.scrollLeft = e.currentTarget.scrollLeft)}
             onKeyDown={onKey}
           />
+        </div>
+        {suggestions.length > 0 && (
+          <div className="suggest" id={listId} role="listbox" aria-label={t(open!.sign === '#' ? 'project' : 'labels')}>
+            {suggestions.map((x, i) => (
+              <button
+                key={x.key}
+                id={listId + i}
+                className={'chip' + (i === active ? ' active' : '')}
+                role="option"
+                aria-selected={i === active}
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()} // the caret stays in the name
+                onClick={() => pick(x)}
+              >
+                {open!.sign === '#' ? <ProjectGlyph project={store.projects.find((p) => p.id === x.id)} size={16} /> : <Icon name={x.id ? 'tag' : 'plus'} size={16} />}
+                {x.id ? x.name : t('newLabelQ', { name: x.name })}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="suggest-note" role="status">
+          {lost && t('noProjectNamed', { name: lost })}
         </div>
         <textarea
           className="desc-input"
@@ -230,9 +371,7 @@ export function TaskEditor({
                 title={t('clearDate')}
                 onClick={(e) => {
                   e.stopPropagation();
-                  touch('due');
-                  setDue(null);
-                  setRecurrence(null);
+                  clearDue();
                 }}
               >
                 <Icon name="close" size={14} />
@@ -298,6 +437,7 @@ export function TaskEditor({
           due={eff.due}
           recurrence={eff.recurrence}
           onChange={(d, r) => {
+            if (!d && !r) return clearDue();
             touch('due');
             setDue(d);
             setRecurrence(r);

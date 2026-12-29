@@ -5,10 +5,11 @@ import { anchorOf, type Anchor } from '../components/Popover';
 import { TaskItem } from '../components/TaskItem';
 import { QuickEntry, TaskGroup } from '../components/TaskList';
 import { cap, plannedLabel, todayYmd } from '../lib/dates';
-import { moveTasksToToday } from '../lib/taskDrag';
+import { moveTasksToToday, redateTasks } from '../lib/taskDrag';
+import { openSearch } from '../lib/search';
 import { locale, t } from '../lib/i18n';
 import { sortTasks } from '../lib/sort';
-import { rowKey, byPos, liveTasks, roots, useStore } from '../store/store';
+import { byTime, rowKey, byPos, liveTasks, roots, useStore } from '../store/store';
 import { Empty, Header, ViewMenu, SortNote, Planned } from './shared';
 
 /** The day in full, in the locale's own order ("Monday, December 21"): one format on every screen. */
@@ -19,7 +20,6 @@ export function longDay(d: Date): string {
 export function TodayView() {
   const all = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
-  const updateTasks = useStore((s) => s.updateTasks);
   // Refresh both the next appointment and the day groups at the minute boundary.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -31,7 +31,7 @@ export function TodayView() {
       document.removeEventListener('visibilitychange', refreshClock);
     };
   }, [now]);
-  const [resched, setResched] = useState<Anchor>(null);
+  const [resched, setResched] = useState<{ a: Anchor; ids: string[] } | null>(null);
   const sortPrefToday = useStore((st) => st.sortOf('today'));
   const today = todayYmd();
   const open = liveTasks(all, projects);
@@ -51,7 +51,7 @@ export function TodayView() {
       all,
     ),
     pref,
-    (a, b) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || a.priority - b.priority || byPos(a, b),
+    byTime,
   );
   const total = overdue.length + todays.length;
 
@@ -80,7 +80,7 @@ export function TodayView() {
           }
         >
           <ViewMenu sortKey="today" manualLabel="sortDefault" />
-          <button className="icon-btn round phone-only" aria-label={t('search')} title={t('search')} onClick={() => useStore.getState().go({ kind: 'search', q: '' })}>
+          <button className="icon-btn round phone-only" aria-label={t('search')} title={t('search')} onClick={openSearch}>
             <Icon name="search" size={20} />
           </button>
         </Header>
@@ -94,7 +94,7 @@ export function TodayView() {
               <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>
                 {t('allToToday')}
               </button>
-              <button className="link" onClick={(e) => setResched(anchorOf(e))}>
+              <button className="link" onClick={(e) => setResched({ a: anchorOf(e), ids: overdue.map((x) => x.id) })}>
                 {t('reschedule')}
               </button>
             </div>
@@ -122,14 +122,12 @@ export function TodayView() {
         {total === 0 && <Empty title={t('allClear')} hint={t('allClearHint')} />}
         {resched && (
           <DatePicker
-            anchor={resched}
+            anchor={resched.a}
             onClose={() => setResched(null)}
             due={null}
             recurrence={null}
-            onChange={(due) => {
-              if (!due) return;
-              updateTasks(overdue.map((x) => ({ id: x.id, patch: { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } } })));
-            }}
+            // The day picked is for all of them, also when only a time was: they are overdue where they are.
+            onChange={(due, recurrence, picked) => due && void redateTasks(resched.ids, due, recurrence, { ...picked, day: true }, () => Promise.resolve(true))}
           />
         )}
       </div>

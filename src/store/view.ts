@@ -46,6 +46,28 @@ export function hashOf(v: View): string {
   return `#/${v.kind}`;
 }
 
+/** The deepest entry of this tab's history: what Forward can still reach. Session storage outlives a reload, as the history does. */
+const AHEAD = 'ot.navMax';
+
+export function pushView(v: View) {
+  const depth = navDepth() + 1;
+  history.pushState({ otDepth: depth }, '', hashOf(v));
+  try {
+    sessionStorage.setItem(AHEAD, String(depth));
+  } catch {
+    // no storage: Forward stays off
+  }
+}
+
+/** Whether Forward leads anywhere. */
+export function canGoForward(): boolean {
+  try {
+    return Number(sessionStorage.getItem(AHEAD) ?? 0) > navDepth();
+  } catch {
+    return false;
+  }
+}
+
 /** How many in-app screens can be gone back through (entries this app pushed). */
 export function navDepth(): number {
   const d = (history.state as { otDepth?: number } | null)?.otDepth;

@@ -6,7 +6,7 @@
   align-items: stretch;
   overflow-x: auto;
   padding-bottom: var(--sp-6);
-  min-height: calc(100dvh - 200px);
+  flex: 1 0 auto;
   /* the columns scroll out to the window's edge instead of being cut at the page's margin */
   margin-right: calc(-1 * var(--view-pad-r, var(--sp-6)));
   padding-right: var(--view-pad-r, var(--sp-6));
@@ -204,6 +204,13 @@
   }
 }
 
+/* a board takes the height left under the head, so an empty one does not scroll */
+.view:has(> .board) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 /* ---------- toasts ---------- */
 .toasts {
   position: fixed;
@@ -213,6 +220,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+/* over the list, not over the sidebar's own places */
+@media (min-width: 768px) {
+  .view:has(> .board) {
+    padding-bottom: var(--sp-6);
+  }
+  .sidebar:not(.closed) ~ .toasts {
+    left: calc(var(--sidebar-width) + 24px);
+  }
 }
 /* a toast: dark on the light theme and light on the dark one */
 .toast {
@@ -226,7 +242,19 @@
   align-items: center;
   gap: var(--sp-4);
   font-size: var(--fs-sm);
-  max-width: calc(100vw - 48px);
+  max-width: min(480px, calc(100vw - 48px));
+}
+/* a long name takes two lines at most, and never pushes Undo away */
+.toast > span {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.toast > button {
+  flex: none;
 }
 .toast button.a {
   color: var(--toast-action);
@@ -286,7 +314,27 @@
   font-weight: 700;
   letter-spacing: var(--ls-title);
   color: var(--ink);
+  margin: 0 0 var(--sp-2);
+}
+.login-note {
   margin: 0 0 var(--sp-5);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+.login .secret {
+  position: relative;
+  display: block;
+}
+.login .secret input {
+  padding-right: var(--sp-10);
+}
+.login .secret .icon-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 .login .field input {
   min-height: 40px;

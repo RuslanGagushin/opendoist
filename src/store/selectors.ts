@@ -2,6 +2,10 @@
 import type { Project, Task } from '../api/types';
 import { byPos } from './ops';
 
+/** The default order of a day's tasks on every screen: by time (untimed last), then priority, then by hand. */
+export const byTime = (a: Task, b: Task) =>
+  (a.due?.time || '99').localeCompare(b.due?.time || '99') || a.priority - b.priority || byPos(a, b);
+
 export function openTasks(tasks: Task[]): Task[] {
   return tasks.filter((x) => !x.completed_at && !x.deleted_at && !x.skipped);
 }

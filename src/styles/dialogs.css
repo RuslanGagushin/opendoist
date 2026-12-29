@@ -130,7 +130,7 @@
   }
   /* a touch screen has no keyboard to set up */
   @media (hover: none) and (pointer: coarse) {
-    .settings .settings-pane:has(#settings-keyboard) {
+    .settings .keys-only {
       display: none;
     }
   }
@@ -410,6 +410,42 @@
 .detail .tdesc:focus {
   border-color: var(--accent);
   box-shadow: var(--ring);
+}
+.detail .tdesc.rich {
+  position: relative;
+  padding-right: var(--sp-10);
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+.detail .tdesc.rich .li {
+  display: flex;
+  gap: var(--sp-2);
+  padding-left: calc(var(--depth) * var(--sp-4));
+}
+.detail .tdesc.rich .mk,
+.detail .tdesc.rich .url,
+.detail .tdesc.rich .quote {
+  color: var(--text-2);
+}
+.detail .tdesc.rich code {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-2xs);
+  background: var(--panel-strong);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+}
+.detail .tdesc.rich .icon-btn {
+  position: absolute;
+  top: var(--sp-1-5);
+  right: var(--sp-1-5);
+}
+@media (hover: hover) {
+  .detail .tdesc.rich:not(:hover) .icon-btn:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+.detail .comments-failed .link {
+  margin-left: var(--sp-2);
 }
 .detail .blk {
   margin: var(--sp-6) 0 0;

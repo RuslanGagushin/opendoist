@@ -292,7 +292,7 @@
       "priority-medium": {
         "displayName": "Priority Medium",
         "role": "content",
-        "canonical": "#f59e0b",
+        "canonical": "#c86a04",
         "tonalRamp": [
           "#140800",
           "#382101",
@@ -322,7 +322,7 @@
       "priority-none": {
         "displayName": "Priority None",
         "role": "content",
-        "canonical": "#9a9aa5",
+        "canonical": "#80808b",
         "tonalRamp": [
           "#0b0b0e",
           "#26262c",

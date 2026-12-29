@@ -119,7 +119,7 @@ export function DatePicker({
         aria-label={t('typeDate')}
         // On a phone the keyboard would cover most of the sheet: type only after a tap.
         autoFocus={!isTouch()}
-        placeholder={due ? cap(monthDay(parseYmd(due.date))) + (due.time ? ' ' + due.time : '') : t('typeDate')}
+        placeholder={t('typeDate')}
         value={typed}
         aria-invalid={typedErr || undefined}
         enterKeyHint="done"
@@ -129,6 +129,11 @@ export function DatePicker({
         }}
         onKeyDown={(e) => e.key === 'Enter' && submitTyped()}
       />
+      {due && (
+        <div className="hint dp-now">
+          {t('dateNow', { date: cap(monthDay(parseYmd(due.date))) + (due.time ? ' ' + due.time : '') })}
+        </div>
+      )}
       {typedErr && (
         <div className="hint err-hint" role="alert">
           {t('dateNotUnderstood')}
@@ -199,6 +204,8 @@ export function PriorityFlag({ p, size = 18 }: { p: number; size?: number }) {
   );
 }
 
+export const priorityName = (p: number) => (p < 4 ? t('priorityN', { n: p }) : t('noPriority'));
+
 export function PriorityPicker({
   anchor,
   onClose,
@@ -223,7 +230,7 @@ export function PriorityPicker({
           }}
         >
           <PriorityFlag p={p} />
-          <span className="sp">{t('priorityN', { n: p })}</span>
+          <span className="sp">{priorityName(p)}</span>
           {value === p && (
             <span className="ok">
               <Icon name="check" size={16} />
@@ -288,7 +295,7 @@ export function LabelPicker({ anchor, onClose, value, onChange }: { anchor: Anch
         >
           <Icon name="plus" size={18} />
           <span className="sp">
-            {t('addLabel')} «{q.trim()}»
+            {t('newLabelQ', { name: q.trim() })}
           </span>
         </button>
       )}

@@ -2,17 +2,19 @@ import { PanelGrip } from './PanelGrip';
 import { useDetailLayout, useLayout } from '../store/layout';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Comment } from '../api/types';
-import { dueLabel, dueTone, minutesLabel, todayYmd } from '../lib/dates';
+import { dueLabel, dueTone, minutesLabel, parseMinutes, todayYmd } from '../lib/dates';
 import { useChrome } from '../store/chrome';
-import { useFocusTrap } from '../lib/a11y';
+import { isTouch, useFocusTrap } from '../lib/a11y';
+import { sayAdded } from '../lib/added';
+import { hasMarks, Rich } from '../lib/markdown';
 import { locale, t } from '../lib/i18n';
 import { rowKey, byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
 import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { Leave, openLayers } from './Leave';
-import { DatePicker, LabelPicker, PriorityFlag, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
-import { anchorOf, Menu, type Anchor } from './Popover';
-import { TaskItem } from './TaskItem';
+import { DatePicker, LabelPicker, PriorityFlag, priorityName, PriorityPicker, ProjectGlyph, ProjectPicker } from './Pickers';
+import { anchorOf, Menu, Popover, type Anchor } from './Popover';
+import { LaterMenu, TaskItem } from './TaskItem';
 import { AddTaskRow } from './TaskList';
 import { Checkbox } from './TaskParts';
 import { TaskReminders } from './Reminders';
@@ -48,10 +50,13 @@ export function TaskDetail() {
   const task = store.tasks.find((x) => x.id === id);
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more' | 'deadline' | 'estimate'; a: Anchor } | null>(null);
+  const [pop, setPop] = useState<{ kind: 'project' | 'date' | 'prio' | 'labels' | 'more' | 'deadline' | 'estimate' | 'minutes' | 'later'; a: Anchor } | null>(null);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [commentsFailed, setCommentsFailed] = useState(false);
+  const [commentsTry, setCommentsTry] = useState(0);
   const [draft, setDraft] = useState('');
+  const [doneOpen, setDoneOpen] = useState(false);
+  const [writing, setWriting] = useState(false); // the description is being edited: its text as typed, not as shown
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
   const dlgRef = useRef<HTMLDivElement>(null);
@@ -60,6 +65,8 @@ export function TaskDetail() {
   useEffect(() => {
     setDraft(id ? (drafts.current.get(id) ?? '') : '');
     setPop(null);
+    setDoneOpen(false);
+    setWriting(false);
     dlgRef.current?.querySelector('.cols')?.scrollTo(0, 0);
   }, [id]);
   const trap = useFocusTrap(dlgRef, !!task, () => dlgRef.current);
@@ -70,7 +77,13 @@ export function TaskDetail() {
   useLayoutEffect(() => {
     autosize(titleRef.current);
     autosize(descRef.current);
-  }, [id, title, desc]);
+  }, [id, title, desc, writing]);
+  useLayoutEffect(() => {
+    const el = descRef.current;
+    if (!writing || !el || document.activeElement === el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [writing]);
   useEffect(() => {
     const el = titleRef.current?.parentElement;
     if (!el) return;
@@ -143,7 +156,7 @@ export function TaskDetail() {
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, commentsTry]);
 
   const close = () => {
     flush();
@@ -177,6 +190,7 @@ export function TaskDetail() {
   const section = store.sections.find((s) => s.id === task.section_id);
   const kids = childrenOf(task.id, store.tasks).filter((x) => !x.skipped);
   const openKids = kids.filter((x) => !x.completed_at);
+  const doneKids = kids.filter((x) => x.completed_at);
   const parent = store.tasks.find((x) => x.id === task.parent_id);
   const tl = store.labels.filter((l) => task.labels?.includes(l.id)).sort(byPos);
 
@@ -214,8 +228,11 @@ export function TaskDetail() {
         {t('comments')} {comments && comments.length > 0 && <span className="c">{comments.length}</span>}
       </div>
       {commentsFailed && (
-        <p className="hint" role="alert">
+        <p className="hint comments-failed" role="alert">
           {t('commentsFailed')}
+          <button className="link" onClick={() => setCommentsTry((n) => n + 1)}>
+            {t('tryAgain')}
+          </button>
         </p>
       )}
       {comments
@@ -299,7 +316,7 @@ export function TaskDetail() {
   );
   // In the floating window the comments sit under the sub-tasks; docked (one column), last.
   const split = wide && !dock;
-  const prioName = task.priority < 4 ? t('priorityN', { n: task.priority }) : t('noPriority');
+  const prioName = priorityName(task.priority);
 
   return (
     <div className={dock ? 'detail-dock' : 'scrim full'} onMouseDown={dock ? undefined : close}>
@@ -368,6 +385,14 @@ export function TaskDetail() {
               onBlur={saveTitle}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
             />
+            {!writing && hasMarks(desc) ? (
+              <div className="tdesc rich" dir="auto" onClick={() => !getSelection()?.toString() && setWriting(true)}>
+                <Rich text={desc} />
+                <button className="icon-btn sm" aria-label={t('editDescription')} title={t('editDescription')} onClick={() => setWriting(true)}>
+                  <Icon name="edit" size={16} />
+                </button>
+              </div>
+            ) : (
             <textarea
               className="tdesc"
               dir="auto"
@@ -381,8 +406,13 @@ export function TaskDetail() {
                 setDesc(e.target.value);
                 autosize(e.target);
               }}
-              onBlur={flush}
+              onFocus={() => setWriting(true)}
+              onBlur={() => {
+                flush();
+                setWriting(false);
+              }}
             />
+            )}
 
             <div className="blk">
               <div className="blk-h">
@@ -391,6 +421,18 @@ export function TaskDetail() {
               {openKids.map((k) => (
                 <TaskItem key={rowKey(k.id)} task={k} />
               ))}
+              {doneKids.length > 0 && (
+                <div className="done-group">
+                  <div className="section-h">
+                    <button className="fold" aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>
+                      <Icon name={doneOpen ? 'chevronDown' : 'chevronRight'} size={14} />
+                      <span className="title">{t('completed')}</span>
+                      <span className="cnt">{doneKids.length}</span>
+                    </button>
+                  </div>
+                  {doneOpen && doneKids.map((k) => <TaskItem key={rowKey(k.id)} task={k} />)}
+                </div>
+              )}
               <AddTaskRow label={t('addSubtask')} defaults={{ parent_id: task.id, project_id: task.project_id, section_id: task.section_id }} />
             </div>
             {split && commentsBlock}
@@ -558,10 +600,18 @@ export function TaskDetail() {
             onClose={() => setPop(null)}
             items={[
               ...ESTIMATES.map((m) => ({ label: minutesLabel(m), checked: task.estimate_minutes === m, run: () => store.updateTask(task.id, { estimate_minutes: m }) })),
+              // A length from the menu, or one typed.
+              { label: t('otherEstimate'), checked: !!task.estimate_minutes && !ESTIMATES.includes(task.estimate_minutes), run: () => setPop({ kind: 'minutes', a: pop.a }) },
               { sep: true },
               { label: t('noEstimate'), checked: !task.estimate_minutes, run: () => store.updateTask(task.id, { estimate_minutes: null }) },
             ]}
           />
+        )}
+        {pop?.kind === 'minutes' && (
+          <MinutesField anchor={pop.a} value={task.estimate_minutes ?? null} onClose={() => setPop(null)} onPick={(m) => store.updateTask(task.id, { estimate_minutes: m })} />
+        )}
+        {pop?.kind === 'later' && (
+          <LaterMenu anchor={pop.a} ids={[task.id]} onClose={() => setPop(null)} onPick={() => setPop({ kind: 'date', a: pop.a })} />
         )}
         {pop?.kind === 'prio' && (
           <PriorityPicker anchor={pop.a} onClose={() => setPop(null)} value={task.priority} onChange={(p) => store.updateTask(task.id, { priority: p })} />
@@ -575,24 +625,58 @@ export function TaskDetail() {
             align="right"
             onClose={() => setPop(null)}
             items={[
+              { label: t('later'), icon: <Icon name="later" size={18} />, run: () => setPop({ kind: 'later', a: pop.a }) },
+              // A finger has no Shift-click: from here the list's rows are ticked one by one.
+              ...(isTouch() && !task.completed_at
+                ? [{ label: t('select'), icon: <Icon name="checkCircle" size={18} />, run: () => (flush(), store.set({ detailTaskId: null, selected: new Set([task.id]) })) }]
+                : []),
               { label: t('duplicate'), icon: <Icon name="list" size={18} />, run: () => void store.duplicateTask(task.id) },
               // Docked beside the list or floating over it: with the panel's head kept to a few buttons, the choice lives here.
               ...(wide ? [{ label: t(dock ? 'floatDetails' : 'dockDetails'), icon: <Icon name="sidebar" size={18} />, run: () => useLayout.setState({ dockDetails: !dock }) }] : []),
-              { sep: true },
-              {
-                label: t('delete'),
-                danger: true,
-                icon: <Icon name="trash" size={18} />,
-                run: async () => {
-                  if (await confirmAsk(t('deleteTaskQ', { name: task.title }), t('delete'))) store.deleteTask(task.id);
-                },
-              },
             ]}
           />
         )}
         <Leave of={dlgRef} />
       </div>
     </div>
+  );
+}
+
+/** An estimate typed as a length: "1h 20m", "1:20", "45". */
+function MinutesField({ anchor, value, onClose, onPick }: { anchor: Anchor; value: number | null; onClose: () => void; onPick: (m: number) => void }) {
+  const [text, setText] = useState(value ? minutesLabel(value) : '');
+  const [bad, setBad] = useState(false);
+  const save = () => {
+    const m = parseMinutes(text);
+    if (!m) return setBad(true);
+    onPick(m);
+    onClose();
+  };
+  return (
+    <Popover anchor={anchor} onClose={onClose} label={t('estimate')} className="minutes">
+      <input
+        className="menu-search"
+        autoFocus
+        aria-label={t('estimate')}
+        aria-invalid={bad || undefined}
+        placeholder={t('typeLength')}
+        value={text}
+        enterKeyHint="done"
+        onChange={(e) => {
+          setText(e.target.value);
+          setBad(false);
+        }}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+      />
+      {bad && (
+        <div className="hint err-hint" role="alert">
+          {t('lengthNotUnderstood')}
+        </div>
+      )}
+      <button className="btn primary" disabled={!text.trim()} onClick={save}>
+        {t('save')}
+      </button>
+    </Popover>
   );
 }
 
@@ -634,7 +718,7 @@ function QuickAddEditor({ onClose }: { onClose: () => void }) {
       onCancel={onClose}
       onSubmit={async (f) => {
         onClose();
-        await store.addTask(f);
+        sayAdded(await store.addTask(f));
       }}
     />
   );

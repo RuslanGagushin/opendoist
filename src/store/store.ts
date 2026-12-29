@@ -8,11 +8,11 @@ import { DEFAULT_SORT, type SortPref } from '../lib/sort';
 import { readSession, writeSession } from '../lib/session';
 import { clearCache, readCache, saveCache } from './cache';
 import { applyOps, fieldClock, isTmp, mergePulled, resolveIds, uniqueById, withoutDeadRefs, type Coll, type Item, type Lists, type Op } from './ops';
-import { hashOf, navDepth, viewFromHash, type View } from './view';
+import { hashOf, pushView, viewFromHash, type View } from './view';
 
 export { byPos, type Op } from './ops';
 export * from './selectors';
-export { navDepth, viewFromHash, type View } from './view';
+export { canGoForward, navDepth, viewFromHash, type View } from './view';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -109,7 +109,8 @@ interface State {
   setTheme(t: Theme): void;
   setCharacterShortcuts(enabled: boolean): void;
   set(p: Partial<State>): void;
-  toast(text: string, action?: Toast['action']): void;
+  /** Shows a message; its id lets the caller replace it while it is still on screen. */
+  toast(text: string, action?: Toast['action']): number;
   dismissToast(id: number): void;
 
   addTask(f: NewTask): Promise<Task | null>;
@@ -350,6 +351,31 @@ export const useStore = create<State>((set, get) => {
 
   const remove = (coll: Coll, target: string): Op => ({ id: newKey(), kind: 'delete', coll, target, name: titleOf(coll, target) });
 
+  /** Takes an item back from the Trash. Links the server clears with the deletion (a task's section) are set again. */
+  const restore = (coll: Coll, item: Item): Op => {
+    const body: Record<string, unknown> = { deleted_at: null };
+    for (const k of ['project_id', 'section_id', 'parent_id'] as const) if (k in item) body[k] = (item as unknown as Record<string, unknown>)[k] ?? null;
+    return { id: newKey(), kind: 'patch', coll, target: item.id, body, restore: { ...item, deleted_at: null } as Item };
+  };
+
+  /** The last "deleted" messages, each with its changes the server has not refused. */
+  let deletions: { toast: number; ops: Set<string> }[] = [];
+  /** Sends a deletion and says so, with an Undo that sends `ops` (made then, from what is there then). */
+  const deleted = (text: string, sent: Op[], ops: () => Op[]) => {
+    const session = epoch;
+    const toast = get().toast(text, { label: t('undo'), run: () => void (session === epoch && enqueue(...ops())) });
+    deletions = [...deletions.filter((x) => get().toasts.some((shown) => shown.id === x.toast)), { toast, ops: new Set(sent.map((x) => x.id)) }];
+    enqueue(...sent);
+  };
+  /** Parents before their sub-tasks. */
+  const parentsFirst = (tasks: Task[]) => {
+    const ids = new Set(tasks.map((x) => x.id));
+    const isRoot = (x: Task) => !x.parent_id || !ids.has(x.parent_id);
+    const out = tasks.filter(isRoot);
+    for (const parent of out) out.push(...tasks.filter((x) => !isRoot(x) && x.parent_id === parent.id));
+    return out;
+  };
+
   /** Put the server's version of an item in place, then re-apply ops still waiting for it. */
   const reconcile = (coll: Coll, item: Item, confirmed?: string) => {
     let l = lists();
@@ -470,7 +496,7 @@ export const useStore = create<State>((set, get) => {
         if (op.undo?.record && session === epoch && !retryable(e) && e instanceof ApiError && e.status !== 401) {
           await c.patch('tasks', op.undo.record, { deleted_at: null }).catch(() => {});
         }
-        if (e instanceof ApiError && e.status === 404 && !e.foreign) return; // deleted elsewhere
+        if (e instanceof ApiError && e.status === 404 && !e.foreign) return void (op.restore && refusals++); // deleted elsewhere (for good, when it was to be restored)
         throw e;
       }
     } else await c.remove(op.coll, target);
@@ -635,7 +661,10 @@ export const useStore = create<State>((set, get) => {
     if (refusals > refreshed) void get().refresh();
   };
 
-  const complete = (ids: string[], bulk: boolean, quiet = false) => {
+  /** The last "completed" message: the next one takes its place, so its Undo brings back the whole run. */
+  let lastDone: { toast: number; count: number; undo: () => Promise<void> } | null = null;
+
+  const complete = (ids: string[], quiet = false) => {
     const session = epoch;
     const all = get().tasks;
     const byId = new Map(all.map((task) => [task.id, task]));
@@ -664,7 +693,16 @@ export const useStore = create<State>((set, get) => {
       })));
       await get().flush();
     };
-    if (!quiet) get().toast(bulk ? tn('tasksCompleted', count) : t('taskCompleted'), { label: t('undo'), run: undo });
+    if (!quiet) {
+      const earlier = get().toasts.some((x) => x.id === lastDone?.toast) ? lastDone : null;
+      const n = count + (earlier?.count ?? 0);
+      const undoAll = async () => {
+        await Promise.all([undo(), earlier?.undo()]); // both at once: sending may wait for a connection
+      };
+      if (earlier) get().dismissToast(earlier.toast);
+      const text = n === 1 ? t('taskCompleted', { name: tasks[0].title }) : tn('tasksCompleted', n);
+      lastDone = { toast: get().toast(text, { label: t('undo'), run: undoAll }), count: n, undo: undoAll };
+    }
     return undo;
   };
 
@@ -677,6 +715,8 @@ export const useStore = create<State>((set, get) => {
     const id = toastSeq++;
     refusalToasts = [...refusalToasts, id];
     const old = refusalToasts.splice(0, refusalToasts.length - 3);
+    // Nothing of a deletion went through: its "deleted" message is wrong.
+    for (const x of deletions) if (x.ops.delete(op.id) && !x.ops.size) old.push(x.toast);
     set((s) => ({ toasts: [...s.toasts.filter((x) => !old.includes(x.id)), { id, text, stays: true }] }));
   };
 
@@ -802,7 +842,7 @@ export const useStore = create<State>((set, get) => {
 
     go(v) {
       if (location.hash !== hashOf(v)) {
-        history.pushState({ otDepth: navDepth() + 1 }, '', hashOf(v));
+        pushView(v);
       }
       set({ view: v, detailTaskId: null, selected: new Set(), sidebarOpen: window.innerWidth >= 768 ? get().sidebarOpen : false });
     },
@@ -825,6 +865,7 @@ export const useStore = create<State>((set, get) => {
     toast(text, action) {
       const id = toastSeq++;
       set((s) => ({ toasts: [...s.toasts, { id, text, action }] }));
+      return id;
     },
     dismissToast(id) {
       set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
@@ -882,7 +923,7 @@ export const useStore = create<State>((set, get) => {
     },
 
     async completeTasks(ids) {
-      complete(ids, true);
+      complete(ids);
       set({ selected: new Set() });
     },
 
@@ -894,7 +935,7 @@ export const useStore = create<State>((set, get) => {
         await get().updateTask(id, { completed_at: null });
         return;
       }
-      return complete([id], false, quiet);
+      return complete([id], quiet);
     },
 
     async duplicateTask(id, due) {
@@ -920,10 +961,14 @@ export const useStore = create<State>((set, get) => {
     async deleteTask(id) {
       const all = get().tasks;
       const ids = new Set((Array.isArray(id) ? id : [id]).map(currentId));
+      const chosen = all.filter((x) => ids.has(x.id));
       for (const parent of ids) for (const x of all) if (x.parent_id === parent) ids.add(x.id);
       const detail = get().detailTaskId;
       if (detail && ids.has(detail)) set({ detailTaskId: null });
-      enqueue(...[...ids].reverse().map((x) => remove('tasks', x)));
+      const gone = parentsFirst(all.filter((x) => ids.has(x.id)));
+      const ops = [...ids].reverse().map((x) => remove('tasks', x));
+      if (!chosen.length) return void enqueue(...ops);
+      deleted(tn('tasksDeleted', chosen.length, { name: chosen[0].title }), ops, () => gone.map((x) => restore('tasks', x)));
     },
 
     // ---- projects ----------------------------------------------------------
@@ -967,8 +1012,18 @@ export const useStore = create<State>((set, get) => {
       const ids = [currentId(id)];
       for (let i = 0; i < ids.length; i++) for (const p of s.projects) if (p.parent_id === ids[i] && !ids.includes(p.id)) ids.push(p.id);
       if (s.view.kind === 'project' && ids.includes(s.view.id)) get().go({ kind: 'inbox' });
-      const open = s.tasks.filter((x) => x.project_id && ids.includes(x.project_id) && !x.completed_at);
-      enqueue(...open.map((x) => remove('tasks', x.id)), ...ids.reverse().map((x) => remove('projects', x)));
+      const inside = s.tasks.filter((x) => x.project_id && ids.includes(x.project_id));
+      const open = inside.filter((x) => !x.completed_at);
+      const projects = ids.flatMap((x) => s.projects.find((p) => p.id === x) ?? []);
+      const sections = s.sections.filter((x) => ids.includes(x.project_id));
+      const ops = [...open.map((x) => remove('tasks', x.id)), ...ids.reverse().map((x) => remove('projects', x))];
+      const undo = () => [
+        ...projects.map((x) => restore('projects', x)),
+        ...sections.map((x) => restore('sections', x)),
+        ...parentsFirst(inside).map((x) => restore('tasks', x)),
+      ];
+      if (projects.length) deleted(t('itemDeleted', { name: projects[0].name }), ops, undo);
+      else enqueue(...ops);
       // Completed tasks of the project go with it on the server; hide them here too.
       set((st) => ({ tasks: st.tasks.filter((x) => !(x.project_id && ids.includes(x.project_id))) }));
       persist();
@@ -999,8 +1054,13 @@ export const useStore = create<State>((set, get) => {
     },
     async deleteSection(id) {
       id = currentId(id);
-      const open = get().tasks.filter((x) => x.section_id === id && !x.completed_at);
-      enqueue(...open.map((x) => remove('tasks', x.id)), remove('sections', id));
+      const section = get().sections.find((x) => x.id === id);
+      const inside = get().tasks.filter((x) => x.section_id === id);
+      const open = inside.filter((x) => !x.completed_at);
+      const ops = [...open.map((x) => remove('tasks', x.id)), remove('sections', id)];
+      if (!section) return void enqueue(...ops);
+      // The server takes its completed tasks out of the section: Undo puts them back too.
+      deleted(t('itemDeleted', { name: section.name }), ops, () => [restore('sections', section), ...parentsFirst(inside).map((x) => restore('tasks', x))]);
     },
 
     // ---- labels ------------------------------------------------------------
@@ -1045,10 +1105,18 @@ export const useStore = create<State>((set, get) => {
     async deleteLabel(id) {
       id = currentId(id);
       if (get().view.kind === 'label') get().go({ kind: 'filters' });
+      const label = get().labels.find((x) => x.id === id);
+      const tagged = get().tasks.filter((x) => x.labels?.includes(id));
       const ops: Op[] = [remove('labels', id)];
-      for (const x of get().tasks)
-        if (x.labels?.includes(id)) ops.push({ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: x.labels.filter((l) => l !== id) } });
-      enqueue(...ops);
+      for (const x of tagged) ops.push({ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: x.labels!.filter((l) => l !== id) } });
+      if (!label) return void enqueue(...ops);
+      deleted(t('itemDeleted', { name: label.name }), ops, () => [
+        restore('labels', label),
+        ...tagged.flatMap((was): Op[] => {
+          const x = get().tasks.find((task) => task.id === currentId(was.id));
+          return x ? [{ id: newKey(), kind: 'patch', coll: 'tasks', target: x.id, body: { labels: [...new Set([...(x.labels ?? []), label.id])] } }] : [];
+        }),
+      ]);
     },
   };
 });

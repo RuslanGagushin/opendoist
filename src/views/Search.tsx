@@ -1,25 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { ProjectGlyph } from '../components/Pickers';
 import { TaskList } from '../components/TaskList';
 import { t, tn } from '../lib/i18n';
-import { byPos, useSlice } from '../store/store';
+import { search } from '../lib/search';
+import { useSlice } from '../store/store';
 import { Empty, Header } from './shared';
 
 export function SearchView({ q }: { q: string }) {
-  const store = useSlice('go', 'projects', 'tasks');
+  const store = useSlice('go', 'labels', 'projects', 'tasks');
   const [text, setText] = useState(q);
+  useEffect(() => setText(q), [q]); // another address of this screen: Back, or a link
   const needle = text.trim().toLowerCase();
-  const results = needle
-    ? store.tasks
-        .filter((x) => !x.skipped && (x.title.toLowerCase().includes(needle) || x.description?.toLowerCase().includes(needle)))
-        .sort((a, b) => (a.completed_at ? 1 : 0) - (b.completed_at ? 1 : 0) || byPos(a, b))
-    : [];
-  const projects = needle ? store.projects.filter((p) => p.name.toLowerCase().includes(needle)) : [];
+  const { tasks: results, projects, labels } = useMemo(() => search(needle, store), [needle, store.tasks, store.projects, store.labels]);
   // said to a screen reader as the query changes: on screen the lists show it themselves
   const found = !needle
     ? ''
-    : [results.length && tn('tasksCount', results.length), projects.length && tn('projectsCount', projects.length)].filter(Boolean).join(', ') || t('noResults', { q: text.trim() });
+    : [results.length && tn('tasksCount', results.length), projects.length && tn('projectsCount', projects.length), labels.length && tn('labelsCount', labels.length)].filter(Boolean).join(', ') || t('noResults', { q: text.trim() });
   return (
     <div className="view">
       <Header title={t('search')} />
@@ -28,6 +25,7 @@ export function SearchView({ q }: { q: string }) {
         <input
           autoFocus={window.innerWidth >= 768}
           type="search"
+          aria-label={t('search')}
           placeholder={t('searchPlaceholder')}
           value={text}
           onChange={(e) => {
@@ -47,12 +45,22 @@ export function SearchView({ q }: { q: string }) {
           </span>
         </button>
       ))}
+      {labels.map((l) => (
+        <button key={l.id} className="lrow" style={{ width: '100%' }} onClick={() => store.go({ kind: 'label', id: l.id })}>
+          <span style={{ color: l.color, display: 'inline-grid' }}>
+            <Icon name="tag" size={18} />
+          </span>
+          <span className="n" style={{ textAlign: 'left' }}>
+            {l.name}
+          </span>
+        </button>
+      ))}
       {results.length > 0 && (
         // a new query starts at its first page
         <TaskList key={needle} tasks={results} pageLabel={t('searchResults')} showProject nested={false} />
       )}
       {!needle && <p className="search-hint">{t('searchHint')}</p>}
-      {needle && !results.length && !projects.length && <Empty title={t('noResults', { q: text.trim() })} hint={t('noResultsHint')} />}
+      {needle && !results.length && !projects.length && !labels.length && <Empty title={t('noResults', { q: text.trim() })} hint={t('noResultsHint')} />}
     </div>
   );
 }

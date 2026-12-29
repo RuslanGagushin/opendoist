@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { ApiError, OpenDoistClient, normalizeServer } from '../api/client';
+import { useRef, useState } from 'react';
+import { ApiError, OpenDoistClient, normalizeServer, plainAddress } from '../api/client';
+import { Icon } from '../components/Icon';
 import { t } from '../lib/i18n';
 import { useStore } from '../store/store';
 
@@ -20,6 +21,8 @@ export function Login() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [shown, setShown] = useState(false);
+  const secretRef = useRef<HTMLInputElement>(null);
 
   const run = async (fn: (c: OpenDoistClient, url: string) => Promise<void>) => {
     setErr('');
@@ -30,7 +33,13 @@ export function Login() {
       try {
         await c.health();
       } catch {
-        throw new Error(t('errServer'));
+        // Nothing secret goes unencrypted on its own: the address is filled in, and the user decides.
+        const plain = plainAddress(server);
+        if (plain && (await new OpenDoistClient(plain).health().then(() => true, () => false))) {
+          setServer(plain);
+          throw new Error(t('errPlainOnly', { url: plain }));
+        }
+        throw new Error(t('errServer', { url }));
       }
       try {
         localStorage.setItem('ot.lastServer', url);
@@ -42,7 +51,11 @@ export function Login() {
         else if (e.status === 429) setErr(t('errRateLimit'));
         else if (e.status >= 500) setErr(t('errServerFailed'));
         else if (challenge && (e.status === 400 || e.status === 401 || e.status === 403 || e.code.includes('code'))) setErr(t('errMfaCode'));
-        else if (e.code === 'invalid_credentials' || (e.status === 401 && mode === 'password')) setErr(t('errCredentials'));
+        else if (e.code === 'invalid_credentials' || (e.status === 401 && mode === 'password')) {
+          setErr(t('errCredentials'));
+          secretRef.current?.focus();
+          secretRef.current?.select();
+        }
         else if (e.code === 'no_session') setErr(t('errNoSession'));
         else if (e.status === 401) setErr(t('errToken'));
         else setErr(e.message);
@@ -75,6 +88,7 @@ export function Login() {
           {t('appName')}
         </div>
         <h1 id="login-title">{t('connectTitle')}</h1>
+        <p className="login-note">{t('connectNote')}</p>
         <label className="field">
           <span>{t('serverUrl')}</span>
           <input
@@ -100,8 +114,13 @@ export function Login() {
               <input required type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <label className="field">
-              <span>{t('password')}</span>
-              <input required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <span id="password-label">{t('password')}</span>
+              <span className="secret">
+                <input ref={secretRef} required type={shown ? 'text' : 'password'} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-labelledby="password-label" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" className="icon-btn sm" aria-label={t('showPassword')} title={t(shown ? 'hidePassword' : 'showPassword')} aria-pressed={shown} onClick={() => setShown(!shown)}>
+                  <Icon name={shown ? 'eyeOff' : 'eye'} size={18} />
+                </button>
+              </span>
             </label>
           </>
         ) : (

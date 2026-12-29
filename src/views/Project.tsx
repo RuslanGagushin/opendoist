@@ -183,6 +183,7 @@ export function ProjectView({ id }: { id: string }) {
         </button>
       ) : (
         <ViewMenu
+          label="projectOptions"
           sortKey={'project:' + id}
           layoutKey={id}
           extra={[

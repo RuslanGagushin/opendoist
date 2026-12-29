@@ -211,6 +211,7 @@
     box-shadow: var(--shadow);
   }
   .sidebar.closed {
+    box-shadow: none;
     margin-left: calc(-1 * min(320px, 86vw) - var(--sp-5));
   }
   .sb-scrim.on {
@@ -265,7 +266,7 @@
     padding-right: 44px;
   }
   /* A touch phone has no ⋯ on the row: a swipe completes or reschedules, a long press
-     reorders, and a tap opens the task, whose panel holds every other action. */
+     reorders, and a tap opens the task, whose menu holds the rest: Later, Select, Duplicate. */
   @media (hover: none) and (pointer: coarse) {
     .task .hover-acts {
       display: none;

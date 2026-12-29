@@ -1,6 +1,7 @@
 import { Children, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import type { Task } from '../api/types';
 import { useInlineEditorTrigger } from '../lib/a11y';
+import { sayAdded } from '../lib/added';
 import { t } from '../lib/i18n';
 import { currentId, rowKey, useStore, type NewTask } from '../store/store';
 import { reducedMotion } from '../lib/motion';
@@ -31,7 +32,7 @@ export function AddTaskRow({ defaults, label }: { defaults: Partial<NewTask>; la
         initial={defaults}
         onCancel={() => setOpen(false)}
         onSubmit={async (f) => {
-          await addTask(f);
+          sayAdded(await addTask(f));
         }}
       />
     );

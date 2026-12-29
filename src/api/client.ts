@@ -33,6 +33,27 @@ export function normalizeServer(input: string): string {
   return s.replace(/\/+$/, '');
 }
 
+/** A host on this computer or in the home network, where a server often has no certificate. */
+function isPrivateHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (h.includes(':')) return h === '::1' || /^(f[cd]|fe[89ab])/.test(h);
+  const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(h);
+  if (!ip) return !h.includes('.') || /\.(local|lan|internal|localhost|home\.arpa)$/.test(h);
+  const [a, b] = [Number(ip[1]), Number(ip[2])];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+}
+
+/** The same address without encryption, for a private host typed with no "https://"; null for any other. */
+export function plainAddress(input: string): string | null {
+  const s = input.trim();
+  if (!s || /^[a-z]+:\/\//i.test(s)) return null;
+  try {
+    return isPrivateHost(new URL('http://' + s).hostname) ? normalizeServer('http://' + s) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The names tokenFromSession gives, or gave in earlier versions. */
 const OWN_TOKEN = /^OpenDoist (desktop|electron|tauri|android|ios|web) \d{4}-\d{2}-\d{2}$/;
 

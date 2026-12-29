@@ -61,18 +61,18 @@
   flex-direction: column;
   overflow-y: auto;
 }
-.detail-dock .left,
-.detail-dock .right {
+.detail-dock .cols > .left,
+.detail-dock .cols > .right {
   overflow: visible;
   flex: none;
   width: auto;
   padding: var(--sp-4);
 }
-.detail-dock .right {
+.detail-dock .cols > .right {
   border-left: none;
   padding-top: 0;
 }
-.detail-dock .left {
+.detail-dock .cols > .left {
   padding-bottom: 0;
 }
 .detail-dock .blk {
@@ -248,10 +248,6 @@
   .offline-toggle {
     gap: var(--sp-1);
   }
-
-  .quick-example {
-    display: none;
-  }
 }
 @media (max-width: 767px) {
   .tabbar button {
@@ -286,6 +282,8 @@
     white-space: nowrap;
   }
   /* the add button steps aside while the list scrolls down */
+  /* picking several: the bar of actions stands where the button does */
+  .app:has(.bulkbar) .fab,
   .fab.away {
     transform: translateY(calc(100% + 24px));
     opacity: 0;

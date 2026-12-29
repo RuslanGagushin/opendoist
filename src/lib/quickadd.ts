@@ -55,6 +55,45 @@ function clock(h: number, min: number, ampm?: string): string | null {
   return `${pad(h)}:${pad(min)}`;
 }
 
+// Words the user wants kept as words: hidden from both parsers behind characters no language uses,
+// one for one, so every position in the line stays right.
+const MASK = '\uE000';
+
+const wordRe = (word: string) => new RegExp(B + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + E, 'gu');
+
+export const hasWord = (line: string, word: string) => wordRe(word).test(line);
+
+export function maskWords(line: string, words: string[]): string {
+  return words.reduce((s, w) => s.replace(wordRe(w), (m) => MASK.repeat(m.length)), line);
+}
+
+/** The parsed name with the hidden words back in it, or null when the parser did not keep every one. */
+export function unmaskTitle(title: string, line: string, masked: string): string | null {
+  if (line === masked) return title;
+  const words = [...masked.matchAll(/\uE000+/g)].map((m) => line.slice(m.index!, m.index! + m[0].length));
+  let i = 0;
+  let same = true;
+  const out = title.replace(/\uE000+/g, (m) => {
+    const w = words[i++] ?? '';
+    if (w.length !== m.length) same = false;
+    return w;
+  });
+  return same && i === words.length ? out : null;
+}
+
+const DUE_KINDS = ['date', 'time', 'due', 'recurrence', 'evening', 'daypart'];
+
+/** The words of a line that say when: what clearing its date turns back into words. */
+export const dueWords = (line: string, chips: QuickAddChip[]) =>
+  chips.filter((c) => DUE_KINDS.includes(c.kind)).map((c) => line.slice(c.start, c.end));
+
+/** The "#" or "@" name being typed just before the caret. */
+export function openName(line: string, caret: number): { sign: '#' | '@'; start: number; text: string } | null {
+  const m = /(?:^|\s)([#@])([^#@]*)$/.exec(line.slice(0, caret));
+  if (!m || (m[1] === '@' && /\s/.test(m[2]))) return null;
+  return { sign: m[1] as '#' | '@', start: caret - m[2].length - 1, text: m[2] };
+}
+
 /**
  * The words to mark in the line. The server marks a typed date but not the time read with it
  * ("tomorrow" of "tomorrow 5pm"): where both parsers read the same time, its words are marked too.

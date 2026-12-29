@@ -13,6 +13,7 @@ import { QuickAdd, TaskDetail } from './components/TaskDetail';
 import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskParts';
 import { t, tn } from './lib/i18n';
+import { openSearch } from './lib/search';
 import { deviceId, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
 import { onAppResume, setSystemBars } from './lib/widget';
@@ -90,7 +91,7 @@ function useShortcuts() {
         s.set({ shortcutsOpen: true });
       } else if (e.key === '/' || e.key === 'f') {
         e.preventDefault();
-        s.go({ kind: 'search', q: '' });
+        openSearch();
       } else if (e.key === 'm') {
         s.set({ sidebarOpen: !s.sidebarOpen });
       } else if (e.key === 'g') {
@@ -222,7 +223,7 @@ function TabBar() {
     </button>
   );
   return (
-    <nav className="tabbar" aria-label={t('menu')}>
+    <nav className="tabbar" aria-label={t('mainNav')}>
       {tab('today', 'sun', t('today'))}
       {tab('upcoming', 'upcoming', t('upcoming'))}
       {tab('calendar', 'calendar', t('calendar'))}
@@ -334,7 +335,7 @@ export function OfflineBanner() {
       {phone && (
         <button className="offline-toggle" aria-expanded={expanded} onClick={() => expand(!expanded)}>
           {t('offlineShort')}
-          {pending ? ' · ' + pending + ' pending' : ''}
+          {pending ? ' · ' + tn('pendingSync', pending) : ''}
           <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={14} />
         </button>
       )}

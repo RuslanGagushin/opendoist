@@ -1,4 +1,4 @@
-// The settings window: account, appearance, notifications, keyboard, updates and about.
+// The settings window: account, appearance (with the keyboard's switch), notifications, and about (with updates).
 import { useEffect, useState } from 'react';
 import type { UpdateState } from '../api/transport';
 import { version as appVersion } from '../../package.json';
@@ -13,10 +13,10 @@ import { Icon } from './Icon';
 // ---------------------------------------------------------------- settings
 
 /** A group of settings: a caps label, then its rows on one bordered card. */
-function SettingsGroup({ title, label, note, children }: { title?: Key; label?: string; note?: string; children: React.ReactNode }) {
+function SettingsGroup({ title, label, note, className, children }: { title?: Key; label?: string; note?: string; className?: string; children: React.ReactNode }) {
   const id = 'settings-' + (title ?? label ?? '').replace(/\s+/g, '-').toLowerCase();
   return (
-    <section className="settings-group" aria-labelledby={id}>
+    <section className={'settings-group' + (className ? ' ' + className : '')} aria-labelledby={id}>
       <h3 className="settings-h" id={id}>
         {title ? t(title) : label}
       </h3>
@@ -323,12 +323,8 @@ const SETTINGS_TABS: { id: Key; icon: string }[][] = [
   [
     { id: 'appearance', icon: 'sun' },
     { id: 'notifications', icon: 'bell' },
-    { id: 'keyboard', icon: 'keyboard' },
   ],
-  [
-    { id: 'updates', icon: 'download' },
-    { id: 'about', icon: 'info' },
-  ],
+  [{ id: 'about', icon: 'info' }],
 ];
 
 export function SettingsHost() {
@@ -382,12 +378,7 @@ export function SettingsHost() {
                 </SettingsRow>
                 <LayoutSettings />
               </SettingsGroup>
-            </>,
-          )}
-          {pane('notifications', <NotificationSettings />)}
-          {pane(
-            'keyboard',
-            <SettingsGroup title="keyboard">
+            <SettingsGroup title="keyboard" className="keys-only">
               <CheckRow
                 label={t('characterShortcuts')}
                 hint={t('characterShortcutsHint')}
@@ -395,16 +386,21 @@ export function SettingsHost() {
                 checked={store.characterShortcuts}
                 onChange={store.setCharacterShortcuts}
               />
-            </SettingsGroup>,
+            </SettingsGroup>
+            </>,
           )}
-          {pane('updates', <UpdateSettings />)}
+          {pane('notifications', <NotificationSettings />)}
           {pane(
             'about',
-            <SettingsGroup title="about">
-              <SettingsRow label={t('appVersion')}>
-                <span className="settings-value">{appVersion}</span>
-              </SettingsRow>
-            </SettingsGroup>,
+            <>
+              <UpdateSettings />
+              {/* On a wide screen the list's foot says the version; on a phone there is no foot. */}
+              <SettingsGroup title="about" className={androidNotifications.available() ? undefined : 'phone-only'}>
+                <SettingsRow label={t('appVersion')}>
+                  <span className="settings-value">{appVersion}</span>
+                </SettingsRow>
+              </SettingsGroup>
+            </>,
           )}
         </div>
       </div>

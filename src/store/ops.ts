@@ -1,5 +1,6 @@
 // Changes as data: the outbox's ops, the server's log, and how both are laid on the lists.
 // Nothing here touches the store or the network.
+import { DEFAULT_COLOR } from '../lib/colors';
 import type { Label, Project, Reminder, Section, SyncOp, SyncPage, Task } from '../api/types';
 
 export type Coll = 'tasks' | 'projects' | 'sections' | 'labels' | 'reminders';
@@ -7,7 +8,7 @@ export type Item = Task | Project | Section | Label | Reminder;
 
 export type Op =
   | { id: string; kind: 'create'; coll: Coll; tmpId: string; key: string; body: Record<string, unknown>; local: Item }
-  | { id: string; kind: 'patch'; occurrence?: string; undo?: { at: number; record?: string }; coll: Coll; target: string; body: Record<string, unknown> }
+  | { id: string; kind: 'patch'; occurrence?: string; undo?: { at: number; record?: string }; coll: Coll; target: string; body: Record<string, unknown>; restore?: Item } // restore: the item as it was, when the patch takes it back from the Trash
   | { id: string; kind: 'delete'; coll: Coll; target: string; name?: string }; // name: to say which, if refused
 
 export type Lists = { tasks: Task[]; projects: Project[]; sections: Section[]; labels: Label[]; reminders: Reminder[] };
@@ -71,7 +72,7 @@ export function applyOps(lists: Lists, ops: Op[]): Lists {
         if (!items.has(op.local.id)) items.set(op.local.id, op.local);
       } else if (op.kind === 'delete') items.delete(op.target);
       else {
-        const item = items.get(op.target);
+        const item = items.get(op.target) ?? op.restore;
         if (item) items.set(op.target, { ...item, ...op.body });
       }
     }
@@ -108,9 +109,9 @@ export const DEFAULTS: Record<Coll, Record<string, unknown>> = {
     deleted_at: null,
     created_at: 0,
   },
-  projects: { name: '', color: '#64748b', position: 0, archived: false, parent_id: null, description: '', icon: null, deleted_at: null, created_at: 0 },
+  projects: { name: '', color: DEFAULT_COLOR, position: 0, archived: false, parent_id: null, description: '', icon: null, deleted_at: null, created_at: 0 },
   sections: { name: '', project_id: '', position: 0, color: null, deleted_at: null, created_at: 0 },
-  labels: { name: '', color: '#64748b', position: 0, deleted_at: null, created_at: 0 },
+  labels: { name: '', color: DEFAULT_COLOR, position: 0, deleted_at: null, created_at: 0 },
   reminders: { task_id: '', kind: 'relative', offset_minutes: null, fire_at: null, dismissed_at: null, deleted_at: null, created_at: 0 },
 };
 

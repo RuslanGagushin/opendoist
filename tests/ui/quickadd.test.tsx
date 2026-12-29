@@ -84,3 +84,58 @@ test('which server answers are a time without a day', () => {
   assert.equal(alone('Call 28 dec 17:00', '28 dec', '17:00'), false);
   assert.equal(alone('Call tonight 23:00', '23:00', '23:00', [{ kind: 'evening', text: 'Evening', start: 5, end: 12 }]), false);
 });
+
+/** An open entry on a line, offline; `saved` gives what the last submit sent. */
+function entry(text: string, state = {}, initial: Partial<NewTask> = {}) {
+  useStore.setState({ token: 'x', projects: [], labels: [], client: (() => ({ parse: () => Promise.reject(new Error('offline')) })) as never, ...state });
+  let saved: NewTask | undefined;
+  const remove = render(<TaskEditor mode="new" initial={initial} onSubmit={(f) => void (saved = f)} onCancel={() => {}} />);
+  type('.hl-wrap input', text);
+  const press = (key: string) => act(async () => void $('.hl-wrap input')!.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+  return { remove, press, submit: () => act(async () => $<HTMLButtonElement>('.send-btn')!.click()), saved: () => saved };
+}
+const marks = () => [...document.querySelectorAll('.hl mark')].map((m) => m.textContent);
+
+test('clearing a typed date gives its words back to the name; a date typed later counts', async () => {
+  const e = entry('Read Sunday Times p2');
+  assert.deepEqual(marks(), ['Sunday', 'p2']);
+  act(() => $<HTMLButtonElement>('.chip-x')!.click());
+  assert.deepEqual(marks(), ['p2']);
+  await e.submit();
+  assert.deepEqual([e.saved()!.title, e.saved()!.due, e.saved()!.priority], ['Read Sunday Times', null, 2]);
+  type('.hl-wrap input', 'Read Sunday Times p2 tomorrow');
+  assert.deepEqual(marks(), ['p2', 'tomorrow']);
+  await e.submit();
+  assert.deepEqual([e.saved()!.title, e.saved()!.due], ['Read Sunday Times', { date: tomorrow }]);
+  e.remove();
+});
+
+test('the server gets a line without the words kept in the name, and they come back in the title', async () => {
+  let asked = '';
+  const parse = (l: string) => ((asked = l), Promise.resolve({ title: l.replace(' p2', ''), fields: { priority: 2 as const }, chips: [], unmatched: [] }));
+  const e = entry('Read Sunday Times p2', { client: (() => ({ parse })) as never });
+  act(() => $<HTMLButtonElement>('.chip-x')!.click());
+  await e.submit();
+  assert.ok(!asked.includes('Sunday') && asked.length === 'Read Sunday Times p2'.length);
+  assert.equal(e.saved()!.title, 'Read Sunday Times');
+  e.remove();
+});
+
+const named = (names: string[]) => names.map((name, i) => ({ id: name.toLowerCase(), name, color: '#808080', parent_id: null, archived: false, position: i, deleted_at: null, created_at: 1 }));
+
+test('"#" and "@" offer names; Enter takes the first begun, and a name typed whole adds the task', async () => {
+  let e = entry('Paint #ho', { projects: named(['Work', 'Home', 'Photos']) as never });
+  assert.deepEqual([...document.querySelectorAll('.suggest .chip')].map((x) => x.textContent), ['Home', 'Photos']);
+  await e.press('Enter');
+  assert.equal($<HTMLInputElement>('.hl-wrap input')!.value, 'Paint #Home ');
+  assert.equal(e.saved(), undefined);
+  await e.press('Enter');
+  assert.deepEqual([e.saved()!.title, e.saved()!.project_id], ['Paint', 'home']);
+  e.remove();
+
+  e = entry('Paint #Hme', { projects: named(['Home']) as never });
+  assert.match($('.suggest-note')!.textContent!, /no project “Hme”/);
+  await e.press('Enter');
+  assert.equal(e.saved()!.title, 'Paint #Hme');
+  e.remove();
+});

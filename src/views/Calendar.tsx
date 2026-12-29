@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { carriesTask, droppedTasks, TASK_TYPE } from "../lib/taskDrag";
+import { carriesTask, droppedTasks, redateTask, TASK_TYPE } from "../lib/taskDrag";
 import type { Task } from "../api/types";
 import { clearTaskDate } from "../components/Dialogs";
 import { Icon } from "../components/Icon";
@@ -18,15 +18,12 @@ import {
   ymd,
 } from "../lib/dates";
 import { locale, t, tn } from "../lib/i18n";
+import { ALT } from "../lib/platform";
 import { useDetailLayout } from "../store/layout";
 import { usePlanDialogs } from "../components/PlanDialogs";
 import { useChrome } from "../store/chrome";
-import { rowKey, byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
+import { byTime, rowKey, byPos, liveTasks, roots, useSlice, useStore } from "../store/store";
 import { Header } from "./shared";
-
-/** Timed tasks first, earliest first, then untimed ones; position and id break ties. */
-const byTime = (a: Task, b: Task) =>
-  (a.due!.time || "99").localeCompare(b.due!.time || "99") || byPos(a, b);
 
 /** A task's time, red and spoken as overdue when its day has passed, like the row in Today. */
 function TaskTime({
@@ -64,6 +61,7 @@ function dragTask(task: Task) {
 
 function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const current = useStore(s => s.detailTaskId === task.id);
+  const late = !task.due?.time && !task.completed_at && dueTone(task.due) === "overdue";
   // The dot is the project's colour, as in Upcoming's strip and the phone's month; the ring of
   // the checkbox elsewhere says the priority.
   const color = useStore(s => (task.project_id && s.projects.find(p => p.id === task.project_id)?.color) || "var(--text-3)");
@@ -72,12 +70,14 @@ function CalendarTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
       {...dragTask(task)}
       aria-current={current || undefined}
       className="cal-task"
+      data-task-id={task.id}
       title={task.due?.time ? `${task.due.time} ${task.title}` : task.title}
       onClick={onOpen}
     >
-      <span className="cal-task-title" dir="auto">
+      <span className={"cal-task-title" + (late ? " tone-overdue" : "")} dir="auto">
         <i className="cal-task-dot" style={{ background: color }} aria-hidden="true" />
         {task.title}
+        {late && <span className="sr-only">, {t("overdue")}</span>}
       </span>
       <TaskTime task={task} />
     </button>
@@ -352,7 +352,7 @@ export function CalendarView() {
     const s = useStore.getState();
     if (copy) void s.duplicateTask(task.id, due);
     else if (!due) void clearTaskDate(task);
-    else if (task.due?.date !== date) void s.updateTask(task.id, { due });
+    else if (task.due?.date !== date) redateTask(task.id, due, task.recurrence ?? null);
     if (date) select(date);
   };
 
@@ -404,11 +404,11 @@ export function CalendarView() {
           if (plannerHidden) useStore.setState({ detailTaskId: null });
           setPlanning(plannerHidden || !planning);
         }}>
-          <Icon name="sidebar" size={16} /> {t("plan")} ({unscheduled.length})
+          <Icon name="sidebar" size={16} /> {t("unscheduled")} ({unscheduled.length})
         </button>
         {/* The month's one action of its own; the other places are in the sidebar and the tabs. */}
         <button className="icon-btn round" aria-label={t("away")} title={t("away")} onClick={() => usePlanDialogs.setState({ away: true })}>
-          <Icon name="plane" size={18} />
+          <Icon name="suitcase" size={18} />
         </button>
       </Header>
       {/* The phone's way around: ‹ › and a Today pill. */}
@@ -574,11 +574,11 @@ export function CalendarView() {
           );
         })}
       </section>
-      {/* Phones: the dateless tasks wait in a sheet over the tab bar, "To plan". */}
-      <section className={"cal-sheet" + (sheet ? " open" : "")} aria-label={t("toPlan")}>
+      {/* Phones: the dateless tasks wait in a sheet over the tab bar, "Unscheduled". */}
+      <section className={"cal-sheet" + (sheet ? " open" : "")} aria-label={t("unscheduled")}>
         <button className="cal-sheet-h" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
           <span className="grab" aria-hidden="true" />
-          <span className="t">{t("toPlan")}</span>
+          <span className="t">{t("unscheduled")}</span>
           {unscheduled.length > 0 && <span className="n">{unscheduled.length}</span>}
         </button>
         {sheet && (
@@ -609,7 +609,7 @@ export function CalendarView() {
             <Icon name="close" size={16} />
           </button>
         </div>
-        <p>{t("planHint", { date: agendaDate(selected) })} <span className="drag-hint">{t("dragHint")}</span></p>
+        <p>{t("planHint", { date: agendaDate(selected) })} <span className="drag-hint">{t("dragHint", { key: ALT })}</span></p>
         <div className="plan-list">
           {unscheduled.map(task => (
             <div className="plan-row" key={task.id}>

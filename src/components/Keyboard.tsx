@@ -1,7 +1,8 @@
 // The bulk-action bar for several picked tasks, and the "?" sheet of keyboard shortcuts.
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { t, type Key } from '../lib/i18n';
+import { ALT, isMac, MOD } from '../lib/platform';
 import { redateTasks } from '../lib/taskDrag';
 import { useStore } from '../store/store';
 import { confirmAsk, Modal } from './Dialogs';
@@ -81,56 +82,57 @@ export function BulkBar() {
   );
 }
 
-const SHEET: { group: Key; rows: [string[], Key, boolean?][] }[] = [
+/** Each action with its keys: every inner list is one way to do it. The first `single` ways are the single-key ones a setting turns off. */
+const SHEET: { group: Key; rows: [ways: string[][], label: Key, single?: number][] }[] = [
   {
     group: 'scGroupGeneral',
     rows: [
-      [['Q'], 'scAdd', true],
-      [['/'], 'scSearch', true],
-      [['M'], 'scSidebar', true],
-      [['?'], 'scHelp', true],
-      [['Ctrl/⌘', 'B'], 'scSidebar'],
+      [[['Q'], ['A']], 'scAdd', 2],
+      [[['/'], ['F']], 'scSearch', 2],
+      [[['M'], [MOD, 'B']], 'scSidebar', 1],
+      [[['?']], 'scHelp', 1],
     ],
   },
   {
     group: 'scGroupNav',
     rows: [
-      [['G', 'I'], 'scGoInbox', true],
-      [['G', 'T'], 'scGoToday', true],
-      [['G', 'U'], 'scGoUpcoming', true],
-      [['G', 'V'], 'scGoLabels', true],
-      [['G', 'C'], 'scGoCalendar', true],
-      [['G', 'D'], 'scGoCompleted', true],
+      [[['G', 'I']], 'scGoInbox', 1],
+      [[['G', 'T']], 'scGoToday', 1],
+      [[['G', 'U']], 'scGoUpcoming', 1],
+      [[['G', 'V']], 'scGoLabels', 1],
+      [[['G', 'C']], 'scGoCalendar', 1],
+      [[['G', 'D']], 'scGoCompleted', 1],
     ],
   },
   {
     group: 'scGroupTask',
     rows: [
-      [['↑', '↓'], 'scMove'],
-      [['Enter'], 'scOpen'],
-      [['Space'], 'scComplete'],
-      [['E'], 'scEdit'],
-      [['T'], 'scDate'],
-      [['1 – 4'], 'scPriority'],
-      [['.'], 'scMenu'],
-      [['Del'], 'scDelete'],
+      [[['↑', '↓'], ['K', 'J']], 'scMove'],
+      [[['Enter']], 'scOpen'],
+      [[['Space'], ['C']], 'scComplete'],
+      [[['E']], 'scEdit'],
+      [[['T']], 'scDate'],
+      [[['1 – 4']], 'scPriority'],
+      [[['←', '→']], 'scFold'],
+      [[['.']], 'scMenu'],
+      [[[isMac ? '⌫' : 'Del']], 'scDelete'],
     ],
   },
   {
     group: 'scGroupSelect',
     rows: [
-      [['X'], 'scSelect'],
-      [['Shift', '↑ ↓'], 'scExtend'],
-      [['Shift', 'Click'], 'scShiftClick'],
-      [['Esc'], 'scClear'],
+      [[['X']], 'scSelect'],
+      [[['Shift', '↑ ↓']], 'scExtend'],
+      [[['Shift', 'Click']], 'scShiftClick'],
+      [[['Esc']], 'scClear'],
     ],
   },
   {
     group: 'scGroupDrag',
     rows: [
-      [['Drag'], 'scDragMove'],
-      [['Alt'], 'scDragCopy'],
-      [['Esc'], 'scDragCancel'],
+      [[['Drag']], 'scDragMove'],
+      [[[ALT]], 'scDragCopy'],
+      [[['Esc']], 'scDragCancel'],
     ],
   },
 ];
@@ -144,6 +146,7 @@ export function ShortcutsHost() {
   return (
     <Modal
       title={t('shortcuts')}
+      className="shortcuts-modal"
       onClose={close}
       footer={
         <button className="btn primary" onClick={close}>
@@ -153,18 +156,23 @@ export function ShortcutsHost() {
     >
       <div className="shortcuts">
         {SHEET.map(({ group, rows }) => {
-          const available = rows.filter(([, , globalCharacter]) => characterShortcuts || !globalCharacter);
+          const available = rows.map(([ways, label, single = 0]) => ({ label, ways: characterShortcuts ? ways : ways.slice(single) })).filter((r) => r.ways.length);
           if (!available.length) return null;
           return (
             <section key={group}>
               <h3>{t(group)}</h3>
               <dl>
-                {available.map(([keys, label]) => (
-                  <div key={keys.join(' ')}>
+                {available.map(({ ways, label }) => (
+                  <div key={label}>
                     <dt>{t(label)}</dt>
                     <dd>
-                      {keys.map((k, i) => (
-                        <kbd key={i}>{k}</kbd>
+                      {ways.map((keys, w) => (
+                        <Fragment key={w}>
+                          {w > 0 && <span className="or">{t('or')}</span>}
+                          {keys.map((k) => (
+                            <kbd key={k}>{k}</kbd>
+                          ))}
+                        </Fragment>
                       ))}
                     </dd>
                   </div>

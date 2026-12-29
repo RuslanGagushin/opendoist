@@ -116,6 +116,39 @@ function moveTasksToDate(ids: string[], date: string, toast?: (n: number, first:
   });
 }
 
+/** The last "new date" message. A picker changes the time, the day and the repeat one by one: they share one message and one Undo. */
+let lastRedate: { toast: number; key: string; before: { id: string; patch: Partial<Task> }[] } | null = null;
+
+function sayRedated(ids: string[], text: string, before: { id: string; patch: Partial<Task> }[]) {
+  const s = useStore.getState();
+  const key = ids.map(currentId).sort().join();
+  const earlier = lastRedate?.key === key && s.toasts.some((x) => x.id === lastRedate!.toast) ? lastRedate : null;
+  if (earlier) {
+    s.dismissToast(earlier.toast);
+    before = [...earlier.before, ...before.filter((x) => !earlier.before.some((y) => currentId(y.id) === currentId(x.id)))];
+  }
+  const all = before;
+  lastRedate = { toast: s.toast(text, { label: t('undo'), run: () => useStore.getState().updateTasks(all) }), key, before };
+}
+
+/** What a new date or repeat did to one task. */
+function redatedText(x: Task, patch: Partial<Task>) {
+  if (patch.due) return t('dateMoved', { name: x.title, date: dueLabel(patch.due) });
+  return patch.recurrence ? t('nowRepeats', { name: x.title, repeat: patch.recurrence }) : t('noLongerRepeats', { name: x.title });
+}
+
+/** Gives one task the date and repeat picked for it, with an undo toast that names the change. */
+export function redateTask(id: string, due: Due, recurrence: string | null) {
+  const [x] = tasksById([id]);
+  if (!x) return;
+  const patch: Partial<Task> = {};
+  if (due.date !== x.due?.date || due.time !== x.due?.time) patch.due = due;
+  if (recurrence !== (x.recurrence ?? null)) patch.recurrence = recurrence;
+  if (!Object.keys(patch).length) return;
+  useStore.getState().updateTasks([{ id: x.id, patch }]);
+  sayRedated([x.id], redatedText(x, patch), [{ id: x.id, patch: { due: x.due ?? null, recurrence: x.recurrence ?? null } }]);
+}
+
 /**
  * One date choice for several tasks. Each keeps whatever was not picked: its day, time and repeat.
  * A task given only a time or a repeat, and having no day, gets today. No date (`due` null without a
@@ -136,6 +169,7 @@ export async function redateTasks(
   const s = useStore.getState();
   const changes: { id: string; patch: Partial<Task> }[] = [];
   const before: { id: string; patch: Partial<Task> }[] = [];
+  let first: Task | undefined;
   for (const x of tasksById(ids)) {
     const patch: Partial<Task> = {};
     if (clearing) {
@@ -152,15 +186,13 @@ export async function redateTasks(
       }
     }
     if (!Object.keys(patch).length) continue;
+    first ??= x;
     changes.push({ id: x.id, patch });
     before.push({ id: x.id, patch: { due: x.due ?? null, recurrence: x.recurrence ?? null } });
   }
   if (!changes.length) return;
   s.updateTasks(changes);
-  s.toast(tn(clearing ? 'datesCleared' : 'datesChanged', changes.length), {
-    label: t('undo'),
-    run: () => useStore.getState().updateTasks(before),
-  });
+  sayRedated(ids, clearing ? tn('datesCleared', changes.length) : changes.length === 1 ? redatedText(first!, changes[0].patch) : t('datesChanged', { n: changes.length }), before);
 }
 
 /** Gives tasks today's date, keeping each one's time, with an undo toast. */

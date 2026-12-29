@@ -156,6 +156,12 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           {l.name}
         </span>
       ))}
+      {kidCount > 0 && (
+        <span className="m sub" title={tn('subtasksOf', kidCount, { done })}>
+          <Icon name="sub" size={14} />
+          {done}/{kidCount}
+        </span>
+      )}
       {showProject && (
         <span className="proj" style={{ '--c': project?.color || DEFAULT_COLOR } as React.CSSProperties}>
           {project && <i className="project-dot" />}
@@ -163,12 +169,6 @@ export function TaskMeta({ task, showProject, sameDay }: { task: Task; showProje
           <bdi>{project ? project.name : t('inbox')}</bdi>
           {section ? ' / ' : ''}
           {section && <bdi>{section.name}</bdi>}
-        </span>
-      )}
-      {kidCount > 0 && (
-        <span className="m sub" title={tn('subtasksOf', kidCount, { done })}>
-          <Icon name="sub" size={14} />
-          {done}/{kidCount}
         </span>
       )}
     </div>

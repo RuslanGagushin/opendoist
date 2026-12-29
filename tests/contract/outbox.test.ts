@@ -498,3 +498,27 @@ test('a malformed link opens Today instead of failing', () => {
     location.hash = '';
   }
 });
+
+test('Undo brings back a deleted task, section and project with everything in them', async () => {
+  const c = state().client();
+  const p = await c.create<Project>('projects', { name: 'To delete' }, newKey());
+  const s = await c.create<Section>('sections', { name: 'Part', project_id: p.id }, newKey());
+  const parent = await create('Parent back', { project_id: p.id, section_id: s.id });
+  const child = await create('Child back', { project_id: p.id, section_id: s.id, parent_id: parent.id });
+  const done = await create('Done back', { project_id: p.id, section_id: s.id });
+  await c.patch('tasks', done.id, { completed_at: Date.now() });
+  await state().refresh();
+  for (const remove of [() => state().deleteTask(parent.id), () => state().deleteSection(s.id), () => state().deleteProject(p.id)]) {
+    await remove();
+    await state().flush();
+    assert.ok(!task(parent.id));
+    await state().toasts.at(-1)!.action!.run();
+    await state().flush();
+    await state().refresh();
+    assert.ok(state().projects.some((x) => x.id === p.id));
+    assert.ok(state().sections.some((x) => x.id === s.id));
+    for (const x of [parent, child, done]) assert.deepEqual([x.title, task(x.id)?.project_id, task(x.id)?.section_id], [x.title, p.id, s.id]);
+    assert.equal(task(child.id)!.parent_id, parent.id);
+    assert.ok(task(done.id)!.completed_at);
+  }
+});

@@ -133,7 +133,6 @@
   width: 15px;
   height: 15px;
   margin: 0;
-  border-width: 1.5px;
   border-radius: 50%;
 }
 .task .subs .check.sm svg {
@@ -245,6 +244,16 @@
 .done-group .section-h .fold .cnt {
   margin-left: var(--sp-0-5);
   letter-spacing: 0;
+}
+@media (pointer: coarse) {
+  .done-group .section-h .fold {
+    position: relative;
+  }
+  .done-group .section-h .fold::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
 }
 /* an empty list's card: shown only while a task is dragged, as the place to drop it */
 .drop-empty {

@@ -51,7 +51,9 @@ const P: Record<string, string> = {
   deadline: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v9l5 3',
   later: 'M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2',
   timer: 'M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 10v4l2 2M10 2h4M12 2v4',
-  plane: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeOff: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 4l16 16',
+  suitcase: 'M5 8h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M8.5 8v12M15.5 8v12',
 };
 
 export function Icon({ name, size = 24, className, fill }: { name: string; size?: number; className?: string; fill?: string }) {

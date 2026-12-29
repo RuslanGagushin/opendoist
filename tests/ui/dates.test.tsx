@@ -168,3 +168,44 @@ test("a calendar plate can be dropped on the sidebar's Today", async () => {
   assert.deepEqual(get('c').due, { date: today });
   remove();
 });
+
+test('a new date on a row says where it went; a time and a day picked in turn share one Undo', async () => {
+  const remove = await row(three[1]);
+  await click('Tomorrow');
+  assert.match($('.toast')!.textContent!, /“.+” moved to Tomorrow/);
+  await act(async () => {
+    const { redateTask } = await import('../../src/lib/taskDrag');
+    redateTask('p', { date: tomorrow, time: '10:00' }, null);
+  });
+  assert.equal(useStore.getState().toasts.length, 1);
+  assert.match(useStore.getState().toasts[0].text, /Tomorrow 10:00/);
+  await act(async () => useStore.getState().toasts[0].action!.run());
+  assert.deepEqual(get('p').due, { date: '2030-03-02' });
+  remove();
+});
+
+test('tasks completed one after another share one message and one Undo', async () => {
+  useStore.setState({ tasks: ['a', 'b'].map((id) => task({ id, title: id.toUpperCase() })), toasts: [], pendingTasks: new Set() });
+  await act(async () => void (await useStore.getState().toggleTask('a')));
+  assert.equal(useStore.getState().toasts[0].text, '“A” completed');
+  await act(async () => void (await useStore.getState().toggleTask('b')));
+  assert.deepEqual(useStore.getState().toasts.map((x) => x.text), ['2 tasks completed']);
+  act(() => void useStore.getState().toasts[0].action!.run());
+  await act(async () => {});
+  for (const id of ['a', 'b']) assert.equal(get(id).completed_at, null);
+});
+
+test('a deleted task comes back with its sub-tasks, a deleted label to its tasks', async () => {
+  const label = { id: 'l', name: 'Errand', color: '#112233', position: 1, deleted_at: null, created_at: 1 };
+  const all = [task({ id: 'a', section_id: 's', labels: ['l'] }), task({ id: 'kid', parent_id: 'a' })];
+  useStore.setState({ tasks: all, labels: [label], toasts: [] });
+  await act(async () => useStore.getState().deleteTask('a'));
+  assert.equal(useStore.getState().tasks.length, 0);
+  await act(async () => useStore.getState().toasts[0].action!.run());
+  assert.deepEqual([get('a').section_id, get('kid').parent_id, get('a').deleted_at], ['s', 'a', null]);
+  await act(async () => useStore.getState().deleteLabel('l'));
+  assert.deepEqual(get('a').labels, []);
+  await act(async () => useStore.getState().toasts.at(-1)!.action!.run());
+  assert.deepEqual([useStore.getState().labels.map((x) => x.id), get('a').labels], [['l'], ['l']]);
+  useStore.setState({ tasks: [], labels: [], toasts: [] });
+});

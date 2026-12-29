@@ -5,6 +5,7 @@ import { anchorOf, Menu, type Anchor, type MenuEntry } from '../components/Popov
 import { TaskList } from '../components/TaskList';
 import { dayHeading, plannedLabel } from '../lib/dates';
 import { t, tn, type Key } from '../lib/i18n';
+import { MOD } from '../lib/platform';
 import { type SortBy } from '../lib/sort';
 import { useChrome } from '../store/chrome';
 import { useStore, useSlice } from '../store/store';
@@ -73,7 +74,7 @@ export function Header({
       <div className="view-h">
         {/* With the sidebar closed on a wide screen, its toggle leads the list's head. */}
         {!sidebarOpen && (
-          <button className="icon-btn sb-open" onClick={() => set({ sidebarOpen: true })} title={t('openSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('openSidebar')}>
+          <button className="icon-btn sb-open" onClick={() => set({ sidebarOpen: true })} title={t('openSidebar') + ` (${MOD}+B)`} aria-label={t('openSidebar')}>
             <Icon name="sidebar" size={18} />
           </button>
         )}
@@ -123,6 +124,7 @@ export function ViewMenu({
   completedKey,
   manualLabel = 'sortManual',
   extra,
+  label = 'view',
 }: {
   sortKey: string;
   layoutKey?: string;
@@ -130,6 +132,8 @@ export function ViewMenu({
   manualLabel?: Key;
   /** The list's own actions, after the view's choices. */
   extra?: MenuEntry[];
+  /** What the button is called, when the menu holds more than the view's choices. */
+  label?: Key;
 }) {
   const store = useSlice('projectLayout', 'set', 'setSort', 'showCompleted', 'sortOf', 'sortPrefs');
   const [anchor, setAnchor] = useState<Anchor>(null);
@@ -169,8 +173,8 @@ export function ViewMenu({
     <>
       <button
         className={'icon-btn view-menu' + (pref.by !== 'manual' ? ' active-sort' : '')}
-        aria-label={t('view')}
-        title={t('view')}
+        aria-label={t(label)}
+        title={t(label)}
         aria-haspopup="menu"
         onClick={(e) => setAnchor(anchorOf(e))}
       >

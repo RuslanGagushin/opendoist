@@ -141,6 +141,17 @@ export function minutesLabel(min: number): string {
   return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
 
+/** Minutes from a typed length: "1h 20m", "1.5h", "1:20", "45 min", "45"; null when it is not one, or over a day. */
+export function parseMinutes(text: string): number | null {
+  const s = text.trim().toLowerCase().replace(',', '.');
+  const m =
+    /^(\d{1,2}):([0-5]\d)$/.exec(s) ??
+    /^(?:(\d{1,2}(?:\.\d+)?) ?h(?:(?:ou)?rs?|ours?)?)? ?(?:(\d{1,4}) ?m?(?:in(?:ute)?s?)?)?$/.exec(s);
+  if (!s || !m) return null;
+  const n = Math.round(Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0));
+  return n > 0 && n <= 24 * 60 ? n : null;
+}
+
 /** The estimated time of a list's tasks, or '' when none carries one. */
 export function plannedLabel(tasks: { estimate_minutes?: number | null }[]): string {
   const sum = tasks.reduce((n, x) => n + (x.estimate_minutes ?? 0), 0);

@@ -49,7 +49,7 @@ OpenDoist is an independent client for [OpenTodo](https://github.com/OpenTodoApp
   </tr>
 </table>
 
-<p align="center"><sub><b>On mobile.</b> Four tabs: Today, Upcoming, Calendar (the month, with dateless tasks in the “To plan” sheet), and Lists with Inbox and every project.</sub></p>
+<p align="center"><sub><b>On mobile.</b> Four tabs: Today, Upcoming, Calendar (the month, with dateless tasks in the “Unscheduled” sheet), and Lists with Inbox and every project.</sub></p>
 
 ## Install
 

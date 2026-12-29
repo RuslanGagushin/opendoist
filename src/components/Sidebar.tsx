@@ -4,9 +4,11 @@ import { Header } from '../views/shared';
 import type { Project } from '../api/types';
 import { t, tn } from '../lib/i18n';
 import { serverHost, todayYmd } from '../lib/dates';
+import { MOD } from '../lib/platform';
+import { openSearch } from '../lib/search';
 import { projectDropProps, todayDropProps } from '../lib/taskDrag';
 import { usePlanDialogs } from './PlanDialogs';
-import { byPos, navDepth, openTasks, todayCount, useSlice } from '../store/store';
+import { byPos, canGoForward, navDepth, openTasks, todayCount, useSlice } from '../store/store';
 import { askSignOut, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
 import { anchorOf, Menu, type Anchor } from './Popover';
@@ -260,29 +262,29 @@ export function Sidebar() {
   return (
     <>
       <div className={'sb-scrim' + (store.sidebarOpen ? ' on' : '')} onClick={() => store.set({ sidebarOpen: false })} />
-      <aside ref={asideRef} className={'sidebar' + (store.sidebarOpen ? '' : ' closed')} aria-label={t('myProjects')}>
+      <aside ref={asideRef} className={'sidebar' + (store.sidebarOpen ? '' : ' closed')} aria-label={t('sidebar')}>
         <div className="sb-brand">
           <img src="./icon.png" alt="" />
           <span className="name">{t('appName')}</span>
           <button className="icon-btn sm nav-hist" onClick={() => history.back()} disabled={navDepth() === 0} aria-label={t('back')} title={t('back')}>
             <Icon name="chevronLeft" size={16} />
           </button>
-          <button className="icon-btn sm nav-hist" onClick={() => history.forward()} aria-label={t('forward')} title={t('forward')}>
+          <button className="icon-btn sm nav-hist" onClick={() => history.forward()} disabled={!canGoForward()} aria-label={t('forward')} title={t('forward')}>
             <Icon name="chevronRight" size={16} />
           </button>
-          <button className="icon-btn sm" title={t('closeSidebar') + ' (⌘/Ctrl+B)'} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
+          <button className="icon-btn sm" title={t('closeSidebar') + ` (${MOD}+B)`} aria-label={t('closeSidebar')} onClick={() => store.set({ sidebarOpen: false })}>
             <Icon name="sidebar" size={16} />
           </button>
         </div>
         {/* Search: a grey field under the name; it opens the search list. */}
         <div className="sb-tools">
-          <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={() => store.go({ kind: 'search', q: '' })}>
+          <button className={'sb-search' + (v.kind === 'search' ? ' active' : '')} onClick={openSearch}>
             <Icon name="search" size={16} />
             <span className="lbl">{t('search')}</span>
             {store.characterShortcuts && <kbd aria-hidden="true">/</kbd>}
           </button>
         </div>
-        <div className="sb-scroll">
+        <nav className="sb-scroll" aria-label={t('mainNav')}>
           <NavItem kind="inbox" icon={<Icon name="inbox" size={20} />} label={t('inbox')} count={inboxCount} />
           <NavItem kind="today" icon={<Icon name="sun" size={20} />} label={t('today')} count={todayN} />
           <NavItem kind="upcoming" icon={<Icon name="upcoming" size={20} />} label={t('upcoming')} />
@@ -291,7 +293,7 @@ export function Sidebar() {
           <NavItem kind="completed" icon={<Icon name="checkCircle" size={20} />} label={t('completed')} />
 
           <ProjectsGroup />
-        </div>
+        </nav>
         <div className="sb-foot">
           <button className="sb-user" aria-haspopup="menu" onClick={(e) => setUserMenu(anchorOf(e))}>
             <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
@@ -313,7 +315,7 @@ export function Sidebar() {
         onClose={() => setUserMenu(null)}
         items={[
           { label: t('refresh'), icon: <Icon name="refresh" size={18} />, run: () => void store.refresh() },
-          { label: t('away'), icon: <Icon name="plane" size={18} />, run: () => usePlanDialogs.setState({ away: true }) },
+          { label: t('away'), icon: <Icon name="suitcase" size={18} />, run: () => usePlanDialogs.setState({ away: true }) },
           { label: t('settings'), icon: <Icon name="settings" size={18} />, run: () => store.set({ settingsOpen: true }) },
           { label: t('shortcuts'), hint: store.characterShortcuts ? '?' : undefined, icon: <Icon name="keyboard" size={18} />, run: () => store.set({ shortcutsOpen: true }) },
           { sep: true },

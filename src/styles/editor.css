@@ -105,10 +105,44 @@
   margin: 0 var(--sp-3) var(--sp-1-5);
 }
 @media (min-width: 768px) {
-  .editor.bare :is(.desc-input, .chip.unset),
-  .modal:not(:has(.editor.bare)) > .quick-example {
+  .editor.bare :is(.desc-input, .chip.unset) {
     display: none;
   }
+}
+/* the example is for an empty line: it leaves with the first letter */
+.modal:not(:has(.editor.bare)) > .quick-example {
+  display: none;
+}
+/* names to pick for a "#" or "@" being typed */
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1-5);
+  padding: var(--sp-1-5) 0 var(--sp-1);
+}
+.suggest .chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.suggest-note {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.suggest-note:not(:empty) {
+  padding: var(--sp-1) 0;
+}
+.dp-now {
+  margin: 0 var(--sp-4) var(--sp-1);
+  color: var(--text-2);
+}
+.pop.minutes {
+  width: 260px;
+  padding: var(--sp-2);
+}
+.pop.minutes .btn {
+  width: 100%;
+  justify-content: center;
 }
 .chip-group {
   position: relative;
@@ -199,7 +233,7 @@
   color: var(--on-accent);
 }
 .btn.danger:hover {
-  background: color-mix(in srgb, var(--danger-strong) 88%, #000);
+  background: color-mix(in srgb, var(--danger-strong) 88%, var(--shade));
 }
 .proj-pick {
   min-height: 32px;
@@ -319,6 +353,7 @@
 /* date picker */
 .dp {
   width: 260px;
+  max-height: min(80vh, 560px);
 }
 .dp .typed {
   margin: var(--sp-1) var(--sp-2) var(--sp-1);

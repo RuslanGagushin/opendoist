@@ -7,26 +7,24 @@ import { anchorOf, type Anchor } from '../components/Popover';
 import { TaskItem } from '../components/TaskItem';
 import { AddTaskRow, QuickEntry, ReorderHint, TaskGroup } from '../components/TaskList';
 import { addDays, cap, dayDiff, dayHeading, formatDay, parseYmd, todayYmd, weekdayName, ymd } from '../lib/dates';
-import { copyOnDrop, dragIds, droppedTasks, moveBoardTasks, moveTasksToToday, startTaskDrag, taskDragOver } from '../lib/taskDrag';
+import { copyOnDrop, dragIds, droppedTasks, moveBoardTasks, moveTasksToToday, redateTasks, startTaskDrag, taskDragOver } from '../lib/taskDrag';
 import { locale, t } from '../lib/i18n';
 import { useTouchCardDrag } from '../lib/touchDrag';
 import { sortTasks } from '../lib/sort';
 import { useChrome } from '../store/chrome';
-import { rowKey, byPos, liveTasks, roots, useStore, useSlice } from '../store/store';
+import { byTime, rowKey, liveTasks, roots, useStore, useSlice } from '../store/store';
 import { DayTitle, Header, ViewMenu, SortNote, Planned } from './shared';
 
 /** A long list or board opens with its first rows; the rest follow in steps, without holding up the screen. */
 const FIRST_ROWS = 60;
 const MORE_ROWS = 90;
 
-const byTime = (a: Task, b: Task) => (a.due!.time ?? '99').localeCompare(b.due!.time ?? '99') || byPos(a, b);
-
 export function UpcomingView() {
-  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', 'updateTasks');
+  const store = useSlice('projectLayout', 'projects', 'sortOf', 'sortPrefs', 'tasks', );
   const all = store.tasks;
   const today = todayYmd();
   const layout = store.projectLayout.upcoming ?? 'list';
-  const [resched, setResched] = useState<Anchor>(null);
+  const [resched, setResched] = useState<{ a: Anchor; ids: string[] } | null>(null);
   // The list's first day (never before today), the week the strip shows, and the day it marks.
   // The strip follows the list as it scrolls; picking a day or a week scrolls the list.
   const [base, setBase] = useState(today);
@@ -315,7 +313,7 @@ export function UpcomingView() {
             <button className="link" onClick={() => moveTasksToToday(overdue.map((x) => x.id))}>
               {t('allToToday')}
             </button>
-            <button className="link" onClick={(e) => setResched(anchorOf(e))}>
+            <button className="link" onClick={(e) => setResched({ a: anchorOf(e), ids: overdue.map((x) => x.id) })}>
               {t('reschedule')}
             </button>
           </div>
@@ -328,14 +326,12 @@ export function UpcomingView() {
       )}
       {resched && (
         <DatePicker
-          anchor={resched}
+          anchor={resched.a}
           onClose={() => setResched(null)}
           due={null}
           recurrence={null}
-          onChange={(due) => {
-            if (!due) return;
-            store.updateTasks(overdue.map((x) => ({ id: x.id, patch: { due: { ...due, ...(x.due?.time && !due.time ? { time: x.due.time } : {}) } } })));
-          }}
+          // The day picked is for all of them, also when only a time was: they are overdue where they are.
+          onChange={(due, recurrence, picked) => due && void redateTasks(resched.ids, due, recurrence, { ...picked, day: true }, () => Promise.resolve(true))}
         />
       )}
       {days.map((d) => {

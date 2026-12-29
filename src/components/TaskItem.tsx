@@ -1,15 +1,16 @@
-import { memo, useContext, useEffect, useRef, useState } from 'react';
+import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Task } from '../api/types';
-import { useInlineEditorTrigger } from '../lib/a11y';
+import { isTouch, useInlineEditorTrigger } from '../lib/a11y';
 import { cap, dueLabel } from '../lib/dates';
 import { locale, t } from '../lib/i18n';
+import { plainText } from '../lib/markdown';
 import { childrenOf, rowKey, useStore, type NewTask } from '../store/store';
 import { swipeCancel, swipeEnd, swipeMove, swipeStart } from '../lib/rowSwipe';
-import { laterChoices, putOff, startTaskDrag, toSomeday } from '../lib/taskDrag';
+import { laterChoices, putOff, redateTask, startTaskDrag, toSomeday } from '../lib/taskDrag';
 import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
-import { DatePicker, PriorityFlag, ProjectPicker } from './Pickers';
+import { DatePicker, PriorityFlag, priorityName, ProjectPicker } from './Pickers';
 import { anchorOf, Menu, type Anchor } from './Popover';
 import { TaskEditor } from './TaskEditor';
 import { Checkbox, InTaskGroup, RowTime, TaskMeta, askDelete, canMouseDrag, rowId, siblingTitle, toggleSelected } from './TaskParts';
@@ -46,6 +47,22 @@ export const TaskItem = memo(function TaskItem({
   const [collapsed, setCollapsed] = useState(false);
   const [pop, setPop] = useState<{ kind: 'date' | 'more' | 'move' | 'later'; a: Anchor } | null>(null);
   const titleRef = useInlineEditorTrigger(editing);
+  // A row that leaves the list while the keyboard is on it, or in a menu it opened, hands the
+  // keyboard to its neighbour instead of the top of the page.
+  const popOpen = useRef(false);
+  popOpen.current = !!pop;
+  useLayoutEffect(
+    () => () => {
+      const title = titleRef.current;
+      if (!title || isTouch()) return;
+      if (!popOpen.current && !title.closest('.task-wrap')?.contains(document.activeElement)) return;
+      const next = siblingTitle(title, 1) ?? siblingTitle(title, -1);
+      setTimeout(() => {
+        if (document.activeElement === document.body && next?.isConnected) next.focus({ preventScroll: true });
+      });
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   useEffect(() => {
     const due = task.due?.date + '/' + task.due?.time;
     if (lastDue.current !== due && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -222,7 +239,7 @@ export const TaskItem = memo(function TaskItem({
           </button>
           {task.description && (
             <div className="desc" dir="auto">
-              {task.description.split('\n').filter((l) => l.trim()).slice(0, 2).join('\n')}
+              {plainText(task.description).split('\n').filter((l) => l.trim()).slice(0, 2).join('\n')}
             </div>
           )}
           <TaskMeta task={doneLog ? { ...task, due: null } : task} showProject={showProject} sameDay={!!day && task.due?.date === day} />
@@ -269,6 +286,7 @@ export const TaskItem = memo(function TaskItem({
               onClick={(e) => {
                 e.stopPropagation();
                 store.set({ detailTaskId: task.id });
+                setTimeout(() => document.querySelector<HTMLElement>('.detail .comment-box textarea')?.focus());
               }}
             >
               <Icon name="comment" size={18} />
@@ -297,7 +315,7 @@ export const TaskItem = memo(function TaskItem({
           onClose={() => setPop(null)}
           due={task.due}
           recurrence={task.recurrence}
-          onChange={(due, recurrence) => (due ? store.updateTask(task.id, { due, recurrence }) : clearTaskDate(task))}
+          onChange={(due, recurrence) => (due ? redateTask(task.id, due, recurrence) : clearTaskDate(task))}
         />
       )}
       {pop?.kind === 'later' && <LaterMenu anchor={pop.a} ids={[task.id]} onClose={() => setPop(null)} onPick={() => setPop({ kind: 'date', a: pop.a })} />}
@@ -323,7 +341,7 @@ export const TaskItem = memo(function TaskItem({
             { label: t('later'), icon: <Icon name="later" size={18} />, run: () => setPop({ kind: 'later', a: pop.a }) },
             { sep: true },
             ...([1, 2, 3, 4] as const).map((p) => ({
-              label: t('priorityN', { n: p }),
+              label: priorityName(p),
               icon: <PriorityFlag p={p} />,
               checked: task.priority === p,
               run: () => store.updateTask(task.id, { priority: p }),

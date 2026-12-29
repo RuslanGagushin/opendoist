@@ -95,7 +95,7 @@ export function TaskReminders({ task }: { task: Task }) {
           </div>
         );
       })}
-      <button className="v adder empty" onClick={(e) => setAnchor(anchorOf(e))}>
+      <button aria-haspopup="dialog" className="v adder empty" onClick={(e) => setAnchor(anchorOf(e))}>
         <Icon name="alarm" size={16} />
         <span className="e">{t('addReminder')}</span>
       </button>

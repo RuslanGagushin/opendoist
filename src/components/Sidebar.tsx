@@ -123,14 +123,14 @@ function ProjectsGroup() {
     <div className="sb-group">
       <div className="sb-group-h">
         <span className="t">{t('myProjects')}</span>
+        <button className="fold" aria-expanded={!projCollapsed} aria-label={projCollapsed ? t('expand') : t('collapse')} onClick={toggleProj}>
+          <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
+        </button>
         <span className="acts">
           <button className="icon-btn sm" title={t('addProject')} aria-label={t('addProject')} onClick={() => store.set({ projectDialog: { mode: 'new' } })}>
             <Icon name="plus" size={16} />
           </button>
         </span>
-        <button className="fold" aria-expanded={!projCollapsed} aria-label={projCollapsed ? t('expand') : t('collapse')} onClick={toggleProj}>
-          <Icon name={projCollapsed ? 'chevronRight' : 'chevronDown'} size={14} />
-        </button>
       </div>
       {!projCollapsed && tops.map((p) => <ProjectRow key={p.id} p={p} depth={0} />)}
       {archived.length > 0 && (

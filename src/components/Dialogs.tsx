@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { isTouch, useFocusTrap } from '../lib/a11y';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { focusables, isTouch, useFocusTrap } from '../lib/a11y';
 import { create } from 'zustand';
 import { PALETTE, DEFAULT_COLOR } from '../lib/colors';
 import { t, tn } from '../lib/i18n';
@@ -144,6 +144,17 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const trap = useFocusTrap(ref);
+  // Text longer than the window, with nothing to focus in it: Tab stops at it, so the arrows can scroll it.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = bodyRef.current!;
+    const measure = () => setScrolls(el.scrollHeight > el.clientHeight + 1 && !focusables(el).length);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // One listener for the dialog's life, reading the latest onClose: re-adding it on every
   // render could drop it in the middle of a key event, and Escape would do nothing.
   const closeRef = useRef(onClose);
@@ -176,7 +187,9 @@ export function Modal({
             <Icon name="close" size={18} />
           </button>
         </div>
-        <div className="modal-b">{children}</div>
+        <div ref={bodyRef} className="modal-b" {...(scrolls ? { tabIndex: 0, role: 'region', 'aria-labelledby': 'modal-title' } : {})}>
+          {children}
+        </div>
         {footer && <div className="modal-f">{footer}</div>}
         <Leave of={ref} />
       </div>

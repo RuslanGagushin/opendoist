@@ -2,7 +2,7 @@ import { DEFAULT_COLOR } from '../lib/colors';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Due, QuickAddResult } from '../api/types';
 import { dueLabel, dueTone, todayYmd } from '../lib/dates';
-import { t } from '../lib/i18n';
+import { named, t } from '../lib/i18n';
 import { dueWords, hasWord, markedChips, maskWords, openName, parseQuickAdd, timeWithoutDay, unmaskTitle } from '../lib/quickadd';
 import { byPos, currentId, useSlice, type NewTask } from '../store/store';
 import { Icon } from './Icon';
@@ -114,6 +114,9 @@ export function TaskEditor({
   const project = store.projects.find((p) => p.id === eff.projectId);
   const section = store.sections.find((s) => s.id === eff.sectionId);
   const chips = result ? markedChips(result, local) : [];
+
+  /** A marked word becomes a plain word of the name. */
+  const keep = (c: { start: number; end: number }) => setKept((ws) => [...ws, title.slice(c.start, c.end)]);
 
   /** The × of the date: words that gave it go back to being words, all of them. */
   const clearDue = () => {
@@ -255,6 +258,15 @@ export function TaskEditor({
         return setClosedAt(open!.start);
       }
     }
+    // Backspace right after a marked word first makes it a plain word; the next one deletes, as always.
+    if (e.key === 'Backspace' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      const { selectionStart: at, selectionEnd: to } = e.currentTarget as HTMLInputElement;
+      const hit = at !== null && at === to && chips.find((c) => c.end === at);
+      if (hit) {
+        e.preventDefault();
+        return keep(hit);
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as KeyboardEvent).isComposing) {
       e.preventDefault();
       submit();
@@ -316,7 +328,7 @@ export function TaskEditor({
             onClick={(e) => {
               const { selectionStart: at, selectionEnd: to } = e.currentTarget;
               const hit = at !== null && at === to && chips.find((c) => c.start < at && at < c.end);
-              if (hit) setKept((ws) => [...ws, title.slice(hit.start, hit.end)]);
+              if (hit) keep(hit);
             }}
             onScroll={(e) => hlRef.current && (hlRef.current.scrollLeft = e.currentTarget.scrollLeft)}
             onKeyDown={onKey}
@@ -359,7 +371,7 @@ export function TaskEditor({
         />
         <div className="chips">
           <span className="chip-group">
-            <button className={'chip ' + (tone ? 'tone-' + tone : '') + (eff.due ? ' has-x' : '')} onClick={(e) => setPop({ kind: 'due', a: anchorOf(e) })}>
+            <button aria-haspopup="dialog" aria-label={eff.due ? named('date', dueLabel(eff.due)) : undefined} className={'chip ' + (tone ? 'tone-' + tone : '') + (eff.due ? ' has-x' : '')} onClick={(e) => setPop({ kind: 'due', a: anchorOf(e) })}>
               <Icon name="calendar" size={16} />
               {eff.due ? dueLabel(eff.due) : t('date')}
               {eff.recurrence && <Icon name="repeat" size={14} />}
@@ -378,17 +390,17 @@ export function TaskEditor({
               </button>
             )}
           </span>
-          <button className={'chip' + (eff.priority < 4 ? '' : ' unset')} onClick={(e) => setPop({ kind: 'priority', a: anchorOf(e) })}>
+          <button aria-haspopup="dialog" aria-label={eff.priority < 4 ? named('priority', 'P' + eff.priority) : undefined} className={'chip' + (eff.priority < 4 ? '' : ' unset')} onClick={(e) => setPop({ kind: 'priority', a: anchorOf(e) })}>
             <PriorityFlag p={eff.priority} size={16} />
             {eff.priority < 4 ? 'P' + eff.priority : t('priority')}
           </button>
-          <button className={'chip' + (labelNames.length ? '' : ' unset')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+          <button aria-haspopup="dialog" aria-label={labelNames.length ? named('labels', labelNames.join(', ')) : undefined} className={'chip' + (labelNames.length ? '' : ' unset')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
             <Icon name="tag" size={16} />
             {labelNames.length ? labelNames.join(', ') : t('labels')}
           </button>
           {mode === 'new' && (
             <span className="chip-group">
-              <button className={'chip' + (reminders.length ? ' has-x' : ' unset')} onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
+              <button aria-haspopup="dialog" aria-label={reminders.length ? named('reminders', reminders.map(newReminderLabel).join(', ')) : undefined} className={'chip' + (reminders.length ? ' has-x' : ' unset')} onClick={(e) => setPop({ kind: 'reminders', a: anchorOf(e) })}>
                 <Icon name="alarm" size={16} />
                 {reminders.length ? reminders.map(newReminderLabel).join(', ') : t('reminders')}
               </button>
@@ -410,7 +422,7 @@ export function TaskEditor({
         </div>
       </div>
       <div className="foot">
-        <button className="proj-pick" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+        <button aria-haspopup="dialog" aria-label={named('project', (project ? project.name : t('inbox')) + (section ? ' / ' + section.name : ''))} className="proj-pick" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
           <ProjectGlyph project={project} size={16} />
           <span>
             {project ? project.name : t('inbox')}

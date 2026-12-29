@@ -1,0 +1,73 @@
+/* ---------- Windows high contrast ----------
+   The system paints text, backgrounds and edges in its own few colours and drops shadows. What the
+   app says with a tint, a shadow or transparency is said here with an outline. */
+@media (forced-colors: active) {
+  /* an open task's tick is transparent: drawn in the text colour, it would read as done */
+  .check:not(.on) svg {
+    visibility: hidden;
+  }
+
+  /* focus */
+  .task:has(:focus-visible),
+  .menu-item:focus-visible,
+  .seg input:focus-visible + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important; /* fields draw their focus as an edge and a ring */
+  }
+
+  /* chosen: the current place, day, tab, option */
+  :is([aria-current]:not([aria-current='false'], .task), [aria-selected='true'], [aria-pressed='true'], .swatches [aria-checked='true']):not(:focus-visible),
+  .nav-item.active:not(button),
+  .seg input:checked:not(:focus-visible) + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* a row picked or open keeps its own mark while the focus is on it */
+  .task.selected > .body {
+    outline: 2px dashed Highlight;
+  }
+  .task.open:not(.selected) > .body {
+    outline: 1px solid Highlight;
+  }
+
+  /* layers and buttons lose their shadows */
+  .modal,
+  .pop,
+  .toast,
+  .bulkbar {
+    border: 1px solid CanvasText;
+  }
+  .btn:not(.ghost),
+  .send-btn,
+  .fab {
+    border: 1px solid ButtonText;
+  }
+  .btn:disabled,
+  .send-btn:disabled {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+  /* words read as a date, a project… in quick add */
+  .hl-wrap .hl mark {
+    outline: 1px solid Highlight;
+  }
+
+  /* a project's colour is content */
+  .proj-dot,
+  .proj-dot::before,
+  .project-dot,
+  .proj-glyph,
+  .proj-glyph > span,
+  .task .meta .proj::before,
+  .cal-task-dot,
+  .cal-dots i,
+  .week-days .dots i,
+  .swatches button,
+  .sync-dot {
+    forced-color-adjust: none;
+  }
+}

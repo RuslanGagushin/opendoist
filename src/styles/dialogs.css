@@ -200,6 +200,9 @@
 .modal-h .t {
   flex: 1;
 }
+.modal-b:focus-visible {
+  outline-offset: -2px;
+}
 .modal-b {
   padding: var(--sp-5);
   overflow-y: auto;
@@ -417,14 +420,18 @@
   cursor: text;
   overflow-wrap: anywhere;
 }
-.detail .tdesc.rich .li {
+.detail .tdesc.rich :is(ul, ol, blockquote) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail .tdesc.rich li {
   display: flex;
   gap: var(--sp-2);
-  padding-left: calc(var(--depth) * var(--sp-4));
 }
 .detail .tdesc.rich .mk,
 .detail .tdesc.rich .url,
-.detail .tdesc.rich .quote {
+.detail .tdesc.rich blockquote {
   color: var(--text-2);
 }
 .detail .tdesc.rich code {

@@ -57,7 +57,7 @@
   resize: none;
   font-size: var(--fs-base);
   padding: var(--sp-0-5) 0 0;
-  min-height: 20px;
+  min-height: 24px;
   color: var(--text);
 }
 .editor .chips {
@@ -154,11 +154,11 @@
 }
 .chip-x {
   position: absolute;
-  right: 5px;
+  right: 3px;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border-radius: var(--r-2xs);
@@ -168,7 +168,7 @@
   .chip-x::after {
     content: '';
     position: absolute;
-    inset: -7px -5px -7px -7px;
+    inset: -5px -3px -5px -5px;
   }
 }
 .chip-x:hover {

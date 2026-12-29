@@ -323,7 +323,6 @@ kbd {
   min-height: 28px;
 }
 .sb-group-h .acts {
-  order: 2;
   margin-left: auto;
   display: flex;
 }
@@ -331,7 +330,6 @@ kbd {
   color: var(--text-3);
 }
 .sb-group-h .fold {
-  order: 1;
   width: 20px;
   height: 20px;
   display: grid;

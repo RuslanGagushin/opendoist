@@ -421,6 +421,9 @@ const en = {
 
 export type Key = keyof typeof en;
 
+/** A field and what it holds, for a control that shows only the value: "Date: Tomorrow". */
+export const named = (field: Key, value: string) => t(field) + ': ' + value;
+
 export function t(key: Key, vars?: Record<string, string | number>): string {
   let s: string = en[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, () => String(v)); // a function: a name with "$&" stays as typed

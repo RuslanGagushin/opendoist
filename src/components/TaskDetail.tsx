@@ -7,7 +7,7 @@ import { useChrome } from '../store/chrome';
 import { isTouch, useFocusTrap } from '../lib/a11y';
 import { sayAdded } from '../lib/added';
 import { hasMarks, Rich } from '../lib/markdown';
-import { locale, t } from '../lib/i18n';
+import { locale, named, t } from '../lib/i18n';
 import { rowKey, byPos, childrenOf, currentId, projectPath, useStore, useSlice } from '../store/store';
 import { clearTaskDate, confirmAsk } from './Dialogs';
 import { Icon } from './Icon';
@@ -335,13 +335,13 @@ export function TaskDetail() {
           {/* The checkbox, the date (cleared from its picker's "No date"), the priority's flag, then the ways around */}
           <Checkbox task={task} />
           <span className="detail-h-sep" aria-hidden="true" />
-          <button className={'detail-due' + (task.due && !task.completed_at ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+          <button aria-haspopup="dialog" aria-label={task.due ? named('date', dueLabel(task.due)) : undefined} className={'detail-due' + (task.due && !task.completed_at ? ' tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
             <Icon name="calendar" size={16} />
             <span>{task.due ? dueLabel(task.due) : t('noDate')}</span>
             {task.recurrence && <Icon name="repeat" size={14} />}
           </button>
           <span className="sp" />
-          <button className="icon-btn sm" aria-label={t('priority') + ': ' + prioName} title={prioName} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+          <button className="icon-btn sm" aria-haspopup="dialog" aria-label={named('priority', prioName)} title={prioName} onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
             <PriorityFlag p={task.priority} size={16} />
           </button>
           <button className="icon-btn sm hide-phone" aria-label={t('previousTask')} disabled={idx <= 0} onClick={() => idx > 0 && show(siblings[idx - 1].id)}>
@@ -444,7 +444,7 @@ export function TaskDetail() {
             {/* the date is the header's: the body doesn't repeat it */}
             <div className="prop prop-date">
               <div className="k">{t('date')}</div>
-              <button className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+              <button aria-haspopup="dialog" aria-label={named('date', task.due ? dueLabel(task.due) : t('noDate'))} className={'v ' + (task.due ? 'tone-' + dueTone(task.due) : '')} onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
                 <Icon name="calendar" size={16} />
                 <span className="e">{task.due ? dueLabel(task.due) : t('noDate')}</span>
                 {task.recurrence && <Icon name="repeat" size={14} />}
@@ -453,7 +453,7 @@ export function TaskDetail() {
             {task.recurrence && (
               <div className="prop">
                 <div className="k">{t('repeat')}</div>
-                <button className="v" onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
+                <button aria-haspopup="dialog" aria-label={named('repeat', task.recurrence)} className="v" onClick={(e) => setPop({ kind: 'date', a: anchorOf(e) })}>
                   <Icon name="repeat" size={16} />
                   <span className="e">{task.recurrence}</span>
                 </button>
@@ -467,6 +467,8 @@ export function TaskDetail() {
                   <div className="prop" key="deadline">
                     <div className="k">{t('deadline')}</div>
                     <button
+                      aria-haspopup="dialog"
+                      aria-label={task.deadline ? named('deadline', dueLabel({ date: task.deadline })) : undefined}
                       className={'v' + (task.deadline ? '' : ' empty') + (task.deadline && !task.completed_at && task.deadline < todayYmd() ? ' tone-overdue' : '')}
                       onClick={(e) => setPop({ kind: 'deadline', a: anchorOf(e) })}
                     >
@@ -481,7 +483,7 @@ export function TaskDetail() {
                 row: (
                   <div className="prop" key="estimate">
                     <div className="k">{t('estimate')}</div>
-                    <button className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
+                    <button aria-haspopup="menu" aria-label={task.estimate_minutes ? named('estimate', minutesLabel(task.estimate_minutes)) : undefined} className={'v' + (task.estimate_minutes ? '' : ' empty')} onClick={(e) => setPop({ kind: 'estimate', a: anchorOf(e) })}>
                       <Icon name="timer" size={16} />
                       <span className={task.estimate_minutes ? 'e' : 'e hint'}>{task.estimate_minutes ? minutesLabel(task.estimate_minutes) : t('addEstimate')}</span>
                     </button>
@@ -506,7 +508,7 @@ export function TaskDetail() {
             {/* the project is the foot's and the priority the header's flag: the body doesn't repeat them */}
             <div className="prop prop-project">
               <div className="k">{t('project')}</div>
-              <button className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+              <button aria-haspopup="dialog" aria-label={named('project', (project ? project.name : t('inbox')) + (section ? ' / ' + section.name : ''))} className="v" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
                 <ProjectGlyph project={project} size={16} />
                 <span className="e">
                   {project ? project.name : t('inbox')}
@@ -517,7 +519,7 @@ export function TaskDetail() {
             </div>
             <div className="prop prop-prio">
               <div className="k">{t('priority')}</div>
-              <button className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
+              <button aria-haspopup="dialog" aria-label={named('priority', prioName)} className="v" onClick={(e) => setPop({ kind: 'prio', a: anchorOf(e) })}>
                 <PriorityFlag p={task.priority} size={16} />
                 <span className="e">{prioName}</span>
               </button>
@@ -525,7 +527,7 @@ export function TaskDetail() {
             <div className="prop">
               <div className="k">{t('labels')}</div>
               {/* Like Reminders below it: with none yet, the row says what it does. */}
-              <button className={'v' + (tl.length ? '' : ' empty')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
+              <button aria-haspopup="dialog" aria-label={tl.length ? named('labels', tl.map((l) => l.name).join(', ')) : undefined} className={'v' + (tl.length ? '' : ' empty')} onClick={(e) => setPop({ kind: 'labels', a: anchorOf(e) })}>
                 {tl.length ? (
                   <>
                     <Icon name="tag" size={16} />
@@ -547,7 +549,7 @@ export function TaskDetail() {
         </div>
         {/* the foot: where the task lives, and a way to delete it */}
         <div className="detail-f">
-          <button className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
+          <button aria-haspopup="dialog" aria-label={named('project', (project ? path.map((p) => p.name).join(' / ') : t('inbox')) + (section ? ' / ' + section.name : ''))} className="detail-proj" onClick={(e) => setPop({ kind: 'project', a: anchorOf(e) })}>
             <ProjectGlyph project={project} size={14} />
             <span>
               {project ? path.map((p) => p.name).join(' / ') : t('inbox')}

@@ -40,22 +40,62 @@ function inline(s: string): ReactNode[] {
   return out;
 }
 
-export function Rich({ text }: { text: string }) {
+interface Item {
+  depth: number;
+  mark: string | null; // "1." of a numbered one
+  text: string;
+}
+
+/** Consecutive items as one list, the deeper ones nested in the item above them. */
+function List({ items }: { items: Item[] }) {
+  const groups: { item: Item; below: Item[] }[] = [];
+  for (const x of items) {
+    const last = groups[groups.length - 1];
+    if (last && x.depth > last.item.depth) last.below.push(x);
+    else groups.push({ item: x, below: [] });
+  }
+  const Tag = items[0].mark ? 'ol' : 'ul';
   return (
-    <>
-      {text.split('\n').map((l, i) => {
-        const item = BULLET.exec(l) ?? NUMBER.exec(l);
-        if (item)
-          return (
-            <div className="li" key={i} style={{ '--depth': Math.floor(item[1].length / 2) } as React.CSSProperties}>
-              <span className="mk">{item[2] ?? '•'}</span>
-              <span>{inline(l.slice(item[0].length))}</span>
-            </div>
-          );
-        if (HEAD.test(l)) return <div key={i}><b>{inline(l.replace(HEAD, ''))}</b></div>;
-        if (QUOTE.test(l)) return <div className="quote" key={i}>{inline(l.replace(QUOTE, ''))}</div>;
-        return <div key={i}>{l ? inline(l) : <br />}</div>;
-      })}
-    </>
+    // The marks are drawn as written; WebKit forgets a list without its own marks unless the role says it.
+    <Tag role="list">
+      {groups.map(({ item, below }, i) => (
+        <li key={i}>
+          <span className="mk" aria-hidden={!item.mark || undefined}>
+            {item.mark ?? '•'}
+          </span>
+          <div>
+            {inline(item.text)}
+            {below.length > 0 && <List items={below} />}
+          </div>
+        </li>
+      ))}
+    </Tag>
   );
+}
+
+export function Rich({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const key = i;
+    const l = lines[i];
+    const item = (s: string | undefined): Item | null => {
+      const m = s === undefined ? null : (BULLET.exec(s) ?? NUMBER.exec(s));
+      return m && { depth: Math.floor(m[1].length / 2), mark: m[2] ?? null, text: s!.slice(m[0].length) };
+    };
+    const first = item(l);
+    if (first) {
+      const items = [first];
+      // A bullet after a number at the outer level starts a list of its own.
+      for (let x = item(lines[i + 1]); x && (x.depth > first.depth || !x.mark === !first.mark); x = item(lines[i + 1])) items.push(x), i++;
+      out.push(<List key={key} items={items} />);
+    } else if (HEAD.test(l)) {
+      out.push(<div key={key} role="heading" aria-level={Math.min(l.indexOf(' ') + 2, 6)}><b>{inline(l.replace(HEAD, ''))}</b></div>);
+    } else if (QUOTE.test(l)) {
+      const quote = [l];
+      while (QUOTE.test(lines[i + 1] ?? '')) quote.push(lines[++i]);
+      out.push(<blockquote key={key}>{quote.map((q, n) => <div key={n}>{inline(q.replace(QUOTE, ''))}</div>)}</blockquote>);
+    } else out.push(<div key={key}>{l ? inline(l) : <br />}</div>);
+  }
+  return <>{out}</>;
 }

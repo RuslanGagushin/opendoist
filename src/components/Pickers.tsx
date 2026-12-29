@@ -315,7 +315,7 @@ export function ProjectGlyph({ project, size = 18 }: { project: Project | null |
   // A project is its colour: a dot.
   const d = Math.max(6, Math.round(size * 0.45));
   return (
-    <span style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>
+    <span className="proj-glyph" style={{ width: size, height: size, display: 'inline-grid', placeItems: 'center', flex: 'none' }}>
       <span style={{ width: d, height: d, borderRadius: '50%', background: project.color || DEFAULT_COLOR }} />
     </span>
   );

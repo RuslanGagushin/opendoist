@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { plainAddress } from '../../src/api/client';
 import { parseMinutes } from '../../src/lib/dates';
-import { hasMarks, plainText } from '../../src/lib/markdown';
+import { createElement } from 'react';
+import { hasMarks, plainText, Rich } from '../../src/lib/markdown';
+import { $, render } from './helpers';
 import { search } from '../../src/lib/search';
 import { byTime } from '../../src/store/store';
 import { task } from './helpers';
@@ -36,4 +38,16 @@ test("a day's tasks go by time, then priority, then by hand", () => {
   const due = (time?: string) => ({ date: '2030-01-01', ...(time ? { time } : {}) });
   const list = [task({ id: 'd', position: 1, due: due() }), task({ id: 'c', position: 2, priority: 1, due: due() }), task({ id: 'b', position: 3, due: due('09:00') })];
   assert.deepEqual(list.sort(byTime).map((x) => x.id), ['b', 'c', 'd']);
+});
+
+test('a description says its lists, headings and quotes', () => {
+  const remove = render(createElement(Rich, { text: '# Goals\n- One\n  - Inner\n- Two\n1. First\n2. Second\n> Calm\n> Quiet\nEnd' }));
+  const root = $('#root')!;
+  assert.equal(root.querySelector('[role=heading]')!.textContent, 'Goals');
+  assert.equal(root.querySelectorAll('ul').length, 2);
+  assert.equal(root.querySelector('ul > li ul > li')!.textContent, '•Inner');
+  assert.equal($('#root > ul')!.children.length, 2);
+  assert.equal($('#root > ol')!.children.length, 2);
+  assert.equal($('blockquote')!.children.length, 2);
+  remove();
 });

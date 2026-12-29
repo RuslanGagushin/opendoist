@@ -14,6 +14,7 @@ import { BulkBar, ShortcutsHost } from './components/Keyboard';
 import { siblingTitle } from './components/TaskParts';
 import { t, tn } from './lib/i18n';
 import { openSearch } from './lib/search';
+import { usePhone } from './lib/usePhone';
 import { deviceId, useStore, viewFromHash, type View } from './store/store';
 import { startLive } from './lib/live';
 import { onAppResume, setSystemBars } from './lib/widget';
@@ -34,7 +35,7 @@ function useTheme() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      const bg = dark ? '#0f0f12' : '#f5f5f7';
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--lane').trim();
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.
       setSystemBars(dark, bg);
@@ -259,17 +260,6 @@ function Fab() {
       <Icon name="plus" size={28} />
     </button>
   );
-}
-
-/** Phone layout (under 768 px wide), following window resizes. */
-function usePhone() {
-  const [phone, setPhone] = useState(() => window.innerWidth < 768);
-  useEffect(() => {
-    const h = () => setPhone(window.innerWidth < 768);
-    window.addEventListener('resize', h);
-    return () => window.removeEventListener('resize', h);
-  }, []);
-  return phone;
 }
 
 function TopBar() {

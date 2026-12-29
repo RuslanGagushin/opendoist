@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { t, type Key } from '../lib/i18n';
 import { ALT, isMac, MOD } from '../lib/platform';
 import { redateTasks } from '../lib/taskDrag';
+import { usePhone } from '../lib/usePhone';
 import { useStore } from '../store/store';
 import { confirmAsk, Modal } from './Dialogs';
 import { Icon } from './Icon';
@@ -20,6 +21,7 @@ export function BulkBar() {
   const dateRef = useRef<HTMLButtonElement>(null);
   const prioRef = useRef<HTMLButtonElement>(null);
   const moveRef = useRef<HTMLButtonElement>(null);
+  const phone = usePhone();
   if (!live.length) return null;
 
   const s = useStore.getState();
@@ -31,29 +33,35 @@ export function BulkBar() {
   };
   const rect = (r: React.RefObject<HTMLElement>) => r.current?.getBoundingClientRect() ?? null;
 
+  // Beside the count on a phone, at the end elsewhere: the order read is the order seen.
+  const clear = (
+    <button className="icon-btn sm" aria-label={t('clearSelection')} title={t('clearSelection') + ' (Esc)'} onClick={() => set({ selected: new Set() })}>
+      <Icon name="close" size={18} />
+    </button>
+  );
+
   return (
     <div className="bulkbar" role="toolbar" aria-label={t('nSelected', { n: live.length })}>
       <span className="n" role="status">
         {t('nSelected', { n: live.length })}
       </span>
+      {phone && clear}
       <button className="btn ghost" onClick={() => void s.completeTasks(live)}>
         <Icon name="checkCircle" size={16} /> {t('complete')}
       </button>
       <button ref={dateRef} className="btn ghost" aria-haspopup="dialog" onClick={() => set({ bulkPop: 'date' })}>
         <Icon name="calendar" size={16} /> {t('date')}
       </button>
-      <button ref={prioRef} className="btn ghost" aria-haspopup="menu" onClick={() => set({ bulkPop: 'priority' })}>
+      <button ref={prioRef} className="btn ghost" aria-haspopup="dialog" onClick={() => set({ bulkPop: 'priority' })}>
         <Icon name="flag" size={16} /> {t('priority')}
       </button>
-      <button ref={moveRef} className="btn ghost" aria-haspopup="menu" onClick={() => set({ bulkPop: 'move' })}>
+      <button ref={moveRef} className="btn ghost" aria-haspopup="dialog" onClick={() => set({ bulkPop: 'move' })}>
         <Icon name="arrowRight" size={16} /> {t('moveTo')}
       </button>
       <button className="btn ghost del" onClick={() => void askDelete(live)}>
         <Icon name="trash" size={16} /> {t('delete')}
       </button>
-      <button className="icon-btn sm" aria-label={t('clearSelection')} title={t('clearSelection') + ' (Esc)'} onClick={() => set({ selected: new Set() })}>
-        <Icon name="close" size={18} />
-      </button>
+      {!phone && clear}
 
       {pop === 'date' && (
         <DatePicker

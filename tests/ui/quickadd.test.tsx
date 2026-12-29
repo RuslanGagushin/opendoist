@@ -139,3 +139,21 @@ test('"#" and "@" offer names; Enter takes the first begun, and a name typed who
   assert.equal(e.saved()!.title, 'Paint #Hme');
   e.remove();
 });
+
+test('Backspace right after a marked word keeps it in the name; the next one is an ordinary one', async () => {
+  const e = entry('Buy cable p1');
+  assert.deepEqual(marks(), ['p1']);
+  const input = $<HTMLInputElement>('.hl-wrap input')!;
+  input.setSelectionRange(input.value.length, input.value.length);
+  const backspace = () => {
+    const ev = new window.KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true });
+    act(() => void input.dispatchEvent(ev));
+    return ev.defaultPrevented;
+  };
+  assert.equal(backspace(), true);
+  assert.deepEqual(marks(), []);
+  assert.equal(backspace(), false);
+  await e.submit();
+  assert.deepEqual([e.saved()!.title, e.saved()!.priority], ['Buy cable p1', 4]);
+  e.remove();
+});

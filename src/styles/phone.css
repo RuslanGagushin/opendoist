@@ -282,6 +282,40 @@
     left: 12px;
     right: 84px;
   }
+  /* a picked task's bar on a phone: the count over five equal actions, all of them in sight */
+  .bulkbar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    bottom: calc(12px + var(--tabbar-h) + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    max-width: none;
+    overflow: visible;
+  }
+  .bulkbar .n {
+    grid-column: 1 / 5;
+    align-self: center;
+  }
+  .bulkbar .icon-btn {
+    justify-self: end;
+    margin: 0;
+  }
+  .bulkbar .btn {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sp-0-5);
+    min-height: 48px;
+    padding: var(--sp-1) 0;
+    font-size: var(--fs-2xs);
+    white-space: nowrap;
+  }
+  .bulkbar .btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .app:has(.bulkbar) .toasts {
+    right: 12px;
+    bottom: calc(124px + var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
   .scrim.sheet {
     align-items: flex-end;
     padding: 0;
@@ -329,11 +363,11 @@
     padding-right: var(--sp-10);
   }
   .scrim.sheet .chip-x {
-    right: 6px;
+    right: 4px;
     z-index: 1;
   }
   .scrim.sheet .chip-x::after {
-    inset: -12px;
+    inset: -10px;
   }
   .scrim.sheet .editor .foot {
     padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);

@@ -16,8 +16,7 @@
 /* ---------- the page ---------- */
 @media (min-width: 768px) {
   [data-mode='simple'] .view:not(.wide, .calendar) {
-    max-width: 1040px;
-    margin-inline: 0;
+    max-width: 880px; /* centred, and its rows as wide as in the other themes */
     padding: 14px var(--sp-3) 120px;
   }
   [data-mode='simple'] .view:not(.wide, .calendar) > :is(.view-h, .view-sub, .reorder-hint, .archived-note) {
@@ -168,7 +167,7 @@
   top: calc(var(--row-y) + 1px);
 }
 /* a task's words run on one line: the title, @labels, the time, the rest, the project at the
-   right. What has no room goes under the title, uncut. */
+   right (a wide list has its own order, below). What has no room goes under the title, uncut. */
 [data-mode='simple'] .task .body {
   display: flex;
   flex-wrap: wrap;
@@ -279,6 +278,28 @@
   color: var(--text-3);
   font-weight: 400;
   line-height: 22px;
+}
+/* On a wide screen a list's row keeps the labels by the title; the rest goes to the right end, the
+   date last, so the dates stand under one another. A card on a board has no room for that. */
+@media (min-width: 768px) {
+  [data-mode='simple'] .task-group .task .body > .meta {
+    justify-content: flex-end; /* a second line too */
+  }
+  [data-mode='simple'] .task-group .task .body > .meta::after {
+    content: '';
+    order: 2;
+    flex: 1 0 0;
+  }
+  :root[data-mode='simple'] .task-group .task .body > .meta > .proj {
+    order: 8;
+    margin-left: 0;
+  }
+  :root[data-mode='simple'] .task-group .task .body > .meta > .m.when {
+    order: 9;
+  }
+  :root[data-mode='simple'] .task-group .task .body > .meta > .plate {
+    order: 10;
+  }
 }
 /* one button at the row's end: its menu has the others' actions too, and they would lie on the text */
 @media (min-width: 768px) {

@@ -78,7 +78,7 @@ interface State {
   live: boolean; // the server's live channel is open: changes elsewhere arrive at once
   view: View;
   theme: Theme;
-  simple: boolean; // simple mode: a plain, always dark look over whatever `theme` says
+  simple: boolean; // simple mode: a plain look over the app, light or dark as `theme` says
   characterShortcuts: boolean;
   sidebarOpen: boolean;
   quickAdd: { open: boolean; defaults?: Partial<NewTask> };

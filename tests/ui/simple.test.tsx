@@ -13,61 +13,146 @@ const root = document.documentElement;
 const prefs = () => JSON.parse(localStorage.getItem('ot.prefs')!);
 const Theme = () => (useTheme(), null);
 
-test('simple mode is off at first, always dark while on, and gives the chosen theme back', () => {
+/** Gives the system a light or dark look; `turn` changes it while the app runs. */
+function system(dark: boolean) {
+  const before = window.matchMedia;
+  const heard = new Set<() => void>();
+  const matchMedia = (query: string) => ({
+    get matches() {
+      return dark && query === '(prefers-color-scheme: dark)';
+    },
+    addEventListener: (_: string, cb: () => void) => heard.add(cb),
+    removeEventListener: (_: string, cb: () => void) => heard.delete(cb),
+  });
+  // the app asks the window, theme.js the global
+  window.matchMedia = globalThis.matchMedia = matchMedia as never;
+  return {
+    heard,
+    turn(to: boolean) {
+      dark = to;
+      heard.forEach((cb) => cb());
+    },
+    restore: () => void (window.matchMedia = globalThis.matchMedia = before),
+  };
+}
+
+const look = () => [root.dataset.theme, root.dataset.mode];
+
+test('simple mode is off at first and keeps the chosen theme, light or dark', () => {
   const sent: unknown[] = [];
   Object.assign(window.otNative!, { setSettings: async (p: object) => (sent.push(p), true) });
   assert.equal(useStore.getState().simple, false);
   const remove = render(<Theme />);
   act(() => useStore.getState().setTheme('light'));
-  assert.equal(root.dataset.mode, undefined);
+  assert.deepEqual(look(), ['light', undefined]);
 
   act(() => useStore.getState().setSimple(true));
-  assert.deepEqual([root.dataset.theme, root.dataset.mode], ['dark', 'simple']);
-  assert.deepEqual(sent.at(-1), { theme: 'dark' });
+  assert.deepEqual(look(), ['light', 'simple']);
+  assert.deepEqual(sent.at(-1), { theme: 'light' });
   assert.deepEqual([prefs().theme, prefs().simple], ['light', true]);
+
+  act(() => useStore.getState().setTheme('dark'));
+  assert.deepEqual(look(), ['dark', 'simple']);
+  assert.deepEqual(sent.at(-1), { theme: 'dark' });
 
   // a sign-out keeps the look, as it keeps the theme
   act(() => useStore.getState().signOut());
   assert.deepEqual([root.dataset.mode, prefs().simple], ['simple', true]);
 
   act(() => useStore.getState().setSimple(false));
-  assert.deepEqual([root.dataset.theme, root.dataset.mode], ['light', undefined]);
-  assert.deepEqual(sent.at(-1), { theme: 'light' });
-  assert.deepEqual([prefs().theme, prefs().simple], ['light', false]);
+  assert.deepEqual(look(), ['dark', undefined]);
+  assert.deepEqual([prefs().theme, prefs().simple], ['dark', false]);
   remove();
 });
 
-test('the page takes the saved mode before the app is loaded', () => {
-  const early = (saved: object) => {
-    delete root.dataset.mode;
-    localStorage.setItem('ot.prefs', JSON.stringify(saved));
-    new Function(readFileSync('public/theme.js', 'utf8'))();
-    return [root.dataset.theme, root.dataset.mode];
-  };
-  assert.deepEqual(early({ theme: 'light', simple: true }), ['dark', 'simple']);
-  assert.deepEqual(early({ theme: 'light', simple: false }), ['light', undefined]);
-  assert.deepEqual(early({ theme: 'dark' }), ['dark', undefined]);
+test('simple mode follows the system, also when it changes', () => {
+  const sent: unknown[] = [];
+  Object.assign(window.otNative!, { setSettings: async (p: object) => (sent.push(p), true) });
+  const sys = system(false);
+  act(() => useStore.setState({ theme: 'system', simple: true }));
+  const remove = render(<Theme />);
+  assert.deepEqual(look(), ['light', 'simple']);
+  assert.deepEqual(sent, [{ theme: 'system' }]);
+  act(() => sys.turn(true));
+  assert.deepEqual(look(), ['dark', 'simple']);
+  act(() => sys.turn(false));
+  assert.deepEqual(look(), ['light', 'simple']);
+
+  // a chosen theme does not listen to the system
+  act(() => useStore.getState().setTheme('light'));
+  act(() => sys.turn(true));
+  assert.deepEqual(look(), ['light', 'simple']);
+  remove();
+  assert.equal(sys.heard.size, 0);
+  sys.restore();
+  act(() => useStore.setState({ simple: false }));
 });
 
-test('Settings turns simple mode on and off; meanwhile the theme waits, disabled, and says why', () => {
-  act(() => useStore.setState({ theme: 'light', settingsOpen: true }));
-  const remove = render(<SettingsHost />);
+test("the bars take simple mode's own background as it goes on and off", () => {
+  const style = document.createElement('style');
+  style.textContent = ":root { --lane: #111111 } [data-mode='simple'] { --lane: #222222 }";
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  document.head.append(style, meta);
+  act(() => useStore.setState({ theme: 'light', simple: false }));
+  const remove = render(<Theme />);
+  assert.equal(meta.content, '#111111');
+  act(() => useStore.getState().setSimple(true));
+  assert.equal(meta.content, '#222222');
+  act(() => useStore.getState().setSimple(false));
+  assert.equal(meta.content, '#111111');
+  remove();
+  style.remove();
+  meta.remove();
+});
+
+test('the page takes the saved theme and mode before the app is loaded', () => {
+  const early = (saved: object) => {
+    delete root.dataset.mode;
+    delete root.dataset.theme;
+    localStorage.setItem('ot.prefs', JSON.stringify(saved));
+    new Function(readFileSync('public/theme.js', 'utf8'))();
+    return look();
+  };
+  for (const dark of [false, true]) {
+    const sys = system(dark);
+    const its = dark ? 'dark' : 'light';
+    for (const [simple, mode] of [[true, 'simple'], [false, undefined]] as const) {
+      assert.deepEqual(early({ theme: 'light', simple }), ['light', mode]);
+      assert.deepEqual(early({ theme: 'dark', simple }), ['dark', mode]);
+      assert.deepEqual(early({ theme: 'system', simple }), [its, mode]);
+      assert.deepEqual(early({ simple }), [its, mode]);
+    }
+    sys.restore();
+  }
+  delete root.dataset.mode;
+});
+
+test('Settings turns simple mode on and off, and the theme can be chosen in it', () => {
+  act(() => useStore.setState({ theme: 'light', simple: false, settingsOpen: true }));
+  const remove = render(
+    <>
+      <Theme />
+      <SettingsHost />
+    </>,
+  );
   const box = $<HTMLInputElement>('input[aria-describedby=simple-mode-hint]')!;
-  const radios = () => [...document.querySelectorAll<HTMLInputElement>('input[name=settings-theme]')];
+  const radio = (theme: string) => $<HTMLInputElement>(`input[name=settings-theme][value=${theme}]`)!;
   assert.equal(box.checked, false);
-  assert.ok(radios().every((r) => !r.disabled));
-  assert.equal($('#theme-hint'), null);
 
   act(() => box.click());
   assert.equal(useStore.getState().simple, true);
-  assert.ok(radios().every((r) => r.disabled));
-  assert.equal(radios().find((r) => r.checked)!.value, 'light');
-  assert.match($('#theme-hint')!.textContent!, /always dark/);
-  assert.equal($('[role=radiogroup]')!.getAttribute('aria-describedby'), 'theme-hint');
+  assert.ok(radio('light').checked);
+  act(() => radio('dark').click());
+  assert.ok(radio('dark').checked);
+  assert.deepEqual([prefs().theme, prefs().simple], ['dark', true]);
+  assert.deepEqual(look(), ['dark', 'simple']);
+  act(() => radio('light').click());
+  assert.deepEqual(look(), ['light', 'simple']);
 
   act(() => box.click());
   assert.equal(useStore.getState().simple, false);
-  assert.ok(radios().every((r) => !r.disabled));
+  assert.deepEqual(look(), ['light', undefined]);
   act(() => useStore.setState({ settingsOpen: false }));
   remove();
 });

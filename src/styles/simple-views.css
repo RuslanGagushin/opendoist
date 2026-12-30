@@ -95,10 +95,10 @@
   content: '#';
   content: '#' / '';
 }
-/* dark project colours lifted until they read, as in the sidebar */
+/* project colours that read on the ground, as in the sidebar */
 @supports (color: oklch(from red l c h)) {
   [data-mode='simple'] .cal-task-dot::before {
-    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+    color: oklch(from currentColor clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
 }
 [data-mode='simple'] .cal-task:has(.tone-overdue) .cal-task-title,
@@ -142,7 +142,7 @@
     gap: 0;
   }
   [data-mode='simple'] .cal-cell.today {
-    background: #131a2a;
+    background: var(--tint);
   }
   /* the chosen day; today, chosen to begin with, has its ground */
   [data-mode='simple'] .cal-cell.sel {
@@ -268,7 +268,7 @@
   content: '# ' / '';
 }
 [data-mode='simple'] .column.drop {
-  background: #131a2a;
+  background: var(--tint);
 }
 [data-mode='simple'] .card-drag-layer .lifted-card {
   background: var(--bg-elev);
@@ -294,8 +294,18 @@
 }
 @supports (color: oklch(from red l c h)) {
   [data-mode='simple'] .proj-glyph::before {
-    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+    color: oklch(from currentColor clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
+}
+/* on the light ground a pale label or project colour is deepened here too: a label's tag in its
+   picker, the small marks under a day (their colour is a background, so it is only dimmed) */
+@supports (color: oklch(from red l c h)) {
+  [data-mode='simple'][data-theme='light'] .menu-item > span[style] > svg {
+    color: oklch(from currentColor clamp(var(--label-l-min), l, var(--label-l-max)) c h);
+  }
+}
+[data-mode='simple'][data-theme='light'] :is(.cal-dots, .week-days .dots) i {
+  filter: brightness(0.62);
 }
 [data-mode='simple'] .pick-box:not(.on) {
   border-color: var(--line-input);

@@ -30,10 +30,8 @@ import { UpcomingView } from './views/Upcoming';
 import { CalendarView } from './views/Calendar';
 
 export function useTheme() {
-  const chosen = useStore((s) => s.theme);
+  const theme = useStore((s) => s.theme);
   const simple = useStore((s) => s.simple);
-  // Simple mode is always dark; the chosen theme waits untouched for its end.
-  const theme = simple ? 'dark' : chosen;
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
@@ -41,6 +39,7 @@ export function useTheme() {
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       if (simple) document.documentElement.dataset.mode = 'simple';
       else delete document.documentElement.dataset.mode;
+      // Simple mode has its own --lane in each theme, so the bars follow it too.
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--lane').trim();
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
       // Android's WebView ignores theme-color: the status and navigation bars are set natively.

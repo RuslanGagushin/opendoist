@@ -251,10 +251,10 @@
   color: var(--c);
   white-space: nowrap;
 }
-/* a dark project colour is lifted until it reads on the ground, as a label's is */
+/* a project's colour is lifted or deepened until it reads on the ground, as a label's is */
 @supports (color: oklch(from red l c h)) {
   :root[data-mode='simple'] .task .meta .proj {
-    color: oklch(from var(--c) max(var(--label-l-min), l) c h);
+    color: oklch(from var(--c) clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
 }
 :root[data-mode='simple'] .task .meta .proj:not(:has(.project-dot)),
@@ -361,7 +361,7 @@
 [data-mode='simple'] .check:is(.p1, .p2, .p3)::before {
   display: grid;
   place-items: center;
-  color: var(--ring);
+  color: var(--digit, var(--ring));
   font-size: 11px;
   font-weight: 700;
   line-height: 14px;
@@ -422,7 +422,12 @@
 [data-mode='simple'] .check.part:not(.on)::after {
   inset: 0;
   border-radius: 0;
-  background: linear-gradient(to top, color-mix(in srgb, var(--ring) 30%, transparent) var(--part), transparent var(--part));
+  background: linear-gradient(to top, color-mix(in srgb, var(--ring) var(--part-mix), transparent) var(--part), transparent var(--part));
+}
+
+/* on the light ground the fill takes from the digit's contrast: the digit is a step darker */
+[data-mode='simple'][data-theme='light'] .check.part {
+  --digit: color-mix(in srgb, var(--ring) 70%, var(--ink));
 }
 
 /* sub-tasks inside a flat list's row (Labels, Search) */
@@ -743,7 +748,7 @@
 }
 @supports (color: oklch(from red l c h)) {
   [data-mode='simple'] .lrow > span:first-child:not(.proj-glyph)::before {
-    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+    color: oklch(from currentColor clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
 }
 [data-mode='simple'] .lrow .cnt {
@@ -906,7 +911,7 @@
 }
 @supports (color: oklch(from red l c h)) {
   [data-mode='simple'] .prop-project .v[style] {
-    color: oklch(from var(--c) max(var(--label-l-min), l) c h);
+    color: oklch(from var(--c) clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
 }
 /* sub-tasks */

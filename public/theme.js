@@ -9,7 +9,7 @@
   } catch (e) {
     // no storage or a damaged value: follow the system
   }
-  var dark = simple || theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   if (simple) document.documentElement.dataset.mode = 'simple';
 })();

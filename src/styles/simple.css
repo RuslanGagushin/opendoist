@@ -1,8 +1,9 @@
 /* ---------- simple mode ----------
-   A plain, terminal-like look over the dark theme (Settings, Appearance): one flat ground, one
-   fixed-width font, square corners, hairlines instead of cards. <html> has data-theme="dark" and
-   data-mode="simple". Here: the tokens, the sidebar and the status bar; lists and views have
-   files of their own (simple-lists.css, simple-views.css). */
+   A plain, terminal-like look over either theme (Settings, Appearance): one flat ground, one
+   fixed-width font, square corners, hairlines instead of cards. <html> has data-mode="simple"
+   beside its data-theme. Here: the tokens (what both themes share, then each one's colours), the
+   sidebar and the status bar; lists and views have files of their own (simple-lists.css,
+   simple-views.css). */
 :root[data-mode='simple'] {
   --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
   /* the grid of a terminal: 14px text on 22px lines, headings 18px */
@@ -23,6 +24,27 @@
   --ls-caps: 0;
   --lh-body: 1.5715;
   --lh-title: 1.5556;
+  /* nothing casts a shadow: what floats has a line around it */
+  --shadow-1: 0 0 transparent;
+  --shadow-2: 0 0 transparent;
+  --shadow-3: 0 0 0 1px var(--line-2);
+  --shadow-4: 0 0 0 1px var(--line-2);
+  --shadow: 0 0 0 1px var(--line-2);
+  --shadow-lg: 0 0 0 1px var(--line-2);
+  --ring: 0 0 0 1px var(--accent);
+  /* round things that need it (a dot, a disc) say 50% themselves */
+  --r-3xs: 0;
+  --r-2xs: 0;
+  --r-xs: 0;
+  --r-s: 0;
+  --r-f: 0;
+  --r-m: 0;
+  --r-xl: 0;
+  --r-2xl: 0;
+  --r-pill: 0;
+  --statusbar-h: 0px; /* the height it takes; 0 on a phone, which has none */
+}
+:root[data-mode='simple'][data-theme='dark'] {
   /* one ground for everything flat; only what floats is a step lighter */
   --bg: #0c0c11;
   --bg-sidebar: #0c0c11;
@@ -65,26 +87,57 @@
   /* a time on its plate */
   --time-bg: #123344;
   --time-fg: #6fd3ee;
+  --tint: #131a2a; /* today's cell, a column under a drop */
+  --part-mix: 30%; /* how strong a box's fill of done sub-tasks is, under its digit */
   --scrim: rgba(0, 0, 0, 0.6);
-  /* nothing casts a shadow: what floats has a line around it */
-  --shadow-1: 0 0 transparent;
-  --shadow-2: 0 0 transparent;
-  --shadow-3: 0 0 0 1px var(--line-2);
-  --shadow-4: 0 0 0 1px var(--line-2);
-  --shadow: 0 0 0 1px var(--line-2);
-  --shadow-lg: 0 0 0 1px var(--line-2);
-  --ring: 0 0 0 1px var(--accent);
-  /* round things that need it (a dot, a disc) say 50% themselves */
-  --r-3xs: 0;
-  --r-2xs: 0;
-  --r-xs: 0;
-  --r-s: 0;
-  --r-f: 0;
-  --r-m: 0;
-  --r-xl: 0;
-  --r-2xl: 0;
-  --r-pill: 0;
-  --statusbar-h: 0px; /* the height it takes; 0 on a phone, which has none */
+}
+/* the same colours' meanings in dark ink on a cool near-white, each one deep enough to read as text */
+:root[data-mode='simple'][data-theme='light'] {
+  /* the ground is a step off white; what floats is white in its line */
+  --bg: #fafafc;
+  --bg-sidebar: #fafafc;
+  --bg-nav: #fafafc;
+  --lane: #fafafc;
+  --bg-card: #fafafc;
+  --bg-input: #fafafc;
+  --bg-elev: #ffffff;
+  --panel: #efeff4;
+  --panel-strong: #e4e4ec;
+  --bg-hover: #efeff4;
+  --sel-nav: #dde8fb;
+  --ink: #111118;
+  --text: #20202a;
+  --text-nav: #41414e;
+  --text-2: #52525f;
+  --text-3: #636370; /* 4.5:1 on the ground, floats and plates; on --accent-soft use --text-2 */
+  --side-line: #dcdce5;
+  --line: #dcdce5;
+  --line-2: #c6c6d2;
+  --line-input: #7d7d8b;
+  --accent: #1d5ad8;
+  --accent-strong: #1d5ad8;
+  --accent-strong-hover: #1848b4;
+  --accent-soft: #dde8fb;
+  --accent-text: #1d4ed8;
+  --danger-strong: #dc2626;
+  --toast-action: #1d4ed8;
+  --due-bg: #fbdfe2;
+  --due-fg: #ad1a27;
+  --on-accent: #ffffff;
+  --p1: #c0212e;
+  --p2: #8a5300;
+  --p3: #1d5ad8;
+  --p4: #757582;
+  --d-overdue: #c0212e;
+  --d-today: #0b6179;
+  --on-today: #ffffff;
+  --d-later: #52525f;
+  /* a time on its plate */
+  --time-bg: #cfecf4;
+  --time-fg: #0b5a70;
+  --tint: #eef3fd;
+  --part-mix: 18%;
+  --scrim: rgba(17, 17, 24, 0.4);
 }
 /* a phone's text is a step larger, on the same lines */
 @media (max-width: 767px) {
@@ -137,14 +190,6 @@
 [data-mode='simple'] .seg input:checked + span {
   background: var(--accent-soft);
   color: var(--accent-text);
-}
-[data-mode='simple'] .seg input:disabled + span {
-  background: none;
-  color: var(--text-3);
-  cursor: default;
-}
-[data-mode='simple'] .seg input:checked:disabled + span {
-  background: var(--panel-strong);
 }
 
 /* ---------- the sidebar ---------- */
@@ -234,10 +279,10 @@
   border-radius: 0;
   background: none;
 }
-/* a dark project colour is lifted until it reads on the ground, as a label's is */
+/* a project's colour is lifted or deepened until it reads on the ground, as a label's is */
 @supports (color: oklch(from red l c h)) {
   [data-mode='simple'] .proj-dot.proj-dot::before {
-    color: oklch(from currentColor max(var(--label-l-min), l) c h);
+    color: oklch(from currentColor clamp(var(--label-l-min), l, var(--label-l-max)) c h);
   }
 }
 [data-mode='simple'] .nav-item.archived .ico::before {

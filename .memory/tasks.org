@@ -543,20 +543,22 @@
 - Панель выбора: Complete, Date, Priority, Move to, Delete мышью и касанием
 - Решение: [[id:dec-030]]
 
-* TODO task-058 Светлая тема Simple mode 1/4: логика, настройки, тексты и тесты
+* DONE task-058 Светлая тема Simple mode 1/4: логика, настройки, тексты и тесты
 :PROPERTIES:
 :ID: task-058
 :CREATED: [2026-12-30]
+:CLOSED: [2026-12-30]
 :END:
 - public/theme.js, useTheme в App.tsx: тема — по выбору и при simple; окну Tauri и панелям Android уходит настоящая тема
 - Settings: выбор темы активен в режиме, пояснение «always dark» убрать; комментарии в store.ts, README, DESIGN.md, PRODUCT.md
 - Тесты tests/ui/simple.test.tsx: режим в светлой, тёмной и системной теме, до первой отрисовки и после
 - Решение: [[id:dec-031]]
 
-* TODO task-059 Светлая тема Simple mode 2/4: палитра и все экраны
+* DONE task-059 Светлая тема Simple mode 2/4: палитра и все экраны
 :PROPERTIES:
 :ID: task-059
 :CREATED: [2026-12-30]
+:CLOSED: [2026-12-30]
 :END:
 - simple.css: общие токены отдельно, тёмная палитра без изменений, светлая — новая
 - simple-lists.css, simple-views.css: цвета, заданные числом, и осветление цветов проектов и меток (oklch max) — для светлого фона

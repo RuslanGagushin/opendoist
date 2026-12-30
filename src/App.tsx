@@ -35,7 +35,7 @@ export function useTheme() {
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
-      const dark = theme === 'dark' || (theme === 'system' && mq.matches);
+      const dark = theme === 'dark' || (theme !== 'light' && mq.matches); // as in public/theme.js
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       if (simple) document.documentElement.dataset.mode = 'simple';
       else delete document.documentElement.dataset.mode;

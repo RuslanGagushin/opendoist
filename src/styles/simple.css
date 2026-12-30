@@ -91,7 +91,9 @@
   --part-mix: 30%; /* how strong a box's fill of done sub-tasks is, under its digit */
   --scrim: rgba(0, 0, 0, 0.6);
 }
-/* the same colours' meanings in dark ink on a cool near-white, each one deep enough to read as text */
+/* the same colours' meanings in dark ink on a cool near-white, each one deep enough to read as text.
+   Plates (selection, hover, a time, overdue) stand as far from the ground as the dark ones do
+   from theirs, about 12 in OKLab for a coloured one: paler, they melt into it */
 :root[data-mode='simple'][data-theme='light'] {
   /* the ground is a step off white; what floats is white in its line */
   --bg: #fafafc;
@@ -101,43 +103,44 @@
   --bg-card: #fafafc;
   --bg-input: #fafafc;
   --bg-elev: #ffffff;
-  --panel: #efeff4;
-  --panel-strong: #e4e4ec;
-  --bg-hover: #efeff4;
-  --sel-nav: #dde8fb;
+  --panel: #e8e8ef;
+  --panel-strong: #d9d9e3;
+  --bg-hover: #e8e8ef;
+  --sel-nav: #c0d6fb;
   --ink: #111118;
   --text: #20202a;
-  --text-nav: #41414e;
-  --text-2: #52525f;
-  --text-3: #636370; /* 4.5:1 on the ground, floats and plates; on --accent-soft use --text-2 */
-  --side-line: #dcdce5;
-  --line: #dcdce5;
-  --line-2: #c6c6d2;
-  --line-input: #7d7d8b;
-  --accent: #1d5ad8;
-  --accent-strong: #1d5ad8;
-  --accent-strong-hover: #1848b4;
-  --accent-soft: #dde8fb;
-  --accent-text: #1d4ed8;
+  --text-nav: #383843;
+  --text-2: #474753;
+  --text-3: #54545f; /* 4.5:1 on the ground, floats and plates; on --accent-soft use --text-2 */
+  --side-line: #d9d9e3;
+  --line: #d9d9e3;
+  --line-2: #c0c0cd;
+  --line-input: #6d6d7b;
+  --accent: #1a50c4;
+  --accent-strong: #1a50c4;
+  --accent-strong-hover: #163f9c;
+  --accent-soft: #c0d6fb;
+  --accent-text: #1a44b8;
   --danger-strong: #dc2626;
-  --toast-action: #1d4ed8;
-  --due-bg: #fbdfe2;
-  --due-fg: #ad1a27;
+  --toast-action: #1a44b8;
+  --due-bg: #fbc1c7;
+  --due-fg: #97121e;
   --on-accent: #ffffff;
-  --p1: #c0212e;
-  --p2: #8a5300;
-  --p3: #1d5ad8;
-  --p4: #757582;
-  --d-overdue: #c0212e;
-  --d-today: #0b6179;
+  --p1: #ae1a27;
+  --p2: #784600;
+  --p3: #1a50c4;
+  --p4: #656572;
+  --d-overdue: #ae1a27;
+  --d-today: #08556a;
   --on-today: #ffffff;
-  --d-later: #52525f;
+  --d-later: #474753;
   /* a time on its plate */
-  --time-bg: #cfecf4;
-  --time-fg: #0b5a70;
-  --tint: #eef3fd;
-  --part-mix: 18%;
+  --time-bg: #a3deec;
+  --time-fg: #084a5d;
+  --tint: #dde9fd;
+  --part-mix: 24%;
   --scrim: rgba(17, 17, 24, 0.4);
+  --label-l-max: 0.45; /* deeper than the normal look's: names also stand on the stronger selection */
 }
 /* a phone's text is a step larger, on the same lines */
 @media (max-width: 767px) {

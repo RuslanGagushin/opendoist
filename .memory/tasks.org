@@ -542,3 +542,41 @@
 - Телефон, Windows, macOS, Linux: включить Simple mode в Settings, Appearance; перезапуск без вспышки другой темы, цвет системных панелей Android
 - Панель выбора: Complete, Date, Priority, Move to, Delete мышью и касанием
 - Решение: [[id:dec-030]]
+
+* TODO task-058 Светлая тема Simple mode 1/4: логика, настройки, тексты и тесты
+:PROPERTIES:
+:ID: task-058
+:CREATED: [2026-12-30]
+:END:
+- public/theme.js, useTheme в App.tsx: тема — по выбору и при simple; окну Tauri и панелям Android уходит настоящая тема
+- Settings: выбор темы активен в режиме, пояснение «always dark» убрать; комментарии в store.ts, README, DESIGN.md, PRODUCT.md
+- Тесты tests/ui/simple.test.tsx: режим в светлой, тёмной и системной теме, до первой отрисовки и после
+- Решение: [[id:dec-031]]
+
+* TODO task-059 Светлая тема Simple mode 2/4: палитра и все экраны
+:PROPERTIES:
+:ID: task-059
+:CREATED: [2026-12-30]
+:END:
+- simple.css: общие токены отдельно, тёмная палитра без изменений, светлая — новая
+- simple-lists.css, simple-views.css: цвета, заданные числом, и осветление цветов проектов и меток (oklch max) — для светлого фона
+- Все экраны на 1440 и 390px, контраст; снимки тёмного режима до и после совпадают
+- Решение: [[id:dec-031]]
+
+* TODO task-060 Светлая тема Simple mode 3/4: независимая проверка
+:PROPERTIES:
+:ID: task-060
+:CREATED: [2026-12-30]
+:END:
+- Отдельный агент: все экраны, диалоги и меню в светлом режиме, 1440, 1024, 768 и 390px; тёмный режим и обычные темы без изменений
+- Переключение темы и режима, система светлая и тёмная, перезапуск без вспышки
+- typecheck, tsc тестов, test:ui, test:contract, vite build; найденное исправить и перепроверить
+
+* TODO task-061 Светлая тема Simple mode 4/4: влить в main, выпустить 0.17.0, проследить за выпуском
+:PROPERTIES:
+:ID: task-061
+:CREATED: [2026-12-30]
+:END:
+- «Да» на релиз получено 30.12 (в самой просьбе)
+- Порядок — [[id:fact-006]], [[id:fact-013]]; застрявшая mac-сборка — [[id:fact-009]]
+- Проверить: Build apps, Contract tests, Release, 6 файлов, latest.json — 0.17.0
